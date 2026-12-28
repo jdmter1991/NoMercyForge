@@ -26,6 +26,7 @@ object Run(){
     string op=args.FirstOrDefault()??"help";
     if(op is "help" or "--help" or "-h")return new {
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
+        editor="pac-list or pac-extract --editor PATH_TO_pac_CMD.exe --source ARCHIVE --out NEW_FILE [--target MEMBER]",
         operations="scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
         flags="--member NUMBER (decimal) --matches --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
@@ -38,6 +39,11 @@ object Run(){
         return op=="verify"?Game().Verify(id):Game().Rollback(id);
     }
     if(op=="validate" && Option("rom") is string rom)return new{normalizedSha1=Formats.CheckRom(rom),accepted=true};
+    if(op is "pac-list" or "pac-extract"){
+        var data=PacEditor.Run(Need("editor"),Need("source"),op=="pac-list"?null:Need("target"),stop.Token);
+        Save(Need("out"),data);
+        return new{bytes=data.Length};
+    }
     var c=new Catalog(Need("source"),stop.Token);
     if(op=="titles"){
         var game=Game();
@@ -45,11 +51,11 @@ object Run(){
         if(Flag("apply") || Flag("undo"))return game.SyncTitles(c,Flag("undo"));
         return new{champions=game.Champions(),mapped=new[]{ "world 0172","tag 0176","ic 0174","european 0177","hardcore 0175" }};
     }
-    if(op=="scan")return new{profile="SYM",c.Boot,c.Volume,c.Reviewed,c.Build,counts=c.Entries.GroupBy(e=>e.Kind).ToDictionary(g=>g.Key,g=>g.Count()),entries=c.Entries};
+    if(op=="scan")return new{profile=c.Game,c.Boot,c.Volume,c.Reviewed,c.Build,counts=c.Entries.GroupBy(e=>e.Kind).ToDictionary(g=>g.Key,g=>g.Count()),entries=c.Entries};
     if(Flag("matches") && op is "plan" or "install"){
         var game=Game();
         if(op=="plan")return game.Matching(c);
-        return game.ApplyMatches(c,null,stop.Token);
+        return game.ApplyMatches(c,null,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"));
     }
     if(op=="map" || op=="plan" && Flag("all")){
         var game=Game();var rows=game.Map(c).ToArray();
@@ -72,7 +78,7 @@ object Run(){
         if(bad>0)Environment.ExitCode=3;
         return new{ok,bad,results};
     }
-    var entry=c.Find(Option("entry")??"0322");
+    var entry=c.Find(Option("entry")??(c.Hctp?"0000":"0322"));
     int? member=Option("member") is string value?int.Parse(value):null;
     if(op=="moves"){
         var profile=SymMoveProfile.Read(c,entry);
@@ -129,7 +135,7 @@ object Run(){
     if(entry.Kind!="Wrestler")throw new InvalidDataException("This asset supports inspection and convert --glb only");
     var p=Package.Create(c,entry,Option("donor"),Flag("upgrade")?Package.Candidate(entry):null,!Flag("one-outfit"),Option("pelvis") is string height?float.Parse(height):null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"));
     if(op=="convert"){
-        string folder=Path.Combine(Need("out"),"wrestlers","Shut Your Mouth",p.Identity);
+        string folder=Path.Combine(Need("out"),"wrestlers",c.Game,p.Identity);
         if(p.Replace!=null)throw new ArgumentException("Use plan and install --upgrade for an in-place stock change");
         if(File.Exists(Path.Combine(Need("out"),"Ultimate No Mercy.exe")))throw new ArgumentException("Use install for a game directory");
         p.Export(folder);

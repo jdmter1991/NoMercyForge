@@ -15,10 +15,15 @@ public partial class BatchReview:Window
     }
     readonly Row[] rows;
 
-    public BatchReview(Upgrade[] entries,string path){
+    public BatchReview(Upgrade[] entries,string path,Catalog c){
         Resources=Application.Current.MainWindow.Resources;
         InitializeComponent();
         Destination.Text=path;
+        Profile.Text=c.Game.ToUpperInvariant()+"     /     ULTIMATE NO MERCY";
+        var readyBodies=entries.Where(r=>r.Status=="Ready").Select(r=>c.Find(r.Source)).ToArray();
+        Themes.IsChecked=Themes.IsEnabled=readyBodies.Any(e=>Theme.Track(c,e)!=null);
+        Trons.IsChecked=Trons.IsEnabled=readyBodies.Any(e=>Package.Video(c,e)!=null);
+        Availability.Text=Themes.IsEnabled || Trons.IsEnabled?"Include mapped media for new upgrades only.":"No mapped media for new upgrades.";
         rows=entries.Select(x=>new Row(x)).ToArray();
         int ready=rows.Count(x=>x.Ready),installed=rows.Count(x=>x.Value.Status=="Installed");
         Totals.Text=$"{ready} ready    /    {installed} installed    /    {rows.Length-ready-installed} excluded";

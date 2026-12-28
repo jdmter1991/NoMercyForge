@@ -58,7 +58,7 @@ public sealed partial class Install
         }
     }
     public Upgrade[] Matching(Catalog c){
-        Require(c.Reviewed,"The complete reviewed SYM source is required");
+        Require(c.Reviewed,"The complete reviewed source is required");
         var rows=Rows();
         var result=new List<Upgrade>();
         foreach(var m in Map(c,rows)){
@@ -72,8 +72,8 @@ public sealed partial class Install
                     if(own.State=="Active" && own.Relative==Path.GetRelativePath(roster,row.Folder) &&
                         own.Files.Any(f=>f.Name=="wrestler.json" && f.Before!=null)){
                         Verify(id);
-                        var models=own.Files.Where(f=>f.Name.StartsWith("sym_",StringComparison.Ordinal)).Select(f=>f.Name).ToHashSet();
-                        result.Add(models.SetEquals(slots.Select(slot=>"sym_"+slot+".w13w"))
+                        var models=own.Files.Where(f=>f.Name.StartsWith(c.ModelPrefix,StringComparison.Ordinal)).Select(f=>f.Name).ToHashSet();
+                        result.Add(models.SetEquals(slots.Select(slot=>c.ModelPrefix+slot+".w13w"))
                             ?Outcome("Installed","Already managed by Forge")
                             :Outcome("Review","A different selection of outfits is installed. Restore that upgrade before changing it."));
                     }else result.Add(Outcome("Protected","Inspect the existing install record"));
@@ -94,7 +94,7 @@ public sealed partial class Install
             foreach(var r in conflict)result[result.IndexOf(r)]=r with{Status="Review",Reason="Two source identities share this target"};
         return result.OrderBy(x=>x.Status=="Ready"?0:x.Status=="Installed"?1:2).ThenBy(x=>x.Name,StringComparer.Ordinal).ToArray();
     }
-    public RosterExport ApplyMatches(Catalog c,IReadOnlySet<string>? selected=null,CancellationToken cancel=default,IProgress<string>? progress=null){
+    public RosterExport ApplyMatches(Catalog c,IReadOnlySet<string>? selected=null,CancellationToken cancel=default,IProgress<string>? progress=null,bool theme=true,bool video=true){
         using var held=Lock();
         var previous=LoadBatch();
         if(previous is {State:"Pending" or "Restoring"})throw new InvalidDataException("Restore the interrupted roster export first");
@@ -114,8 +114,8 @@ public sealed partial class Install
             foreach(var row in chosen){
                 cancel.ThrowIfCancellationRequested();
                 progress?.Report($"Exporting {row.Name}   •   {changed+1} of {chosen.Length}");
-                var p=Package.Create(c,c.Find(row.Source),replace:row.Target,theme:false,video:false,cancel:cancel);
-                Require(p.Replace==row.Target && p.Files.Keys.Count(n=>n.StartsWith("sym_"))==row.Slots.Length,"Outfit count mismatch");
+                var p=Package.Create(c,c.Find(row.Source),replace:row.Target,theme:theme,video:video,cancel:cancel);
+                Require(p.Replace==row.Target && p.Files.Keys.Count(n=>n.StartsWith(c.ModelPrefix))==row.Slots.Length,"Outfit count mismatch");
                 Require(Plan(p).Action=="Upgrade","Target changed during roster conversion");
                 var token=Guid.NewGuid();
                 tokens.Add(p.Identity,token);

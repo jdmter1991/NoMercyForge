@@ -1,15 +1,23 @@
 # No Mercy Forge
 
-A Windows x64 converter for a reviewed NTSC build of SmackDown! Shut Your Mouth and the Ultimate No Mercy PC port. The C# library, desktop app and CLI read local files. The portable tool includes the .NET runtime. It contains no game, ROM, game-derived graphics, videos or music.
+A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth and Here Comes the Pain and the Ultimate No Mercy PC port. The C# library, desktop app and CLI read local files. The portable tool includes the .NET runtime. It contains no game, ROM, game-derived graphics, videos or music.
 
 ## Start here
 
 1. Extract the entire portable ZIP to a new folder. Keep the executable beside its DLLs. Use an initialized, separate portable copy of Ultimate No Mercy. Let it import your WWF No Mercy (USA) (Rev 1) ROM once and close it.
-2. Run `NoMercyForge.exe`. Select a SYM ISO and the folder containing `Ultimate No Mercy.exe`, `portable.txt`, and `wrestlers`. Click **Load** if you typed a path. You can also pass the two paths as arguments.
-3. **Export All Matching Wrestlers** opens a preview of the entire roster. Every safe match starts checked. Review the No Mercy ID and ordered costume slots. Deselect any unwanted entries, then press **Export to No Mercy**. This changes models and portraits in their original folders. IDs, stats, native moves, height codes and media are preserved. Repeating the operation skips managed matches. Custom folders are protected.
+2. Run `NoMercyForge.exe`. Select a supported ISO and the folder containing `Ultimate No Mercy.exe`, `portable.txt`, and `wrestlers`. Click **Load** if you typed a path. You can also pass the two paths as arguments.
+3. **Export All Matching Wrestlers** opens a preview of the entire roster. Every safe match starts checked. Review the No Mercy ID and ordered costume slots. Deselect any unwanted entries, then press **Export to No Mercy**. This changes models and portraits in their original folders. IDs, stats, native moves and height codes are preserved. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI. Restore an older managed export before reinstalling with media. Repeating the operation skips managed matches. Custom folders are protected.
 4. **Export to No Mercy** on the right handles a single selection. A match defaults to replacement. For a new wrestler review the suggested base, **Moveset**, optional entrance media and height. The file review shows the exact destination. Choose Yes to apply. Switch outfit thumbnails freely. All distinct outfits export in a fixed order. The first is also the fallback when the game requests an unused slot.
 5. Open **Title belts** for the five mapped championship previews. **Export and Sync 5 Titles** installs the stock texture replacements and fits a separate 3D entrance belt to each supported, currently recorded champion. Run this again after changing champions, importing a holder or playing for the first time if no active reign has been recorded. Close the game before syncing.
 6. Start the game normally. Find additions on the Shut Your Mouth page. File verification checks bytes. Inspect entrances, attire changes and grapples in the game to assess the fit.
+
+## Disc profiles and PAC Editor
+
+Use the reviewed NTSC SYM disc for the full workflow. PAL SYM (SLES_512.83, fingerprint prefix `030180b13b59`) and NTSC HCTP (SLUS_207.87, `729a0ede8dba`) support wrestler models, previews, portraits and outfit export. Their media, entrance overlays and championship sync are unmapped. HCTP additions inherit donor moves. The first four full outfits fill the four slots. Use the CLI with --one-outfit for extra variants. Restore an existing upgrade before switching discs.
+
+The default fit estimates standing height from the primary mesh and uses the No Mercy height code in inches for normal presets. The 2002 Hogan addition uses 6′6″ (code 18) across all outfits and entrances. Special body presets use source proportions. All outfits share the same scale correction. Stances, footwear, hair and camera perspective can change the visible height.
+
+**PAC Editor** runs a trusted local copy of pac_CMD.exe, selected explicitly. Choose an archive to list and extract a member to a new file. CLI equivalents are `pac-list --editor PATH --source ARCHIVE --out LIST` and `pac-extract --editor PATH --source ARCHIVE --target MEMBER --out FILE`. Output is limited to 8 MiB per command. Open compatible extracted nested PACs through Browse for inspection. Archive access alone does not establish mesh, texture, skeleton or export compatibility.
 
 ## What was checked
 

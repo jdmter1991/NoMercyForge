@@ -64,8 +64,30 @@ public partial class MainWindow:Window
         finally{Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
     }
     void Stop(object sender,RoutedEventArgs e){job.Cancel();thumbs.Cancel();}
+    async void BrowsePac(object sender,RoutedEventArgs e){
+        var editor=new OpenFileDialog{Title="Select a trusted PAC Editor executable to run",Filter="PAC Editor|pac_CMD.exe"};
+        if(editor.ShowDialog(this)!=true)return;
+        var archive=new OpenFileDialog{Title="Choose an archive supported by PAC Editor",Filter="Archives|*.*"};
+        if(archive.ShowDialog(this)!=true)return;
+        await Work("Reading PAC Editor archive…",async token=>{
+            byte[] data=await Task.Run(()=>PacEditor.Run(editor.FileName,archive.FileName,null,token),token);
+            var members=new ListBox{ItemsSource=System.Text.Encoding.UTF8.GetString(data).Split(['\r','\n'],StringSplitOptions.RemoveEmptyEntries)};
+            var panel=new DockPanel{Margin=new Thickness(12)};
+            var button=new Button{Content="Extract selected file",Margin=new Thickness(0,8,0,0)};
+            DockPanel.SetDock(button,Dock.Bottom);panel.Children.Add(button);panel.Children.Add(members);
+            var dlg=new Window{Owner=this,Title="PAC Editor   /   "+Path.GetFileName(archive.FileName),Content=panel,Width=620,Height=640,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            button.Click+=(_,_)=>{if(members.SelectedItem!=null)dlg.DialogResult=true;};
+            if(dlg.ShowDialog()!=true || members.SelectedItem is not string member)return;
+            var dest=new SaveFileDialog{Title="Save a new file",FileName=Path.GetFileName(member)};
+            if(dest.ShowDialog(this)!=true)return;
+            byte[] bytes=await Task.Run(()=>PacEditor.Run(editor.FileName,archive.FileName,member,token),token);
+            using var file=new FileStream(dest.FileName,FileMode.CreateNew);
+            file.Write(bytes);
+            vm.Status="Extracted "+member;
+        });
+    }
     async void PickSource(object sender,RoutedEventArgs e){
-        var picker=new OpenFileDialog{Filter="Shut Your Mouth|*.iso;*.pac|All files|*.*"};
+        var picker=new OpenFileDialog{Filter="SmackDown|*.iso;*.pac|All files|*.*"};
         if(picker.ShowDialog()!=true)return;
         SourcePath.Text=picker.FileName;await LoadCatalog();
     }
@@ -109,10 +131,13 @@ public partial class MainWindow:Window
             var source=SourcePath.Text;
             var opened=await Task.Run(()=>new Catalog(source,token),token);
             catalog=opened;
+            GameLabel.Text=opened.Reviewed?opened.Game.ToUpperInvariant():"PAC INSPECTION";
+            TitleButton.IsEnabled=opened.Reviewed && !opened.Hctp && !opened.Pal;
 
             vm.Build=opened.Boot+"   /   "+opened.Build[..12].ToUpperInvariant();
-            vm.Status=opened.Reviewed?"Reviewed SYM archive set   •   "+opened.Entries.Count+" records":"Partial source   •   Inspection only";
-            if(opened.Entries.First().Kind=="Export")Kind.SelectedIndex=5;
+            vm.Status=opened.Reviewed?"Reviewed archive set   •   "+opened.Entries.Count+" records":"Partial source   •   Inspection only";
+            if(opened.Entries.Any(e=>e.Kind=="Wrestler"))Kind.SelectedIndex=0;
+            else if(opened.Entries.First().Kind=="Export")Kind.SelectedIndex=5;
             else if(!opened.Entries.Any(e=>e.Kind=="Wrestler") && opened.Entries.Any(e=>e.Kind=="Stage"))Kind.SelectedIndex=3;
             Search.Text="";
             try{await RefreshTarget();}catch(Exception ex){Error(ex);}
@@ -125,7 +150,7 @@ public partial class MainWindow:Window
         version++;asset=null;ExportButton.IsEnabled=false;OutfitTools.Visibility=WrestlerTools.Visibility=Visibility.Collapsed;vm.Advice="";target=null;SourceView.Children.Clear();Right.Children.Clear();
         var c=catalog;string query=Search.Text.Trim(),kind=kinds[Kind.SelectedIndex];
         var entries=c.Entries.Where(x=>x.Kind==kind && x.Length>0 && (query.Length==0 || (x.Key+" "+x.Name+" "+x.Variant).Contains(query,StringComparison.OrdinalIgnoreCase)));
-        if(kind=="Wrestler")entries=entries.GroupBy(e=>e.Id[..3]).Select(g=>g.FirstOrDefault(e=>e.Id=="0322")??g.First()).OrderByDescending(e=>e.Id=="0322").ThenBy(e=>e.Name);
+        if(kind=="Wrestler")entries=entries.GroupBy(e=>e.Family).Select(g=>g.FirstOrDefault(e=>e.Id=="0322")??g.First()).OrderByDescending(e=>e.Id=="0322").ThenBy(e=>e.Name);
         vm.Items=entries.Select(x=>new Card(x)).ToArray();
         vm.Count=vm.Items.Length+" results";
         if(vm.Items.Length>0){Library.SelectedIndex=0;Library.ScrollIntoView(vm.Items[0]);}
@@ -155,7 +180,7 @@ public partial class MainWindow:Window
     }
     async void Outfit(object sender,SelectionChangedEventArgs e){
         if(Attire.SelectedItem is not Card card || catalog==null)return;
-        var item=card.Entry;bool same=asset?.Source.Id[..3]==item.Id[..3] && asset.Source.Kind==item.Kind;
+        var item=card.Entry;bool same=asset?.Source.Family==item.Family && asset.Source.Kind==item.Kind;
         int n=++version;
         ExportButton.IsEnabled=false;Empty.Text="Decoding…";
         SourceView.Children.Clear();Right.Children.Clear();
@@ -212,7 +237,7 @@ public partial class MainWindow:Window
                     var dlg=new TitleReview(c,game,TitleReview.Prepare(c,game,item),null){Owner=this};
                     dlg.Show();await Task.Delay(1500);Capture(dlg,args[3]);dlg.Close();
                 }else if(args[2]=="--capture-batch"){
-                    var dlg=new BatchReview(mapping,game){Owner=this};
+                    var dlg=new BatchReview(mapping,game,c){Owner=this};
                     dlg.Show();await Task.Delay(500);Capture(dlg,args[3]);dlg.Close();
                 }else Capture(this,args[3]);
                 Close();
@@ -296,7 +321,7 @@ public partial class MainWindow:Window
         if(asset is not Asset a)return;
         if(Entrance.IsChecked==true && entrance!=null)a=entrance;
 
-        var dlg=new SaveFileDialog{FileName="SYM_"+a.Source.Id+".glb",Filter="GLB scene|*.glb"};
+        var dlg=new SaveFileDialog{FileName=catalog!.ModelPrefix+a.Source.Id+".glb",Filter="GLB scene|*.glb"};
         if(dlg.ShowDialog()!=true)return;
         await Work("Writing inspection scene…",async token=>{
             var bytes=await Task.Run(()=>Glb.Export(a.Scene,a.Textures),token);
@@ -322,7 +347,7 @@ public partial class MainWindow:Window
             }else{
                 var pack=await Make(token);
                 if(pack.Replace!=null)throw new InvalidOperationException("Use Export to No Mercy for an in-place upgrade or choose Add separate wrestler.");
-                await Task.Run(()=>pack.Export(Path.Combine(folder,"wrestlers","Shut Your Mouth",pack.Identity)),token);
+                await Task.Run(()=>pack.Export(Path.Combine(folder,"wrestlers",c.Game,pack.Identity)),token);
             }
             vm.Status="Exported to "+folder;
         });

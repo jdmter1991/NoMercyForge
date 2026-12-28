@@ -7,17 +7,30 @@ public sealed record BodySize(int SourceQ12,int NominalCm,int HeightCode,bool St
 {
     public static BodySize Read(Catalog c,Entry e,string? replace=null,bool useSymSize=false){
         Require(c.Reviewed && e.Kind=="Wrestler","A reviewed wrestler is required for automatic sizing.");
-        byte[] record=c.Raw(c.Find("M/CHAR/0"+e.Id[..3]));
-        Require(record.Length>=288 && Label(record,248,40)==e.Name,"Height record does not match the selected wrestler");
-        int q=(short)U16(record,244);
+        byte[] record=Expand(c.Raw(c.Find("M/CHAR/"+e.Family.PadLeft(4,'0'))));
+        Require(record.Length>=288 && (e.Id=="6300" || Label(record,c.Hctp?278:248,40)==e.Name),"Height record does not match the selected wrestler");
+        int q=(short)U16(record,c.Hctp?274:244);
         Require(q is >=3000 and <=5200,"Unsupported SYM body scale");
         // The integer 190 cm grid reproduces each Q12 multiplier on this disc.
         // This is a nominal model height, independent of hair or billed height.
         int cm=(190*q+2048)/4096;
         int code=replace==null?Math.Clamp((int)Math.Round(cm/2.54)-60,0,35):
             Unm.StockHeightCode(replace)??throw new InvalidDataException("Unknown stock height");
+        // The 2002 Hogan addition uses 6 ft 6 in for all shared outfits.
+        if(replace==null && !e.Hctp && e.Family=="032")code=18;
         float anchor=87f*Unm.NativeScale(code);
-        return new(q,cm,code,replace!=null,useSymSize?89f*q/4096f:anchor,anchor);
+        // Calibrate total standing height once per wrestler. Keep the same
+        // skeletal scale across hairstyles, boots and separate entrance layers.
+        float ratio=c.StandingRatios.GetOrAdd(e.Family,_=>{
+        var primary=c.Decode(Package.Slots(c,e)[0]);
+        float legs=Unm.Measure(primary.Scene).PelvisToSole;
+        float crown=primary.Scene.Vertices.Max(v=>v.Position.Y)-primary.Scene.Joints.First(j=>j.Name=="root").Bind.Translation.Y;
+        // Limit the effect of unusually high hair and accessories.
+        return Math.Clamp((legs+crown)/legs,1.98f,2.1f);
+        });
+        float inches=code<36?60+code:cm/2.54f;
+        float pelvis=inches*2.34f/ratio;
+        return new(q,cm,code,replace!=null,useSymSize?89f*q/4096f:pelvis,anchor);
     }
 
     // W13W follows the live pelvis position and rotations. Preserve SYM proportions

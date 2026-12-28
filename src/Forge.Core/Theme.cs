@@ -10,7 +10,7 @@ public static class Theme
     /// Track 42 is the show's generic fallback, not an individual wrestler theme.</summary>
     public static int? Track(Catalog c, Entry e)
     {
-        if (!c.Reviewed || e.Kind is not ("Wrestler" or "Accessory") ||
+        if (!c.Reviewed || c.Hctp || c.Pal || e.Kind is not ("Wrestler" or "Accessory") ||
             e.Id.Length != 4 || !int.TryParse(e.Id[..3], out int profile) || profile > 66)
             return null;
         byte[] record = c.Raw(c.Find("M/CHAR/0" + e.Id[..3]));

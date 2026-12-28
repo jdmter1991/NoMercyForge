@@ -73,7 +73,7 @@ public sealed partial class Install
             tx.Files.Count(f=>f.Name=="wrestler.json")==1 && tx.Files.Select(f=>f.Name).Distinct().Count()==tx.Files.Length,
             "Incomplete installation history");
         Require(tx.Identity==id && !Path.IsPathRooted(tx.Relative) && tx.Relative.Split('/','\\').All(p=>p is not "." and not ".." and not "" && p.IndexOfAny(Path.GetInvalidFileNameChars())<0),"Invalid transaction path");
-        foreach(var item in tx.Files)Require(Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|sym_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid history filename");
+        foreach(var item in tx.Files)Require(Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|(?:sym|hcp|pal)_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid history filename");
         Guard(Path.Combine(roster,tx.Relative));
         return tx;
     }
@@ -150,12 +150,12 @@ public sealed partial class Install
     }
     public IEnumerable<MatchRow> Map(Catalog c)=>Map(c,Rows());
     static IEnumerable<MatchRow> Map(Catalog c,List<TargetRow> rows){
-        foreach(var group in c.Roster.GroupBy(e=>e.Id[..3])){
+        foreach(var group in c.Roster.GroupBy(e=>e.Family)){
             Entry e=group.Key=="032"?c.Find("0322"):group.First();
             var options=Package.Slots(c,e).Select(i=>i.Key).ToArray();
             string target=Package.Candidate(e);
             var owners=rows.Where(r=>r.Claims(target)).ToArray();
-            string? mismatch=group.Key switch{
+            string? mismatch=c.Hctp?(group.Key is "63" or "90" or "91" or "92" or "94" or "95" or "96"?"Review duplicate or non-roster model":null):group.Key switch{
                 "022"=>"WSM shares its model and textures with the Randy Orton profile.",
                 "041"=>"The Molly Holly profile contains a different nWo body.",
                 "049"=>"The Jazz profile shares a model and textures with Debra.",
@@ -163,7 +163,7 @@ public sealed partial class Install
                 "091" or "092"=>"Single-color placeholder body on this disc.",
                 _=>null
             };
-            bool ambiguous=mismatch!=null || group.Count()!=1 || owners.Length>1 || e.Name.Length<4 || e.Id.StartsWith("09") || e.Name.StartsWith("Unidentified");
+            bool ambiguous=mismatch!=null || group.Count()!=1 || owners.Length>1 || e.Name.Length<4 || !c.Hctp && e.Id.StartsWith("09") || e.Name.StartsWith("Unidentified");
             bool clean=owners.Length==1 && Untouched(owners[0],target);
             string why=mismatch??(owners.Length>1?"Multiple folders claim this ID":ambiguous?"Duplicate or unverified identity":owners.Length==0?"No active matching folder":
                 !clean?"Existing custom identity or files":target==Package.SafeId(e.Name)?"Same normalized name. Review persona and outfit.":"Alias. Review before changing.");
@@ -192,7 +192,7 @@ public sealed partial class Install
         if(p.Replace==null){
             Require(same.Length==0,"Identity is already present outside Forge");
             Require(rows.Count<7*255,"Conservative roster capacity reached");
-            folder=Path.Combine(roster,"Shut Your Mouth",p.Identity);
+            folder=Path.Combine(roster,p.Identity.StartsWith("hcp_")?"Here Comes the Pain":"Shut Your Mouth",p.Identity);
             Require(!Directory.Exists(folder),"Existing folder is not managed by Forge");
         }else{
             Require(p.Replace==p.Donor && p.Identity==p.Replace && same.Length==1 && same[0].Stock,"Upgrade requires one stock folder and unchanged donor");
@@ -215,7 +215,7 @@ public sealed partial class Install
             p.Files.OrderBy(f=>f.Key=="wrestler.json").Select(f=>new Change(f.Key,Current(Path.Combine(plan.Folder,f.Key)),Sha(f.Value))).ToArray())
             {Token=token??Guid.NewGuid(),SharedEntrance=p.Files.ContainsKey("entrance.w13w")};
         foreach(var item in tx.Files){
-            Require(Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|sym_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid filename");
+            Require(Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|(?:sym|hcp|pal)_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid filename");
             string path=Path.Combine(plan.Folder,item.Name);
             if(item.Before!=null){
                 Require(p.Replace!=null && item.Name=="wrestler.json","Unmanaged file collision");

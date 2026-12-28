@@ -4,9 +4,14 @@
   <Grid Margin="24,19">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel>
-      <TextBlock Text="SHUT YOUR MOUTH     /     ULTIMATE NO MERCY" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
+      <TextBlock Name="Profile" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
       <TextBlock Text="Export All Matching Wrestlers" FontWeight="Bold" FontSize="26" Margin="0,3"/>
-      <TextBlock Text="Replace models and portraits in their original slots. Keep names, moves, stats and entrance media." Foreground="#C5D5E6"/>
+      <TextBlock Text="Replace models and portraits in their original slots. Keep names, moves and stats." Foreground="#C5D5E6"/>
+      <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+        <CheckBox Name="Themes">Theme music</CheckBox>
+        <CheckBox Name="Trons" Margin="18,0">TitanTron</CheckBox>
+        <TextBlock Name="Availability" Foreground="#AFC2D9"/>
+      </StackPanel>
       <TextBlock Name="Destination" FontFamily="Consolas" Foreground="#AFC2D9" TextTrimming="CharacterEllipsis" Margin="0,7,0,14"/>
     </StackPanel>
     <DockPanel Grid.Row="1" Margin="0,0,0,12">

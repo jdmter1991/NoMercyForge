@@ -40,14 +40,14 @@ public sealed partial class Install
     /// <summary>Refresh the entrance only, using the active reigns last saved by the game.
     /// No save data is written. One entrance is available for each folder.</summary>
     public TitleResult SyncTitles(Catalog c,bool remove=false){
-        Require(c.Reviewed,"Load the reviewed SYM source before syncing championships");
+        Require(c.Reviewed && !c.Hctp && !c.Pal,"Load the reviewed SYM source before syncing championships");
         var champions=remove?[]:Champions();
         string status=remove?TitlePack.Undo(root):TitlePack.Apply(root,c);
         return new(status,champions,SyncEntrances(c,champions,remove));
     }
 
     private string[] SyncEntrances(Catalog c,Champion[] champions,bool remove=false){
-        Require(c.Reviewed,"Reviewed SYM source required");
+        Require(c.Reviewed && !c.Hctp && !c.Pal,"Reviewed SYM source required");
         using var held=Lock();
         if(!remove)Require(Champions().SequenceEqual(champions),"Title holders changed. Refresh championships again.");
         var updates=new List<string>();
@@ -59,6 +59,7 @@ public sealed partial class Install
             if(tx.State!="Active")continue;
             var holder=champions.FirstOrDefault(x=>x.Holder==id);
             if(tx.Title==null && holder==null)continue;
+            if(tx.Files.Any(f=>f.Name.StartsWith("hcp_") || f.Name.StartsWith("pal_")))continue;
             if(tx.Title==holder){Verify(id);continue;}
             if(candidates.Count(r=>r.Claims(id))!=1)throw new InvalidDataException("Ambiguous championship folder "+id);
             Verify(id);

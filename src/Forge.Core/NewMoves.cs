@@ -14,6 +14,7 @@ public static class NewMoves
     {
         if (e.Kind != "Wrestler" || e.Id.Length != 4)
             throw new ArgumentException("Select a wrestler to suggest moves.", nameof(e));
+        if(e.Hctp)return new(Unm.StockHeightCode(Package.Candidate(e))!=null?Package.Candidate(e):"kane",null,"HCTP models inherit the selected No Mercy moveset.",0);
         string key = "0" + e.Id[..3];
         if (profile != null && (profile.Profile != key || profile.Name != e.Name))
             throw new ArgumentException("The move profile belongs to a different wrestler.", nameof(profile));

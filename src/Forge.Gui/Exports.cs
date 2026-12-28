@@ -25,7 +25,7 @@ public partial class MainWindow
             catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
         }
     }
-    Upgrade? Match(Entry item)=>item.Kind!="Wrestler"?null:mapping.FirstOrDefault(m=>m.Source.Split('/')[^1][..3]==item.Id[..3]);
+    Upgrade? Match(Entry item)=>item.Kind!="Wrestler"?null:mapping.FirstOrDefault(m=>m.Source.Split('/')[^1][..item.Family.Length]==item.Family);
     void AutoMap(Entry item){
         if(item.Kind=="Wrestler"){
             var match=Match(item);
@@ -42,11 +42,10 @@ public partial class MainWindow
         Advice();
     }
     void SetDefaults(Entry item){
-        bool add=ActionBox.SelectedIndex==0;
         var preferred=NewMoves.Suggest(item).Donor;
         Donor.Text=donors.Length==0 || donors.Contains(preferred)?preferred:donors.Contains("kane")?"kane":donors.FirstOrDefault()??"";
-        ThemeBox.IsChecked=add && ThemeBox.IsEnabled;
-        VideoBox.IsChecked=add && VideoBox.IsEnabled;
+        ThemeBox.IsChecked=ThemeBox.IsEnabled;
+        VideoBox.IsChecked=VideoBox.IsEnabled;
     }
     void Advice(){
         if(asset==null || catalog==null)return;
@@ -62,8 +61,8 @@ public partial class MainWindow
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
         vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. Static crowd.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
             (match?.Status=="Installed"?"Already installed. Undo before changing options.":"Matched automatically. Keeps the original ID, stats and moves.") :
-            item.Id[..3] is "091" or "092"?"This disc contains a single-color placeholder for this profile.":
-            item.Id[..3] is "022" or "041" or "049" or "050"?"Check the preview. The model may differ from the profile on this modified disc.":
+            item.Family is "091" or "092"?"This disc contains a single-color placeholder for this profile.":
+            item.Family is "022" or "041" or "049" or "050"?"Check the preview. The model may differ from the profile on this modified disc.":
             "Uses the selected wrestler’s stats and moves as a base. Review the moveset before export.";
         var identity=upgrade?match?.Target:Package.NewId(item);
         if(item.Kind=="Wrestler" && !skip && identity!=null && active.Contains(identity)){
@@ -73,10 +72,10 @@ public partial class MainWindow
         }
         if(SizeOf(item) is {} fit){
             string height=fit.HeightCode>=36?"body preset "+fit.HeightCode:$"{(fit.HeightCode+60)/12}′ {(fit.HeightCode+60)%12}″";
-            SizeNote.Text=HeightMode.SelectedIndex==1?$"SYM model scale  ×{fit.SourceQ12/4096d:F3}   /   {fit.NominalCm} cm nominal":
-                (fit.Stock?"Original No Mercy height":"Closest No Mercy height")+"   /   "+height;
+            SizeNote.Text=HeightMode.SelectedIndex==1?$"Source model scale  ×{fit.SourceQ12/4096d:F3}   /   {fit.NominalCm} cm nominal":
+                (fit.Stock?"Original No Mercy height":"No Mercy height")+"   /   "+height;
         }
-        if(!catalog.Reviewed)vm.Advice="Inspection only. Load the reviewed SYM disc for game export.";
+        if(!catalog.Reviewed)vm.Advice="Inspection only. Load the reviewed disc for game export.";
     }
     void ChangedAction(object sender,SelectionChangedEventArgs e){
         if(Donor!=null && asset?.Source is Entry entry){SetDefaults(entry);Advice();RefreshViews();}
@@ -85,7 +84,7 @@ public partial class MainWindow
         if(asset==null)return;
         var profile=SymMoveProfile.Read(catalog!,asset.Source);
         var plan=NewMoves.Suggest(asset.Source,profile);
-        string originals=profile==null?"SYM move labels unavailable":$"SYM finishers   /   {profile.First.Name} and {profile.Second.Name}";
+        string originals=profile==null?"Source move labels unavailable":$"SYM finishers   /   {profile.First.Name} and {profile.Second.Name}";
         MessageBox.Show(this,$"{originals}\nSelected base: {Donor.Text}\nSuggested base: {plan.Donor}\n\n{plan.Report}",asset.Source.Name+"   /   No Mercy moves",MessageBoxButton.OK,MessageBoxImage.Information);
     }
     void Plan(object sender,RoutedEventArgs e){
@@ -124,17 +123,18 @@ public partial class MainWindow
         await RefreshTarget();History.SelectedItem=done.Identity;
         vm.Status=$"Export complete   •   {done.Identity}   •   File hashes verified";
     });
-    async void Batch(object sender,RoutedEventArgs e)=>await Work("Matching SYM models with No Mercy…",async token=>{
+    async void Batch(object sender,RoutedEventArgs e)=>await Work("Matching models with No Mercy…",async token=>{
         CheckSource();
         var c=catalog!;var path=GamePath.Text;var i=new Install(path);
         var list=await Task.Run(()=>i.Matching(c),token);
         token.ThrowIfCancellationRequested();
-        var dlg=new BatchReview(list,path){Owner=this};
+        var dlg=new BatchReview(list,path,c){Owner=this};
         if(dlg.ShowDialog()!=true){vm.Status="Roster review closed. No files written.";return;}
         var picked=dlg.Selection();
+        bool theme=dlg.Themes.IsChecked==true,video=dlg.Trons.IsChecked==true;
         var tracker=new Progress<string>(text=>{if(busy)vm.Status=text;});
         try{
-            var result=await Task.Run(()=>i.ApplyMatches(c,picked,token,tracker),token);
+            var result=await Task.Run(()=>i.ApplyMatches(c,picked,token,tracker,theme,video),token);
             vm.Notes=$"{result.Changed} matching wrestlers exported with {result.Outfits} outfit slots. {result.Unchanged} already installed.\n"+string.Join("   •   ",result.Rows.Where(r=>r.Status=="Exported").Select(r=>r.Name));
             vm.Status="No Mercy roster updated. Original IDs, stats and moves preserved.";
         }finally{await RefreshTarget();}

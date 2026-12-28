@@ -11,11 +11,16 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
 {
     public const string Hollywood="sym_hollywood_hogan_2002";
     public static string SafeId(string name)=>Regex.Replace(name.ToLowerInvariant(),"[^a-z0-9]+","_").Trim('_');
-    public static string NewId(Entry e)=>e.Id.StartsWith("032")?Hollywood:"sym_"+SafeId(e.Name)+"_2002";
-    public static string Candidate(Entry e)=>e.Id.StartsWith("032")?"hollywood_hogan":SafeId(e.Name) switch{
+    public static string NewId(Entry e)=>e.Hctp?"hcp_"+SafeId(e.Name)+"_2003":!e.Hctp && e.Id.StartsWith("032")?Hollywood:"sym_"+SafeId(e.Name)+"_2002";
+    public static string Candidate(Entry e)=>!e.Hctp && e.Id.StartsWith("032")?"hollywood_hogan":SafeId(e.Name) switch{
         "billy"=>"mr_ass","the_big_valbowski"=>"val_venis","bubba_ray_dudley"=>"buh_buh_ray_dudley","scotty_2_hotty"=>"scotty_too_hotty",var id=>id};
     public static Entry[] Slots(Catalog c,Entry e){
         Require(e.Kind=="Wrestler","Select a wrestler to resolve outfit slots");
+        if(c.Hctp){
+            var looks=c.Entries.Where(x=>x.Kind=="Wrestler" && x.Family==e.Family).OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+            Require(looks.Length>0,"Review HCTP attire slots");
+            return looks.Take(4).ToArray();
+        }
         // Select the full-detail look from paired meshes and the reviewed standalone suffix-9 outfits. Drop three byte-identical duplicates.
         var slots=c.Entries.Where(x=>x.Archive==e.Archive && x.Kind=="Wrestler" && x.Id[..3]==e.Id[..3] && (x.Id[3]%2==0 || x.Id[3]=='9') && x.Id is not ("0274" or "0294" or "0564"))
             .GroupBy(x=>x.Id).Select(g=>g.First()).OrderByDescending(x=>x.Id=="0322").ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
@@ -32,11 +37,11 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         _=>null
     };
     public static Asset? Entrance(Catalog c,Entry body){
-        if(!c.Reviewed || EntranceLayer(body) is not string layer)return null;
+        if(!c.Reviewed || c.Hctp || c.Pal || EntranceLayer(body) is not string layer)return null;
         return Unm.WithAccessories(c.Decode(body),c.Decode(c.Find(layer)));
     }
     public static int? Video(Catalog c,Entry e){
-        if(!c.Reviewed || e.Kind!="Wrestler" || !int.TryParse(e.Id[..3],out int n) || n>66)return null;
+        if(!c.Reviewed || c.Hctp || c.Pal || e.Kind!="Wrestler" || !int.TryParse(e.Id[..3],out int n) || n>66)return null;
         byte[] record=c.Raw(c.Find("M/CHAR/0"+e.Id[..3]));
         Require(record.Length>320 && record[320]==n,"Unexpected video profile");
         int video=record[318];
@@ -45,7 +50,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
     public static Package Create(Catalog c,Entry e,string? donor=null,string? replace=null,bool alternatives=true,float? pelvis=null,bool theme=true,bool video=true,CancellationToken cancel=default,string? belt=null,bool useSymSize=false)
     {
         Require(c.Reviewed && e.Kind=="Wrestler" && e.Length>0,"Only verified disc wrestlers can target UNM");
-        bool hogan=e.Id.StartsWith("032");
+        bool hogan=!e.Hctp && e.Id.StartsWith("032");
         if(alternatives)e=Slots(c,e)[0];
         var id=NewId(e);
         string full=(hogan?"Hollywood Hulk Hogan":e.Name).ToUpperInvariant();
@@ -63,16 +68,17 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         foreach(var entry in entries){
             cancel.ThrowIfCancellationRequested();
             var asset=c.Decode(entry);
-            var file="sym_"+entry.Id+".w13w";
+            var file=c.ModelPrefix+entry.Id+".w13w";
             byte[] binary=size.Encode(asset,pelvis);
             Weighted.Read(binary,entry);
             models.Add(file);files.Add(file,binary);
             if(models.Count==1)files.Add("photo.bin",Unm.Portrait(Portraits.Render(asset,256)));
         }
         var meta=JsonNode.Parse(Unm.Metadata(id,full,shortName,donor,models.ToArray()))!.AsObject();
+        if(c.Hctp){meta["group"]=c.Game;meta["source"]=new JsonObject{["game"]=c.Game};}
         if(replace==null)meta["height"]=size.HeightCode;
         Asset? entrance=Entrance(c,e);
-        if(hogan && e.Id=="0322"){
+        if(hogan && !c.Pal && e.Id=="0322"){
             var sub=c.Member(c.Find("MENU/MNCM/TIM2"),2);
             var portrait=SymTexture.Portrait(Expand(sub[Members(sub)[21]]));
             files["photo.bin"]=Unm.Portrait(portrait);

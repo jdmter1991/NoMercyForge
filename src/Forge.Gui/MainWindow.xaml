@@ -1,5 +1,5 @@
 <Window x:Class="Forge.Gui.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="No Mercy Forge   /   Shut Your Mouth" Width="1400" Height="900" MinWidth="1180" MinHeight="715"
+    Title="No Mercy Forge   /   SmackDown!" Width="1400" Height="900" MinWidth="1180" MinHeight="715"
     Background="#0C121C" Foreground="#F6F8FD" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <SolidColorBrush x:Key="pane" Color="#151F2E"/>
@@ -33,13 +33,13 @@
         <TextBlock Text="Keep existing IDs, stats and moves" Style="{StaticResource label}"/>
       </StackPanel>
       <TextBlock Text="NO MERCY" FontSize="24" FontWeight="Black" FontStyle="Italic"/><TextBlock Text=" FORGE" FontSize="24" FontWeight="Black" Foreground="{StaticResource accent}" FontStyle="Italic"/>
-      <TextBlock Margin="22,4,0,0" Text="SMACKDOWN!  /  SHUT YOUR MOUTH" Style="{StaticResource label}"/>
+      <TextBlock Margin="22,4,0,0" Name="GameLabel" Text="SMACKDOWN!" Style="{StaticResource label}"/>
       <TextBlock Text="{Binding Build}" HorizontalAlignment="Left" Margin="18,4,0,0" FontFamily="Consolas" FontSize="12" Foreground="#81E3CE" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
     <Grid Name="Paths" Grid.Row="1" Margin="0,0,0,15">
       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel><TextBlock Style="{StaticResource label}" Margin="1,0,0,6" Text="SOURCE    /    SHUT YOUR MOUTH"/><TextBox Name="SourcePath" ToolTip="SYM ISO, PAC, or extracted root"/></StackPanel>
-      <Button Grid.Column="1" Margin="6,22,14,0" Click="PickSource">Browse</Button>
+      <StackPanel><TextBlock Style="{StaticResource label}" Margin="1,0,0,6" Text="SOURCE    /    PS2 DISC OR PAC"/><TextBox Name="SourcePath" ToolTip="SmackDown ISO, PAC, or extracted root"/></StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,22,14,0"><Button Click="PickSource">Browse</Button><Button Margin="4,0,0,0" Click="BrowsePac" ToolTip="List and extract archives using your own PAC Editor">PAC Editor</Button></StackPanel>
       <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource label}" Margin="1,0,0,6" Text="DESTINATION    /    ULTIMATE NO MERCY"/><TextBox Name="GamePath" ToolTip="Ultimate No Mercy portable folder"/></StackPanel>
       <Button Grid.Column="3" Margin="6,22,6,0" Click="PickGame">Browse</Button>
       <Button Grid.Column="4" Margin="0,22,0,0" Click="Scan" Background="#405777">Load</Button>
@@ -79,7 +79,7 @@
             <Viewport3D Grid.Column="1" Name="Right" ClipToBounds="True"/>
             <TextBlock Text="PS2   /   SOURCE" Foreground="#DDE9F9" Margin="15" VerticalAlignment="Top" FontSize="11" FontWeight="Bold"/>
             <TextBlock Grid.Column="1" Text="UNM   /   BIND POSE" Foreground="{StaticResource accent}" Margin="15" VerticalAlignment="Top" FontSize="11" FontWeight="Bold"/>
-            <TextBlock Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Name="Empty" FontSize="16" Foreground="#C3D0E0" Text="Select a SYM disc image to begin"/>
+            <TextBlock Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Name="Empty" FontSize="16" Foreground="#C3D0E0" Text="Select a SmackDown disc image to begin"/>
             <Border Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,9" Background="#CF111B29" Padding="10,4" CornerRadius="5">
               <TextBlock Style="{StaticResource label}" Foreground="#DAE8F7" Text="Drag to orbit   /   Right-drag to pan   /   Scroll to zoom   /   Double-click to reset"/>
             </Border>
@@ -101,7 +101,7 @@
       <Border Grid.Column="2" CornerRadius="8" Padding="14,11" Background="{StaticResource pane}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel>
-            <DockPanel><TextBlock FontWeight="Bold" FontSize="18" Text="No Mercy export"/><Button HorizontalAlignment="Right" FontSize="12" Background="#2A5057" Padding="10,6" Click="Titles">Title belts</Button></DockPanel>
+            <DockPanel><TextBlock FontWeight="Bold" FontSize="18" Text="No Mercy export"/><Button HorizontalAlignment="Right" FontSize="12" Background="#2A5057" Padding="10,6" Name="TitleButton" Click="Titles">Title belts</Button></DockPanel>
             <TextBlock Text="SELECTED WRESTLER" TextTrimming="CharacterEllipsis" Name="TargetLabel" Margin="0,8,0,5" Style="{StaticResource label}"/>
             <StackPanel Name="WrestlerTools" Visibility="Collapsed">
               <ComboBox Name="ActionBox" SelectionChanged="ChangedAction" SelectedIndex="0">
@@ -128,8 +128,8 @@
                 </DataTemplate></ListBox.ItemTemplate>
               </ListBox>
               <TextBlock Name="SlotNote" Visibility="Collapsed"/>
-              <ComboBox Name="HeightMode" SelectionChanged="ChangeHeight" SelectedIndex="0" Margin="0,0,0,4" ToolTip="Keep original height codes for replacements. Convert SYM sizes to the nearest No Mercy code for additions.">
-                <ComboBoxItem>Height  /  No Mercy</ComboBoxItem><ComboBoxItem>Height  /  SYM proportions</ComboBoxItem>
+              <ComboBox Name="HeightMode" SelectionChanged="ChangeHeight" SelectedIndex="0" Margin="0,0,0,4" ToolTip="Keep original height codes for replacements. Convert source sizes to the nearest No Mercy code for additions.">
+                <ComboBoxItem>Height  /  No Mercy</ComboBoxItem><ComboBoxItem>Height  /  Source proportions</ComboBoxItem>
               </ComboBox>
               <TextBlock Name="SizeNote" FontSize="12" Foreground="#AFC2D9" Margin="0,0,0,3" TextWrapping="Wrap"/>
               <WrapPanel><CheckBox Name="ThemeBox" IsChecked="True">Theme</CheckBox><CheckBox Name="VideoBox" IsChecked="True">TitanTron</CheckBox>

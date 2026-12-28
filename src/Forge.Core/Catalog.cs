@@ -5,7 +5,10 @@ using static Forge.Core.Formats;
 
 namespace Forge.Core;
 
-public sealed record Entry(string Key,string Archive,string Group,string Id,long Offset,int Length,string Name,string Kind,string Variant);
+public sealed record Entry(string Key,string Archive,string Group,string Id,long Offset,int Length,string Name,string Kind,string Variant){
+    public bool Hctp{get;init;}
+    public string Family=>Id[..Math.Min(Id.Length,Hctp?2:3)];
+}
 public sealed record Asset(Entry Source,int Member,Scene Scene,List<Surface> Textures){
     public string[] OpaqueCorrections{get;init;}=[];
 }
@@ -31,10 +34,15 @@ public sealed class Catalog
     public IReadOnlyCollection<Entry> Entries => index.Values;
     public string Build {get;private set;}="";
     public string Boot {get;private set;}="Extracted files";
+    public bool Hctp{get;private set;}
+    public bool Pal{get;private set;}
+    internal readonly System.Collections.Concurrent.ConcurrentDictionary<string,float> StandingRatios=new();
+    public string ModelPrefix=>Hctp?"hcp_":Pal?"pal_":"sym_";
+    public string Game=>Hctp?"Here Comes the Pain":"Shut Your Mouth";
     public string Volume {get;private set;}="";
     public bool Reviewed {get;private set;}
     public string Source {get;}
-    public IEnumerable<Entry> Roster=>Entries.Where(e=>e.Kind=="Wrestler" && e.Id.EndsWith('0') && e.Length>0);
+    public IEnumerable<Entry> Roster=>Entries.Where(e=>e.Kind=="Wrestler" && (Hctp?e.Id.EndsWith("00",StringComparison.Ordinal):e.Id.EndsWith('0')) && e.Length>0);
     public Entry Find(string id)
     {
         if(index.TryGetValue(id,out var exact))return exact;
@@ -75,8 +83,10 @@ public sealed class Catalog
             }else if(prefix=="SYSTEM.CNF/"){
                 Require(n<8192,"Oversized SYSTEM.CNF");
                 string cnf=Encoding.ASCII.GetString(Read(Source,offset,n));
-                Require(cnf.Contains("SLUS_204.83") && cnf.Contains("NTSC"),"Unsupported boot ID or region");
-                Boot="SLUS_204.83 • NTSC";
+                Hctp=cnf.Contains("SLUS_207.87") && cnf.Contains("NTSC");
+                Pal=cnf.Contains("SLES_512.83") && cnf.Contains("PAL");
+                Require(Hctp || Pal || cnf.Contains("SLUS_204.83") && cnf.Contains("NTSC"),"Unsupported boot ID or region");
+                Boot=Hctp?"SLUS_207.87 • NTSC":Pal?"SLES_512.83 • PAL":"SLUS_204.83 • NTSC";
             }else if(prefix.StartsWith("PAC/") && prefix.EndsWith(".PAC/")){
                 string arc=prefix[4..^5];
                 if(arc is "CH" or "CH2" or "M" or "BG" or "MENU"){
@@ -87,7 +97,7 @@ public sealed class Catalog
         Visit(pvd,156,"",0);
         long end=0;
         foreach(var b in bounds.OrderBy(x=>x.Pos)){Require(b.Pos>=end,"Overlapping ISO archives");end=b.End;}
-        Require(Boot.StartsWith("SLUS") && archives.Count==5,"Incomplete or unsupported SYM disc");
+        Require(Boot.Contains("•") && archives.Count==5,"Incomplete or unsupported SYM disc");
     }
     public Catalog(string path,CancellationToken cancel=default)
     {
@@ -135,14 +145,20 @@ public sealed class Catalog
                 "M"=>"deb7a864992e891e3bb1153a3a62b2e500da90eb8030ef58ab943b5178938183",
                 "MENU"=>"f950143354d939087d8a44d7167859173a342eaa9a48269b600a9682f325ac8e",
                 _=>""}))matched++;
-            if(!arc.StartsWith("Export:")) Parse(arc,a);
+
         }
-        Reviewed=matched==5;
+
         Build=Convert.ToHexStringLower(fingerprint.GetHashAndReset());
+        Hctp=Build=="729a0ede8dba6929e82989174a7a0f387c1e6e5b5d62d8342667a797a337cc34";
+        Pal=Build=="030180b13b5950669d40e36815b3bc8bcb7092a752cee7bf18878c7a90a1527b";
+        Reviewed=matched==5 || Hctp || Pal;
+        foreach(var arc in archives.Keys.OrderBy(x=>x=="M"?0:1)){
+            if(!arc.StartsWith("Export:") && !(Hctp && arc is "BG" or "MENU"))Parse(arc,archives[arc]);
+        }
         if(!Reviewed && index.Keys.Any(k=>!k.StartsWith("Export:")) && matched!=archives.Count)
             throw new InvalidDataException("Unreviewed PAC build. Use a single exported nested PAC for inspection.");
         // Optional move names never change the five-archive fingerprint or indexed entries.
-        if(Reviewed && moves is { } source && source.Size==SymMoveTable.Size){
+        if(Reviewed && !Hctp && !Pal && moves is { } source && source.Size==SymMoveTable.Size){
             cancel.ThrowIfCancellationRequested();
             try{ MoveTable=SymMoveTable.Parse(Read(source.Path,source.Offset,source.Size)); }
             catch(IOException){ /* A missing optional catalog leaves the model usable. */ }
@@ -161,7 +177,7 @@ public sealed class Catalog
         var b=Read(a.Path,a.Offset,16384);
         Require(b.AsSpan().StartsWith("DPAC"u8) && I32(b,12)==7,"Invalid SYM DPAC");
         int end=Sector+I32(b,4);
-        Require(end>Sector && end<=b.Length && I32(b,8)==a.Size-b.Length-(arc=="BG"?Sector:0),"Bad DPAC length");
+        Require(end>Sector && end<=b.Length && I32(b,8)==a.Size-b.Length-(arc=="BG" && !Pal && !Hctp?Sector:0),"Bad DPAC length");
         int last=16384;
         for(int p=Sector;p<end;){
             Require(p+8<=end,"Truncated group");
@@ -177,7 +193,23 @@ public sealed class Catalog
                 last=pos+bytes;
                 string key=$"{arc}/{group}/{id}",name=id,kind="Data",variant="";
                 if(index.ContainsKey(key))key+="@"+pos.ToString("X");
-                if(group=="CHAR" && bytes>=288){
+                if(Hctp && group=="CHAR" && id=="ALL"){
+                    var all=Read(a.Path,a.Offset+pos,bytes);
+                    foreach(var (number,r) in Members(all)){
+                        if(number>99)continue;
+                        var rec=Expand(all[r]);
+                        if(rec.Length<318)continue;
+                        var title=Label(rec,278,40);
+                        names[number.ToString("D2")]=title;
+                        string profileKey="M/CHAR/"+number.ToString("D4");
+                        index.Add(profileKey,new(profileKey,arc,group,number.ToString("D4"),a.Offset+pos+r.Start.Value,r.End.Value-r.Start.Value,title,"Profile","HCTP"){Hctp=true});
+                    }
+                }else if(Hctp && group is "EMD" or "EMD2"){
+                    name=names.GetValueOrDefault(id[..2],"Unassigned "+id[..2]);
+                    kind=id.StartsWith("99")?"Data":id.EndsWith("0")?"Wrestler":"Accessory";
+                    variant=kind=="Wrestler"?"HCTP attire "+id[2]:"HCTP layer "+id[3];
+                    if(id=="6300")name="Unverified duplicate of The Rock";
+                }else if(group=="CHAR" && bytes>=288){
                     name=Label(Read(a.Path,a.Offset+pos+248,40),0,40);
                     names[id]=name;kind="Profile";
                 }else if(group is "EMD" or "EMD2"){
@@ -202,7 +234,7 @@ public sealed class Catalog
                     if(int.TryParse(id,out int title) && title is >=172 and <=177){name=Titles[title-172];kind="Belt";}
                     else kind="Prop";
                 }
-                index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant));
+                index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp});
             }
         }
     }
@@ -229,9 +261,9 @@ public sealed class Catalog
         if(entry.Archive=="CH" && entry.Id is "0242" or "0243" &&
             scene.TextureNames.Contains("kuchi") && !textures.Any(t=>t.Name=="kuchi"))
             textures.Add(SymTexture.Decode(Member(Find("CH/EMD/0240"),9)).Single(t=>t.Name=="kuchi"));
-        // Triple H 0029 references hhh13 but omits it from bank 9.
+        // Triple H 0029 (also PAL 0024 and 0025) references hhh13 but omits it from bank 9.
         // His 0022 and 0023 outfits carry byte-identical copies of that exact RTX3 map.
-        if(entry.Key=="CH/EMD/0029" && id==2 && scene.TextureNames.Contains("hhh13") &&
+        if(!Hctp && (entry.Key=="CH/EMD/0029" || Pal && entry.Key is "CH/EMD/0024" or "CH/EMD/0025") && id==2 && scene.TextureNames.Contains("hhh13") &&
             !textures.Any(t=>string.Equals(t.Name,"hhh13",StringComparison.OrdinalIgnoreCase)))
             textures.Add(SymTexture.Decode(Member(Find("CH/EMD/0022"),9)).Single(t=>t.Name=="hhh13"));
         List<string> solid=[];

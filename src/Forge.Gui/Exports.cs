@@ -62,9 +62,10 @@ public partial class MainWindow
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
         vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. Static crowd.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
             (match?.Status=="Installed"?"Already installed. Undo before changing options.":"Matched automatically. Keeps the original ID, stats and moves.") :
+            item.Id[..3] is "091" or "092"?"This disc contains a single-color placeholder for this profile.":
             item.Id[..3] is "022" or "041" or "049" or "050"?"Check the preview. The model may differ from the profile on this modified disc.":
             "Uses the selected wrestler’s stats and moves as a base. Review the moveset before export.";
-        var identity=upgrade?match?.Target:"sym_"+Package.SafeId(item.Name)+"_2002";
+        var identity=upgrade?match?.Target:Package.NewId(item);
         if(item.Kind=="Wrestler" && !skip && identity!=null && active.Contains(identity)){
             TargetLabel.Text="INSTALLED    /    "+item.Name.ToUpperInvariant();
             vm.Advice="Installed. Verify files below or undo this export before changing its settings.";
@@ -120,7 +121,7 @@ public partial class MainWindow
         }
         vm.Status="Exporting and verifying files…";
         var done=await Task.Run(()=>arena==null?i.Apply(wrestler!):new ArenaInstall(path).Apply(arena),token);
-        RefreshTarget();History.SelectedItem=done.Identity;
+        await RefreshTarget();History.SelectedItem=done.Identity;
         vm.Status=$"Export complete   •   {done.Identity}   •   File hashes verified";
     });
     async void Batch(object sender,RoutedEventArgs e)=>await Work("Matching SYM models with No Mercy…",async token=>{
@@ -136,13 +137,13 @@ public partial class MainWindow
             var result=await Task.Run(()=>i.ApplyMatches(c,picked,token,tracker),token);
             vm.Notes=$"{result.Changed} matching wrestlers exported with {result.Outfits} outfit slots. {result.Unchanged} already installed.\n"+string.Join("   •   ",result.Rows.Where(r=>r.Status=="Exported").Select(r=>r.Name));
             vm.Status="No Mercy roster updated. Original IDs, stats and moves preserved.";
-        }finally{RefreshTarget();}
+        }finally{await RefreshTarget();}
     });
     async void UndoBatch(object sender,RoutedEventArgs e)=>await Work("Checking the roster backup…",async token=>{
         var path=GamePath.Text;
         if(MessageBox.Show(this,"Restore all remaining models from matching roster exports?\n\n"+path+"\n\nSeparate additions are kept.","Undo matching roster exports",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var restored=await Task.Run(()=>new Install(path).RestoreMatches(),token);
-        RefreshTarget();
+        await RefreshTarget();
         vm.Status=$"Restored {restored.Length} original wrestlers.";vm.Notes=string.Join("  •  ",restored);
     });
 }

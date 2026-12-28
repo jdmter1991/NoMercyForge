@@ -37,7 +37,7 @@
             <TextBlock Text="3D ENTRANCE PREVIEW" Style="{StaticResource label}"/>
             <ComboBox Name="Angle" SelectedIndex="0" HorizontalAlignment="Right" SelectionChanged="View">
               <ComboBoxItem>Waist · front</ComboBoxItem><ComboBoxItem>Waist · side</ComboBoxItem>
-              <ComboBoxItem>Belt · front</ComboBoxItem><ComboBoxItem>Belt · back</ComboBoxItem><ComboBoxItem>Belt · side</ComboBoxItem>
+              <ComboBoxItem>Belt · front</ComboBoxItem><ComboBoxItem>Belt · back</ComboBoxItem><ComboBoxItem>Belt · side</ComboBoxItem><ComboBoxItem>Hand · preview only</ComboBoxItem>
             </ComboBox>
           </DockPanel>
           <Border Grid.Row="3" Background="#101926" CornerRadius="7">

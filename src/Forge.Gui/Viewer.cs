@@ -34,7 +34,7 @@ static class Viewer
         Material material=lit?new DiffuseMaterial(brush):new EmissiveMaterial(brush);
         group.Children.Add(new GeometryModel3D(mesh,material){BackMaterial=material});
     }
-    public static void Draw(Viewport3D viewport,Asset asset,bool wire,bool bones,bool weights,int isolation){
+    public static void Draw(Viewport3D viewport,Asset asset,bool wire,bool bones,bool weights,int isolation,bool face){
         viewport.Children.Clear();
         var model=new Model3DGroup();
         model.Children.Add(new AmbientLight(Color.FromRgb(164,171,182)));
@@ -44,6 +44,10 @@ static class Viewer
         var max=s.Vertices.Select(v=>v.Position).Aggregate(Vector3.Max);
         Vector3 center=(min+max)/2;
         float unit=2/(max-min).Length();
+        if(face && s.Joints.FirstOrDefault(j=>j.Name is "atama" or "Bip Head") is {} head){
+            center=head.Bind.Translation+Vector3.UnitY*((max.Y-min.Y)*.03f);
+            unit*=4f;
+        }
         var turn=asset.Source.Kind=="Belt"?Matrix4x4.CreateRotationY(MathF.PI)*Matrix4x4.CreateRotationZ(-MathF.PI/2):Matrix4x4.Identity;
         Vector3 Space(Vector3 p)=>Vector3.Transform((p-center)*unit,turn);
         var positions=s.Vertices.Select(v=>Space(v.Position)).ToArray();
@@ -86,9 +90,14 @@ static class Viewer
         }
         model.Freeze();viewport.Children.Add(new ModelVisual3D{Content=model});
     }
-    public static void Camera(Viewport3D view,double yaw,double pitch,double zoom){
+    public static void Camera(Viewport3D view,double yaw,double pitch,double zoom,System.Windows.Vector pan){
         double x=Math.Sin(yaw)*Math.Cos(pitch),y=Math.Sin(pitch),z=Math.Cos(yaw)*Math.Cos(pitch);
         double aspect=view.ActualWidth/Math.Max(1,view.ActualHeight);
-        view.Camera=new OrthographicCamera(new(6*x,6*y,6*z),new(-x,-y,-z),new(0,1,0),2.06*Math.Max(.88,aspect)/zoom);
+        double width=2.06*Math.Max(.88,aspect)/zoom;
+        Vector3D look=new(-x,-y,-z);
+        Vector3D right=new(Math.Cos(yaw),0,-Math.Sin(yaw));
+        Vector3D up=Vector3D.CrossProduct(right,look);
+        var offset=(pan.Y*up-pan.X*right)*(width/Math.Max(1,view.ActualWidth));
+        view.Camera=new OrthographicCamera(new Point3(6*x,6*y,6*z)+offset,look,up,width);
     }
 }

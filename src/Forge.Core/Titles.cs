@@ -81,7 +81,8 @@ public sealed partial class Install
                 size=BodySize.Read(c,entry,replace,true);
                 Require(Matches(size),"Re-export "+id+" with a supported height before fitting a title");
             }
-            Asset? appearance=main.Id=="0322"?Unm.WithAccessories(c.Decode(main),c.Decode(c.Find("0327"))):null;
+            // Earlier receipts used a shared entrance only on Hollywood.
+            Asset? appearance=(tx.SharedEntrance??(main.Id=="0322"))?Package.Entrance(c,main):null;
             if(holder!=null)appearance=BeltExport.Fit(c.Decode(c.Find("BG/SOBJ/"+holder.Model)),appearance??body);
             byte[]? entrance=appearance==null?null:size.Encode(appearance);
             if(entrance!=null){

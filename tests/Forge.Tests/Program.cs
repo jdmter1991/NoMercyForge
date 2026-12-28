@@ -39,8 +39,11 @@ internal static class Program
         Check(Enumerable.Range(0,4).All(i=>cloth.Rgba[i*4+3]==255),"cloth coverage");
         var mask=new Surface("hair",2,1,[1,2,3,0,4,5,6,255]);
         Check(!SymTexture.ResolveBodyCoverage(mask) && mask.Rgba[3]==0,"preserve cutout");
-        var lens=new Surface("Glass",1,1,[1,2,3,70]);
-        Check(!SymTexture.ResolveBodyCoverage(lens) && lens.Rgba[3]==70,"preserve glasses");
+        var hogan=new Entry("synthetic","","","0322",0,0,"Hollywood Hulk Hogan","Wrestler","");
+        Check(Package.NewId(hogan)==Package.Hollywood,"shared Hogan installation ID");
+        Check(Package.EntranceLayer(hogan)=="0327" && Package.EntranceLayer(hogan with {Id="0324"})=="0326","shirt palettes");
+        Check(Package.EntranceLayer(hogan with {Id="0030"})=="0036","vest and glasses");
+        Check(Package.EntranceLayer(hogan with {Id="0100"})==null && Package.EntranceLayer(hogan with {Kind="Stage"})==null,"skip incompatible layers");
         Directory.CreateDirectory(Path.Combine(path,"wrestlers"));
         Directory.CreateDirectory(Path.Combine(path,"saves"));
         File.WriteAllText(Path.Combine(path,"portable.txt"),"");

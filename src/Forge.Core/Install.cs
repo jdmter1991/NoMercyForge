@@ -22,6 +22,7 @@ public record Transaction(string Identity,string Relative,string State,Change[] 
     // Empty only on receipts made before the roster feature.
     public Guid Token {get;init;}
     public Champion? Title {get;init;}
+    public bool? SharedEntrance{get;init;}
 }
 
 public sealed partial class Install
@@ -158,7 +159,8 @@ public sealed partial class Install
                 "022"=>"WSM shares its model and textures with the Randy Orton profile.",
                 "041"=>"The Molly Holly profile contains a different nWo body.",
                 "049"=>"The Jazz profile shares a model and textures with Debra.",
-                "050"=>"Michael Cole's face appears incomplete in the source preview.",
+                "050"=>"Review the Michael Cole model before adding this profile.",
+                "091" or "092"=>"Single-color placeholder body on this disc.",
                 _=>null
             };
             bool ambiguous=mismatch!=null || group.Count()!=1 || owners.Length>1 || e.Name.Length<4 || e.Id.StartsWith("09") || e.Name.StartsWith("Unidentified");
@@ -211,7 +213,7 @@ public sealed partial class Install
         Require(p.Files.ContainsKey("wrestler.json"),"Missing wrestler metadata");
         var tx=new Transaction(p.Identity,Path.GetRelativePath(roster,plan.Folder),"Pending",
             p.Files.OrderBy(f=>f.Key=="wrestler.json").Select(f=>new Change(f.Key,Current(Path.Combine(plan.Folder,f.Key)),Sha(f.Value))).ToArray())
-            {Token=token??Guid.NewGuid()};
+            {Token=token??Guid.NewGuid(),SharedEntrance=p.Files.ContainsKey("entrance.w13w")};
         foreach(var item in tx.Files){
             Require(Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|sym_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid filename");
             string path=Path.Combine(plan.Folder,item.Name);

@@ -80,14 +80,17 @@
             <TextBlock Text="PS2   /   SOURCE" Foreground="#DDE9F9" Margin="15" VerticalAlignment="Top" FontSize="11" FontWeight="Bold"/>
             <TextBlock Grid.Column="1" Text="UNM   /   BIND POSE" Foreground="{StaticResource accent}" Margin="15" VerticalAlignment="Top" FontSize="11" FontWeight="Bold"/>
             <TextBlock Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Name="Empty" FontSize="16" Foreground="#C3D0E0" Text="Select a SYM disc image to begin"/>
-            <TextBlock Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,14" Style="{StaticResource label}" Text="Drag to orbit   /   Scroll to zoom   /   Double-click to reset"/>
+            <Border Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,9" Background="#CF111B29" Padding="10,4" CornerRadius="5">
+              <TextBlock Style="{StaticResource label}" Foreground="#DAE8F7" Text="Drag to orbit   /   Right-drag to pan   /   Scroll to zoom   /   Double-click to reset"/>
+            </Border>
           </Grid>
         </Border>
         <WrapPanel Grid.Row="2" Margin="2,8,0,4">
           <CheckBox Name="Compare" Click="Redraw">Compare export</CheckBox>
           <CheckBox Name="Wire" Click="Redraw">Wireframe</CheckBox><CheckBox Name="Skeleton" Click="Redraw">Joints</CheckBox>
           <CheckBox Name="Weights" Click="Redraw">Influences</CheckBox>
-          <CheckBox Name="Entrance" Click="Redraw" Visibility="Collapsed">Entrance</CheckBox>
+          <CheckBox Name="Entrance" Click="ChangeEntrance" Visibility="Collapsed">Entrance</CheckBox>
+          <CheckBox Name="Face" Click="FocusFace" Visibility="Collapsed" ToolTip="Inspect the head and glasses on both sides">Face</CheckBox>
           <ComboBox Name="Material" SelectionChanged="ChangeMaterial" Width="142"/>
         </WrapPanel>
         <StackPanel Grid.Row="3">

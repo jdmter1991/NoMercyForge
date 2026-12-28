@@ -113,6 +113,23 @@ public static class TextureTests
         Check(indexed.Rgba[0] == 16 && indexed.Rgba[4] == 8 && indexed.Rgba[3] == 128, "8-bit CLUT swap");
         var direct = SymTexture.DecodeRaw(Bank(0)).Single();
         Check(direct.Rgba[0] == 17 && direct.Rgba[7] == 128, "direct RGBA");
+        // A low material byte on a closed lens must survive the target alpha test.
+        var lens = Bank(0);
+        "Glass"u8.CopyTo(lens.AsSpan(16));
+        new byte[] { 3, 3, 3, 1, 25, 22, 20, 15 }.CopyTo(lens, 104);
+        var glass = SymTexture.Decode(lens).Single();
+        Check(glass.Rgba.AsSpan().SequenceEqual(new byte[] { 3, 3, 3, 255, 25, 22, 20, 255 }), "opaque lenses and original RGB");
+        Check(SymTexture.DecodeRaw(lens).Single().Rgba[3] == 1, "raw lens data");
+        foreach (var name in new[] { "MaeGami", "SC_HAIR", "KamiIta", "Botan", "Tome", "Diamon", "TokMoji", "cloth" })
+        {
+            var soft = Bank(0);
+            System.Text.Encoding.ASCII.GetBytes(name).CopyTo(soft, 16);
+            soft[107] = 2;
+            var pixels = SymTexture.Decode(soft).Single().Rgba;
+            Check(pixels[3] == (name == "cloth" ? 255 : 4) && pixels[7] == 255, "soft edge for " + name);
+            soft[107] = 10;
+            Check(SymTexture.Decode(soft).Single().Rgba[3] == 255, "solid variant for " + name);
+        }
         foreach (int i in new[] { 0, 12, 36, 40, 52, 76, 80, 84, 88, 104, 108 })
         {
             var damaged = Bank(19);

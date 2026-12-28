@@ -11,6 +11,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
 {
     public const string Hollywood="sym_hollywood_hogan_2002";
     public static string SafeId(string name)=>Regex.Replace(name.ToLowerInvariant(),"[^a-z0-9]+","_").Trim('_');
+    public static string NewId(Entry e)=>e.Id.StartsWith("032")?Hollywood:"sym_"+SafeId(e.Name)+"_2002";
     public static string Candidate(Entry e)=>e.Id.StartsWith("032")?"hollywood_hogan":SafeId(e.Name) switch{
         "billy"=>"mr_ass","the_big_valbowski"=>"val_venis","bubba_ray_dudley"=>"buh_buh_ray_dudley","scotty_2_hotty"=>"scotty_too_hotty",var id=>id};
     public static Entry[] Slots(Catalog c,Entry e){
@@ -20,6 +21,19 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             .GroupBy(x=>x.Id).Select(g=>g.First()).OrderByDescending(x=>x.Id=="0322").ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
         Require(slots.Length is >0 and <=4,"Unresolved full-detail costume slots");
         return slots;
+    }
+    // UNM has one entrance slot. Pair it with a reviewed full-detail body.
+    // Edge's coat has different arm landmarks and Jeff's cap intersects his hair.
+    public static string? EntranceLayer(Entry body)=>body.Kind!="Wrestler"?null:body.Id switch{
+        "0000"=>"0007","0010"=>"0016","0030"=>"0036","0050"=>"0056",
+        "0150"=>"0156","0160"=>"0166","0190"=>"0196","0270"=>"0276",
+        "0300"=>"0306","0322"=>"0327","0320" or "0324"=>"0326","0340"=>"0346",
+        "0350"=>"0356","0400"=>"0406","0480"=>"0486","0650"=>"0656","0660"=>"0666",
+        _=>null
+    };
+    public static Asset? Entrance(Catalog c,Entry body){
+        if(!c.Reviewed || EntranceLayer(body) is not string layer)return null;
+        return Unm.WithAccessories(c.Decode(body),c.Decode(c.Find(layer)));
     }
     public static int? Video(Catalog c,Entry e){
         if(!c.Reviewed || e.Kind!="Wrestler" || !int.TryParse(e.Id[..3],out int n) || n>66)return null;
@@ -33,7 +47,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         Require(c.Reviewed && e.Kind=="Wrestler" && e.Length>0,"Only verified disc wrestlers can target UNM");
         bool hogan=e.Id.StartsWith("032");
         if(alternatives)e=Slots(c,e)[0];
-        var id=hogan ? Hollywood:"sym_"+SafeId(e.Name)+"_2002";
+        var id=NewId(e);
         string full=(hogan?"Hollywood Hulk Hogan":e.Name).ToUpperInvariant();
         string shortName=hogan?"HOGAN":full.Split(' ')[^1];
         if(shortName.Length>10)shortName=shortName[..10];
@@ -57,12 +71,11 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         }
         var meta=JsonNode.Parse(Unm.Metadata(id,full,shortName,donor,models.ToArray()))!.AsObject();
         if(replace==null)meta["height"]=size.HeightCode;
-        Asset? entrance=null;
+        Asset? entrance=Entrance(c,e);
         if(hogan && e.Id=="0322"){
             var sub=c.Member(c.Find("MENU/MNCM/TIM2"),2);
             var portrait=SymTexture.Portrait(Expand(sub[Members(sub)[21]]));
             files["photo.bin"]=Unm.Portrait(portrait);
-            entrance=Unm.WithAccessories(c.Decode(e),c.Decode(c.Find("0327")));
         }
         // UNM has one entrance model per folder. A belt belongs exclusively to
         // this separate file and never changes the match model or the portrait.

@@ -142,7 +142,7 @@ public static class SymTexture
 
     // On the reviewed SYM bodies the extra material pass can use the fourth
     // component for highlights. Clear and solid samples alone are insufficient.
-    // Keep masks, teeth, decals, glasses and the single-pass hair cards intact.
+    // Keep masks, teeth, decals and the single-pass hair cards intact.
     internal static bool ResolveBodyCoverage(Surface surface)
     {
         if (surface.Name.Equals("Glass", StringComparison.OrdinalIgnoreCase) ||
@@ -159,18 +159,25 @@ public static class SymTexture
         return true;
     }
 
+    // Only the reviewed strand, snap and jewelry masks qualify for a near-zero
+    // threshold. The same byte is a material parameter on many opaque clothes.
+    private static readonly HashSet<string> SoftMasks = new(StringComparer.OrdinalIgnoreCase)
+        { "MaeGami", "sc_hair", "KamiIta", "Botan", "Tome", "Diamon", "TokMoji" };
+
     private static void AdjustAlpha(string name, byte[] rgba, bool portrait)
     {
+        int threshold = SoftMasks.Contains(name) ? 8 : 0;
         int count = rgba.Length / 4, clear = 0, full = 0;
         for (int i = 3; i < rgba.Length; i += 4)
         {
-            if (rgba[i] == 0) ++clear;
+            if (rgba[i] <= threshold) ++clear;
             if (rgba[i] >= 120) ++full;
         }
         // Faces and fabric use the low fourth byte for material data. Inferring
         // coverage for cutouts is a preview heuristic until GS state is available.
-        bool cutout = portrait || (clear * 100 >= count && full * 20 >= count) ||
-                      name.Equals("Glass", StringComparison.OrdinalIgnoreCase);
+        // The closed Glass meshes have no holes. Their darkest lens texels have
+        // a fourth byte of 1, so forcing the cutout pass erases them in UNM.
+        bool cutout = portrait || (clear * 100 >= count && full * 20 >= count);
         for (int i = 3; i < rgba.Length; i += 4)
             rgba[i] = cutout ? (byte)Math.Min(255, rgba[i] * 2) : (byte)255;
     }

@@ -24,12 +24,12 @@ public partial class TitleReview:Window
             string Display(string id)=>id==Package.Hollywood?"Hollywood Hulk Hogan":c.Roster.FirstOrDefault(e=>Package.Candidate(e)==id)?.Name??id.Replace('_',' ');
             var label=held.Length==0?"No holder recorded":string.Join(" + ",held.Select(r=>Display(r.Holder)));
             var live=held.FirstOrDefault();
-            var who=live==null?null:c.Roster.FirstOrDefault(e=>Package.Candidate(e)==live.Holder || "sym_"+Package.SafeId(e.Name)+"_2002"==live.Holder);
+            var who=live==null?null:c.Roster.FirstOrDefault(e=>Package.Candidate(e)==live.Holder || Package.NewId(e)==live.Holder);
             if(live?.Holder==Package.Hollywood)who=c.Find("0322");
             bool managed=who!=null && live!=null && game.History(live.Holder)?.State=="Active";
             if(who!=null && live!=null){
                 var slots=Package.Slots(c,who);
-                who=slots[live.Costume<slots.Length?live.Costume:0];
+                who=Package.EntranceLayer(slots[0])!=null?slots[0]:slots[live.Costume<slots.Length?live.Costume:0];
             }
             who??=selected?.Kind=="Wrestler"?selected:c.Find("0322");
             var caption=managed?"Saved champion    /    "+who.Name:"Sample fit    /    "+who.Name+"    •    No managed holder selected";
@@ -50,13 +50,13 @@ public partial class TitleReview:Window
         SelectedTitle.Text=row.Title;MenuArt.Source=row.Picture;Wearer.Text=row.Caption;
         Preview.Source=null;views=null;Loading.Text="Fitting belt…";
         try{
-            var output=await Task.Run(()=>BeltExport.Previews(row.Belt,source.Decode(row.Wearer),400));
+            var output=await Task.Run(()=>BeltExport.Previews(row.Belt,Package.Entrance(source,row.Wearer)??source.Decode(row.Wearer),400));
             if(n!=revision)return;
             views=output;Loading.Text="";View(s,e);
         }catch(Exception ex){if(n==revision)Loading.Text=ex.Message;}
     }
     void View(object s,SelectionChangedEventArgs e){
-        if(views!=null && Angle.SelectedIndex>=0)Preview.Source=Viewer.Pixels(views[new[]{"waist","waist-side","front","back","side"}[Angle.SelectedIndex]]);
+        if(views!=null && Angle.SelectedIndex>=0)Preview.Source=Viewer.Pixels(views[new[]{"waist","waist-side","front","back","side","hand"}[Angle.SelectedIndex]]);
     }
     void Apply(object s,RoutedEventArgs e)=>DialogResult=true;
     void Undo(object s,RoutedEventArgs e){
@@ -81,6 +81,6 @@ public partial class MainWindow
         var result=await Task.Run(()=>new Install(path).SyncTitles(c,remove),token);
         vm.Notes=result.Pack+"\n"+string.Join("   •   ",result.Updates);
         vm.Status=result.Pack;
-        RefreshTarget();
+        await RefreshTarget();
     });
 }

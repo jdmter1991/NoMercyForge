@@ -18,6 +18,7 @@ public partial class MainWindow:Window
     Asset? asset,target,entrance;
 
     string? manualAction;
+    string matchNotes="";
     string[] donors=[];
     HashSet<string> active=[];
     Upgrade[] mapping=[];
@@ -26,6 +27,7 @@ public partial class MainWindow:Window
     CancellationTokenSource job=new(),thumbs=new();
     double yaw=.12,pitch=.04,zoom=1.18;
     Point? drag;
+    Vector pan;
     string game="";
     static readonly string[] kinds=["Wrestler","Accessory","Belt","Stage","Prop","Export"];
     [STAThread] public static void Main(string[] args){
@@ -35,7 +37,10 @@ public partial class MainWindow:Window
     }
     public MainWindow(string[] args){
         this.args=args;InitializeComponent();DataContext=vm;
-        Views.SizeChanged+=(_,_)=>Cameras();
+        // Splitting the view changes both child aspect ratios without resizing
+        // the parent. Keep both cameras at the same scale on the first frame.
+        SourceView.SizeChanged+=(_,_)=>Cameras();
+        Right.SizeChanged+=(_,_)=>Cameras();
 
         GamePath.TextChanged+=(_,_)=>{game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
         SourcePath.TextChanged+=(_,_)=>{ExportButton.IsEnabled=false;BatchLabel.Text="LOAD SOURCE";};
@@ -64,25 +69,34 @@ public partial class MainWindow:Window
         if(picker.ShowDialog()!=true)return;
         SourcePath.Text=picker.FileName;await LoadCatalog();
     }
-    void PickGame(object sender,RoutedEventArgs e){
+    async void PickGame(object sender,RoutedEventArgs e){
         var picker=new OpenFolderDialog{Title="Portable Ultimate No Mercy folder"};
         if(picker.ShowDialog()!=true)return;
         GamePath.Text=picker.FolderName;
-        try{RefreshTarget();}catch(Exception ex){Error(ex);}
+        await Work("Checking the No Mercy roster…",_=>RefreshTarget());
     }
-    void RefreshTarget(){
-        game=GamePath.Text;mapping=[];donors=[];active.Clear();History.ItemsSource=null;
-        if(!string.IsNullOrWhiteSpace(game)){
-            var install=new Install(game);
-            donors=install.Donors();
-            if(catalog?.Reviewed==true)mapping=install.Matching(catalog);
-            string h=Path.Combine(game,".NoMercyForge");
-            if(Directory.Exists(h)){
-                var ids=Directory.GetDirectories(h).Select(x=>Path.GetFileName(x)).Where(id=>File.Exists(Path.Combine(h,id,"install.json"))).ToArray();
-                foreach(var id in ids)if(install.History(id)?.State=="Active")active.Add(id);
-                if(File.Exists(Path.Combine(h,"arenas",ArenaInstall.Identity,"receipt.json")))ids=[..ids,ArenaInstall.Identity];
-                History.ItemsSource=ids;History.SelectedIndex=ids.Length-1;
-            }
+    async Task RefreshTarget(){
+        string path=GamePath.Text;
+        game="";mapping=[];donors=[];active.Clear();History.ItemsSource=null;
+        if(!string.IsNullOrWhiteSpace(path)){
+            var c=catalog;
+            var result=await Task.Run(()=>{
+                var install=new Install(path);
+                var bases=install.Donors();
+                Upgrade[] matches=c?.Reviewed==true?install.Matching(c):[];
+                string h=Path.Combine(path,".NoMercyForge");
+                string[] ids=[];
+                HashSet<string> current=[];
+                if(Directory.Exists(h)){
+                    ids=Directory.GetDirectories(h).Select(x=>Path.GetFileName(x)).Where(id=>File.Exists(Path.Combine(h,id,"install.json"))).ToArray();
+                    foreach(var id in ids)if(install.History(id)?.State=="Active")current.Add(id);
+                    if(File.Exists(Path.Combine(h,"arenas",ArenaInstall.Identity,"receipt.json")))ids=[..ids,ArenaInstall.Identity];
+                }
+                return (bases,matches,ids,current);
+            });
+            if(path!=GamePath.Text || catalog!=c)return;
+            game=path;donors=result.bases;mapping=result.matches;active=result.current;
+            History.ItemsSource=result.ids;History.SelectedIndex=result.ids.Length-1;
         }
         Donor.ItemsSource=donors;
         BatchLabel.Text=mapping.Length==0?"NO MERCY ROSTER":$"{mapping.Count(r=>r.Status=="Ready")} ready   /   {mapping.Count(r=>r.Status=="Installed")} installed";
@@ -101,7 +115,7 @@ public partial class MainWindow:Window
             if(opened.Entries.First().Kind=="Export")Kind.SelectedIndex=5;
             else if(!opened.Entries.Any(e=>e.Kind=="Wrestler") && opened.Entries.Any(e=>e.Kind=="Stage"))Kind.SelectedIndex=3;
             Search.Text="";
-            try{RefreshTarget();}catch(Exception ex){Error(ex);}
+            try{await RefreshTarget();}catch(Exception ex){Error(ex);}
             ListCards();
         });
     }
@@ -166,25 +180,32 @@ public partial class MainWindow:Window
             if(n!=version)return;
             asset=result.a;target=result.b;entrance=null;
             Entrance.IsChecked=false;
-            Entrance.Visibility=item.Id=="0322" && c.Reviewed?Visibility.Visible:Visibility.Collapsed;
-            if(item.Id=="0322" && c.Reviewed){
-                var combined=await Task.Run(()=>Unm.WithAccessories(result.a,c.Decode(c.Find("0327"))));
+            Face.Visibility=item.Kind=="Wrestler"?Visibility.Visible:Visibility.Collapsed;
+            if(item.Kind!="Wrestler" && Face.IsChecked==true){Face.IsChecked=false;pan=default;zoom=1.18;}
+            Entrance.Visibility=Visibility.Collapsed;
+            if(item.Kind=="Wrestler" && c.Reviewed){
+                var first=Package.Slots(c,item)[0];
+                var combined=await Task.Run(()=>Package.Entrance(c,first));
                 if(n!=version)return;
                 entrance=combined;
+                if(entrance!=null)Entrance.Visibility=Visibility.Visible;
             }
             if(asset.Source.Kind=="Wrestler"){
                 vm.Media="Audio "+(result.music?.ToString("000")??"unmapped")+"   /   Video "+(result.video?.ToString("000")??"unmapped");
-                if(item.Id.StartsWith("032"))vm.Media+="\nShared nWo entrance for all outfits.";
+                if(entrance!=null)vm.Media+="\nShared entrance for all slots   /   "+Package.EntranceLayer(entrance.Source);
             }else vm.Media="Model inspection";
             ThemeBox.IsEnabled=result.music!=null;VideoBox.IsEnabled=result.video!=null;
             WrestlerTools.Visibility=OutfitTools.Visibility=item.Kind=="Wrestler"?Visibility.Visible:Visibility.Collapsed;
-            Material.ItemsSource=new[]{"All materials"}.Concat(asset.Scene.TextureNames).ToArray();Material.SelectedIndex=0;
-            vm.Stats=$"{asset.Scene.Triangles.Length:N0} triangles   /   {asset.Scene.Joints.Length} joints   /   {asset.Textures.Count} textures";
-            vm.Notes=result.note+(asset.OpaqueCorrections.Length>0?"\nOpaque body materials restored   •   "+string.Join(", ",asset.OpaqueCorrections):"");
+            SelectMaterials(asset);
+            vm.Notes=matchNotes=result.note+(asset.OpaqueCorrections.Length>0?"\nOpaque body materials restored   •   "+string.Join(", ",asset.OpaqueCorrections):"");
             Empty.Text="";Compare.IsEnabled=target!=null;
             if(!same)AutoMap(item);
             Advice();RefreshViews();
             if(args.Length==4 && args[2].StartsWith("--capture")){
+                if(args[2]=="--capture-entrance"){
+                    Entrance.IsChecked=true;Face.IsChecked=true;Compare.IsChecked=true;
+                    ChangeEntrance(this,new RoutedEventArgs());
+                }
                 await Task.Delay(1500);
                 if(n!=version)return;
                 if(args[2]=="--capture-titles"){
@@ -198,6 +219,26 @@ public partial class MainWindow:Window
             }
         }catch(Exception ex){if(n==version){Empty.Text="Preview unavailable";Error(ex);}}
     }
+    void SelectMaterials(Asset model){
+        Material.ItemsSource=new[]{"All materials"}.Concat(model.Scene.TextureNames).ToArray();
+        Material.SelectedIndex=0;
+        vm.Stats=$"{model.Scene.Triangles.Length:N0} triangles   /   {model.Scene.Joints.Length} joints   /   {model.Textures.Count} textures";
+    }
+    void ChangeEntrance(object sender,RoutedEventArgs e){
+        if(asset==null)return;
+        var pose=Entrance.IsChecked==true && entrance!=null?entrance:asset;
+        SelectMaterials(pose);
+        if(pose==entrance){
+            var fit=Unm.Measure(pose.Scene);
+            var exported=SizeOf(pose.Source)!.Encode(pose);
+            var model=Weighted.Read(exported,pose.Source);
+            vm.Notes=$"Shared entrance   •   {pose.Source.Id} + {Package.EntranceLayer(pose.Source)}   •   {model.Scene.Vertices.Length:N0} exported vertices\n{fit.Mapped} mapped joints   •   {fit.Inherited} inherited   •   maximum discarded influence {fit.MaxDroppedWeight:P2}";
+        }else vm.Notes=matchNotes;
+        RefreshViews();
+    }
+    void FocusFace(object sender,RoutedEventArgs e){
+        pan=default;zoom=1.18;RefreshViews();
+    }
     void ChangeMaterial(object sender,SelectionChangedEventArgs e){if(Material.SelectedIndex>=0)RefreshViews();}
     void Redraw(object sender,RoutedEventArgs e)=>RefreshViews();
     BodySize? SizeOf(Entry item)=>item.Kind=="Wrestler" && catalog?.Reviewed==true?
@@ -210,20 +251,22 @@ public partial class MainWindow:Window
         bool split=Compare.IsChecked==true && target!=null;
         RightWidth.Width=split?new GridLength(1,GridUnitType.Star):new GridLength(0);
         var pose=Entrance.IsChecked==true && entrance!=null?entrance:asset;
-        Viewer.Draw(SourceView,pose,Wire.IsChecked==true,Skeleton.IsChecked==true,Weights.IsChecked==true,Material.SelectedIndex-1);
+        Viewer.Draw(SourceView,pose,Wire.IsChecked==true,Skeleton.IsChecked==true,Weights.IsChecked==true,Material.SelectedIndex-1,Face.IsChecked==true);
         Right.Children.Clear();
-        if(split)Viewer.Draw(Right,Weighted.Read(SizeOf(pose.Source)?.Encode(pose)??Unm.Model(pose.Scene,pose.Textures),pose.Source),Wire.IsChecked==true,Skeleton.IsChecked==true,Weights.IsChecked==true,-1);
+        if(split)Viewer.Draw(Right,Weighted.Read(SizeOf(pose.Source)?.Encode(pose)??Unm.Model(pose.Scene,pose.Textures),pose.Source),Wire.IsChecked==true,Skeleton.IsChecked==true,Weights.IsChecked==true,-1,Face.IsChecked==true);
         Cameras();
     }
-    void Cameras(){if(SourceView!=null && Right!=null){Viewer.Camera(SourceView,yaw,pitch,zoom);Viewer.Camera(Right,yaw,pitch,zoom);}}
+    void Cameras(){if(SourceView!=null && Right!=null){Viewer.Camera(SourceView,yaw,pitch,zoom,pan);Viewer.Camera(Right,yaw,pitch,zoom,pan);}}
     void Zoom(object s,MouseWheelEventArgs e){zoom=Math.Clamp(zoom*Math.Pow(1.13,e.Delta/120.0),.3,14);Cameras();}
     void BeginOrbit(object s,MouseButtonEventArgs e){
-        if(e.ClickCount==2){yaw=pitch=0;zoom=1;Cameras();return;}
+        if(e.ClickCount==2){yaw=pitch=0;pan=default;zoom=1.18;Face.IsChecked=false;RefreshViews();return;}
         drag=e.GetPosition(Views);Views.CaptureMouse();
     }
     void Orbit(object s,MouseEventArgs e){
         if(drag is not Point prev)return;var pos=e.GetPosition(Views);
-        yaw-=(pos.X-prev.X)*.012;pitch=Math.Clamp(pitch+(pos.Y-prev.Y)*.01,-1.47,1.47);drag=pos;Cameras();
+        if(e.RightButton==MouseButtonState.Pressed)pan+=pos-prev;
+        else{yaw-=(pos.X-prev.X)*.012;pitch=Math.Clamp(pitch+(pos.Y-prev.Y)*.01,-1.47,1.47);}
+        drag=pos;Cameras();
     }
     void EndOrbit(object s,MouseButtonEventArgs e){drag=null;Views.ReleaseMouseCapture();}
     Task<Package> Make(CancellationToken token){
@@ -243,11 +286,11 @@ public partial class MainWindow:Window
         if(id==ArenaInstall.Identity){
             var service=new ArenaInstall(GamePath.Text);
             var result=await Task.Run(()=>restore?service.Rollback():service.Verify(),token);
-            vm.Notes=result.Action+"   /   "+result.Folder;RefreshTarget();return;
+            vm.Notes=result.Action+"   /   "+result.Folder;await RefreshTarget();return;
         }
         var i=new Install(GamePath.Text);var record=await Task.Run(()=>restore?i.Rollback(id):i.Verify(id),token);
         vm.Notes=record.Identity+"   /   "+record.State+"\n"+string.Join("   ",record.Files.Select(f=>f.Name));
-        vm.Status="Verified recorded file hashes";RefreshTarget();
+        vm.Status="Verified recorded file hashes";await RefreshTarget();
     });
     async void ExportGlb(object sender,RoutedEventArgs e){
         if(asset is not Asset a)return;

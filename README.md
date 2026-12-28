@@ -18,11 +18,15 @@ A Windows x64 converter for a reviewed NTSC build of SmackDown! Shut Your Mouth 
 | Source build | SLUS_204.83 NTSC. The reviewed five-archive fingerprint begins `c929cc0bccf7`. The loader accepts an ISO, a matching extracted tree, or supported individual PACs for inspection. Different builds are blocked for game export. |
 | Target | Portable No Mercy-only import with USA Rev 1. Reference [Ultimate No Mercy source revision](https://github.com/shadynightinteractive/ultimate-no-mercy/tree/1395b1f870ecca243295d6d087576158ff348bf1). The tested standalone binary's exact source revision is unknown. No engine patch is required. |
 | Roster | 37 matching identities and 82 distinct outfit slots on the local import. 24 unmatched entries and 9 requiring review excluded from batch. Counts vary with the installed roster. Reviewed aliases include Billy Gunn/Mr. Ass and The Big Valbowski/Val Venis. |
-| Hogan | `CH2/EMD2/0322` black nWo, `0320` yellow bandanna, `0324` red bandanna. Shared entrance includes layer `0327`. New folder `sym_hollywood_hogan_2002` inherits from Kane and uses a native move preset. |
+| Hogan | `CH2/EMD2/0322` black nWo, `0320` yellow bandanna, `0324` red bandanna. Shared entrance includes layer `0327`, with opaque dark lenses. New folder `sym_hollywood_hogan_2002` inherits from Kane and uses a native move preset. |
 | Height | Default sizing follows the No Mercy height code or body preset, including the native stance scale. New wrestlers get the nearest native setting from their nominal disc size. Optional SYM sizing in single export uses the disc multiplier and a pelvis adjustment. Foot contact and paired animations vary with pose. |
 | Moves and media | New wrestlers use source-informed No Mercy moves and donor fallbacks. Original PS2 animation clips are not retargeted. Some moves are approximations. A reviewed local media mapping produces PCM WAV and silent MPEG-2 video. The game plays the theme separately. |
 | Championships | Undisputed → World, Tag → Tag, Intercontinental → IC, European → European and Hardcore → Hardcore. The alternate World Heavyweight model remains a preview. Women's and Light Heavyweight stay original. |
 | Stages | Only `BG/STG/0000` is enabled for installation. It adds selectable SYM scenery with a stock RAW ring, stock simulation and static crowd. Other stage fits, cage matches and every camera angle have not been verified. |
+
+### Entrance outfits
+
+The first outfit supplies a separate shared entrance where a compatible accessory is available. The reviewed pairs cover The Rock, Steve Austin, Undertaker, Kurt Angle, both Dudleys, DDP, Trish Stratus, Ric Flair, Hollywood Hogan, Rico, Chuck, The Hurricane, X-Pac, Shawn Michaels and Goldust. Review the fitted entry with **Entrance**. Edge's jackets fail the joint check and Jeff Hardy's cap clips through his hair, so these layers remain available for inspection. Large robes can intersect moving legs. Re-export older models to receive new entrance layers.
 
 ### Championship details
 
@@ -32,7 +36,7 @@ The sync reads active reigns from the portable career sidecar. It never writes a
 
 ### Inspect, map and undo
 
-Use orbit, wheel zoom, double-click reset, material isolation, joints, weights and wireframe. **Compare export** shows a decoded weighted bind pose. **Save GLB** creates a local inspection scene. **Save package** writes separate local packages or belt preview pictures outside the game.
+Use **Face** to inspect a close-up. Drag to orbit, right-drag to pan, scroll to zoom and double-click to reset. Toggle **Entrance** on Hollywood to inspect his shades, shirt and boa, including individual layer materials. The viewer also offers joints, weights and wireframe. **Compare export** shows a decoded weighted bind pose. **Save GLB** creates a local inspection scene. **Save package** writes separate local packages or belt preview pictures outside the game.
 
 **Roster mapping** opens the per-character comparison. Save or open a version 1 JSON project of the form `{ "Version": 1, "Build": "...", "Decisions": [...] }`. Action values are `Add`, `Upgrade` and `Skip`. Double-click a row to review the selected action in single export. The batch dialog independently checks the installed roster and uses its own selection. Swapped profiles on the modified disc require visual review, especially WSM, Jazz, Molly Holly and Michael Cole. Odd lower-detail variants and duplicate models do not consume additional outfit slots.
 

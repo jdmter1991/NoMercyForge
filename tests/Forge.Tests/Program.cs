@@ -41,6 +41,8 @@ internal static class Program
         var mask=new Surface("hair",2,1,[1,2,3,0,4,5,6,255]);
         Check(!SymTexture.ResolveBodyCoverage(mask) && mask.Rgba[3]==0,"preserve cutout");
         var hogan=new Entry("synthetic","","","0322",0,0,"Hollywood Hulk Hogan","Wrestler","");
+        Check(Package.UseEntranceOverride(1) && !Enumerable.Range(2,3).Any(Package.UseEntranceOverride),"multi-slot entrances use selected gear");
+        Check(Package.EntranceLayer(hogan with {Id="0320"})=="0326","yellow bandanna entrance");
         Check(Package.NewId(hogan)==Package.Hollywood,"shared Hogan installation ID");
         Check(Package.EntranceLayer(hogan)=="0327" && Package.EntranceLayer(hogan with {Id="0324"})=="0326","shirt palettes");
         Check(Package.EntranceLayer(hogan with {Id="0030"})=="0036","vest and glasses");

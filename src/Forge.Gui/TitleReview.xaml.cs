@@ -29,7 +29,7 @@ public partial class TitleReview:Window
             bool managed=who!=null && live!=null && game?.History(live.Holder)?.State=="Active";
             if(who!=null && live!=null){
                 var slots=Package.Slots(c,who);
-                who=Package.EntranceLayer(slots[0])!=null?slots[0]:slots[live.Costume<slots.Length?live.Costume:0];
+                who=slots[live.Costume<slots.Length?live.Costume:0];
             }
             who??=selected?.Kind=="Wrestler"?selected:c.Find("0322");
             var caption=managed?"Saved champion    /    "+who.Name:"Sample fit    /    "+who.Name+"    •    No managed holder selected";

@@ -27,7 +27,8 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         Require(slots.Length is >0 and <=4,"Unresolved full-detail costume slots");
         return slots;
     }
-    // UNM has one entrance slot. Pair it with a reviewed full-detail body.
+    // A shared override hides every costume except the first one.
+    internal static bool UseEntranceOverride(int count)=>count==1;
     // Edge's coat has different arm landmarks and Jeff's cap intersects his hair.
     public static string? EntranceLayer(Entry body)=>body.Kind!="Wrestler"?null:body.Id switch{
         "0000"=>"0007","0010"=>"0016","0030"=>"0036","0050"=>"0056",
@@ -77,7 +78,9 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         var meta=JsonNode.Parse(Unm.Metadata(id,full,shortName,donor,models.ToArray()))!.AsObject();
         if(c.Hctp){meta["group"]=c.Game;meta["source"]=new JsonObject{["game"]=c.Game};}
         if(replace==null)meta["height"]=size.HeightCode;
-        Asset? entrance=Entrance(c,e);
+        bool single=UseEntranceOverride(entries.Length);
+        Require(single || accessory==null,"Select one outfit to fit a 3D entrance belt. A shared belt would hide the other outfits.");
+        Asset? entrance=single?Entrance(c,e):null;
         if(hogan && !c.Pal && e.Id=="0322"){
             var sub=c.Member(c.Find("MENU/MNCM/TIM2"),2);
             var portrait=SymTexture.Portrait(Expand(sub[Members(sub)[21]]));

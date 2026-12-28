@@ -125,7 +125,7 @@
             </StackPanel>
             <TextBlock Text="{Binding Advice}" Margin="0,5,0,4" TextWrapping="Wrap" FontSize="13" Foreground="#C0CFE3"/>
             <StackPanel Name="OutfitTools" Visibility="Collapsed">
-              <DockPanel Margin="0,5,0,4"><TextBlock Name="SlotSummary" Style="{StaticResource label}" Text="OUTFIT SLOTS"/><TextBlock HorizontalAlignment="Right" FontSize="12" Foreground="#77EAD0" Text="All included"/></DockPanel>
+              <DockPanel Margin="0,5,0,4"><TextBlock Name="SlotSummary" Style="{StaticResource label}" Text="OUTFIT SLOTS"/><CheckBox Name="OnlySelected" HorizontalAlignment="Right" FontSize="12" ToolTip="Single wrestler export only. Include matching entrance accessories when available.">This outfit only</CheckBox></DockPanel>
               <ListBox Name="Attire" SelectionChanged="Outfit" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                 <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                 <ListBox.ItemTemplate><DataTemplate>
@@ -136,7 +136,7 @@
                   </StackPanel>
                 </DataTemplate></ListBox.ItemTemplate>
               </ListBox>
-              <TextBlock Name="SlotNote" Visibility="Collapsed"/>
+              <TextBlock Name="SlotNote" TextWrapping="Wrap" Foreground="#B4C4D7" FontSize="12" Margin="0,3"/>
               <ComboBox Name="HeightMode" SelectionChanged="ChangeHeight" SelectedIndex="0" Margin="0,0,0,4" ToolTip="Keep original height codes for replacements. Convert source sizes to the nearest No Mercy code for additions.">
                 <ComboBoxItem>Height  /  No Mercy</ComboBoxItem><ComboBoxItem>Height  /  Source proportions</ComboBoxItem>
               </ComboBox>

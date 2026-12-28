@@ -233,7 +233,9 @@ public partial class MainWindow:Window
         var slots=options.Select((entry,i)=>new Card(entry){Number="Slot "+(i+1)}).ToArray();
         Attire.ItemsSource=slots;Attire.SelectedItem=slots.FirstOrDefault(x=>x.Entry.Id==item.Id)??slots[0];
         SlotSummary.Text=slots.Length+" OUTFIT SLOT"+(slots.Length==1?"":"S");
-        SlotNote.Text="Preview any slot. Export includes them all.";
+        OnlySelected.IsChecked=false;
+        OnlySelected.Visibility=slots.Length>1?Visibility.Visible:Visibility.Collapsed;
+        SlotNote.Text=slots.Length>1?"All slots enter in their own ring gear. Choose This outfit only for matching entrance accessories where available.":"";
         if(item.Kind=="Wrestler")OutfitThumbs(c,slots);
     }
     async void Outfit(object sender,SelectionChangedEventArgs e){
@@ -267,15 +269,14 @@ public partial class MainWindow:Window
             if(item.Kind!="Wrestler" && Face.IsChecked==true){Face.IsChecked=false;pan=default;zoom=1.18;}
             Entrance.Visibility=Visibility.Collapsed;
             if(item.Kind=="Wrestler" && c.Reviewed){
-                var first=Package.Slots(c,item)[0];
-                var combined=await Task.Run(()=>Package.Entrance(c,first));
+                var combined=await Task.Run(()=>Package.Entrance(c,item));
                 if(n!=version)return;
                 entrance=combined;
                 if(entrance!=null)Entrance.Visibility=Visibility.Visible;
             }
             if(asset.Source.Kind=="Wrestler"){
                 vm.Media="Audio "+(result.music?.ToString("000")??"unmapped")+"   /   Video "+(result.video?.ToString("000")??"unmapped");
-                if(entrance!=null)vm.Media+="\nShared entrance for all slots   /   "+Package.EntranceLayer(entrance.Source);
+                if(entrance!=null)vm.Media+="\nSelected entrance   /   "+Package.EntranceLayer(entrance.Source);
             }else vm.Media="Model inspection";
             ThemeBox.IsEnabled=result.music!=null;VideoBox.IsEnabled=result.video!=null;
             WrestlerTools.Visibility=OutfitTools.Visibility=item.Kind=="Wrestler"?Visibility.Visible:Visibility.Collapsed;
@@ -285,7 +286,10 @@ public partial class MainWindow:Window
             if(!same)AutoMap(item);
             Advice();RefreshViews();
             if(args.Length==4 && args[2].StartsWith("--capture")){
-                if(args[2]=="--capture-entrance"){
+                int slot=args[2] switch{"--capture-entrance2"=>1,"--capture-entrance3"=>2,_=>0};
+                if(slot<Attire.Items.Count && Attire.SelectedIndex!=slot){Attire.SelectedIndex=slot;return;}
+                if(args[2].StartsWith("--capture-entrance")){
+                    OnlySelected.IsChecked=true;
                     Entrance.IsChecked=true;Face.IsChecked=true;Compare.IsChecked=true;
                     ChangeEntrance(this,new RoutedEventArgs());
                 }
@@ -315,7 +319,7 @@ public partial class MainWindow:Window
             var fit=Unm.Measure(pose.Scene);
             var exported=SizeOf(pose.Source)!.Encode(pose);
             var model=Weighted.Read(exported,pose.Source);
-            vm.Notes=$"Shared entrance   •   {pose.Source.Id} + {Package.EntranceLayer(pose.Source)}   •   {model.Scene.Vertices.Length:N0} exported vertices\n{fit.Mapped} mapped joints   •   {fit.Inherited} inherited   •   maximum discarded influence {fit.MaxDroppedWeight:P2}";
+            vm.Notes=$"Selected entrance   •   {pose.Source.Id} + {Package.EntranceLayer(pose.Source)}   •   {model.Scene.Vertices.Length:N0} exported vertices\n{fit.Mapped} mapped joints   •   {fit.Inherited} inherited   •   maximum discarded influence {fit.MaxDroppedWeight:P2}";
         }else vm.Notes=matchNotes;
         RefreshViews();
     }
@@ -358,7 +362,7 @@ public partial class MainWindow:Window
         string? replace=ActionBox.SelectedIndex==1?Package.Candidate(a.Source):null;
         var donor=replace??Donor.Text;
         bool useSymSize=HeightMode.SelectedIndex==1;
-        bool outfits=true,music=ThemeBox.IsEnabled && ThemeBox.IsChecked==true,video=VideoBox.IsEnabled && VideoBox.IsChecked==true;
+        bool outfits=OnlySelected.IsChecked!=true,music=ThemeBox.IsEnabled && ThemeBox.IsChecked==true,video=VideoBox.IsEnabled && VideoBox.IsChecked==true;
         return Task.Run(()=>Package.Create(c,a.Source,donor,replace,outfits,null,music,video,token,null,useSymSize),token);
     }
     async void Verify(object sender,RoutedEventArgs e)=>await HistoryAction(false);

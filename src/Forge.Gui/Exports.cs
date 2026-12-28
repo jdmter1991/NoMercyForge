@@ -124,8 +124,8 @@ public partial class MainWindow
         vm.Notes=details;
         if(review.Action=="Unchanged"){vm.Status="Already exported. File hashes verified. No changes needed.";return;}
         string summary=wrestler==null?"Selectable arena · stock ring":wrestler.Replace==null?
-            $"{Attire.Items.Count} outfit(s) · base {review.Donor} · {NewMoves.Suggest(selected,SymMoveProfile.Read(catalog,selected)).Overrides} native move overrides":
-            $"{Attire.Items.Count} outfit(s) · preserves existing stats and moves";
+            $"{(OnlySelected.IsChecked==true?1:Attire.Items.Count)} outfit(s) · base {review.Donor} · {NewMoves.Suggest(selected,SymMoveProfile.Read(catalog,selected)).Overrides} native move overrides":
+            $"{(OnlySelected.IsChecked==true?1:Attire.Items.Count)} outfit(s) · preserves existing stats and moves";
         if(wrestler!=null)summary+="\n"+SizeNote.Text;
         if(MessageBox.Show(this,$"{selected.Name}\n{summary}\n\n{details}\n\nExport to this No Mercy folder?",
            "Review No Mercy export",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){

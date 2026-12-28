@@ -49,7 +49,7 @@
     </Grid>
     <StackPanel Grid.Row="2">
       <TextBlock Margin="0,13,0,12" Foreground="#B4CBE8" FontSize="13" TextWrapping="Wrap"
-        Name="TitleInfo" Text="HD art replaces the stock menu and waist textures. Forge adds 3D belts to converted champions’ entrances only. Sync again after title changes while the game is closed."/>
+        Name="TitleInfo" Text="HD art replaces the stock menu and waist textures. 3D entrance belts require a single exported outfit. Sync again after title changes while the game is closed."/>
       <DockPanel>
         <Button DockPanel.Dock="Right" Name="ExportTitles" Click="Apply" Background="#66E3C5" Foreground="#09241F" FontSize="15" Padding="18,11">Export and Sync 5 Titles</Button>
         <Button DockPanel.Dock="Right" IsCancel="True" Margin="0,0,9,0" Padding="18,11">Cancel</Button>

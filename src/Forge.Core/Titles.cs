@@ -67,6 +67,13 @@ public sealed partial class Install
             var file=tx.Files.Single(f=>f.Name=="wrestler.json");
             var meta=JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,file.Name)))!.AsObject();
             var models=meta["wwe13_models"]!.AsArray();
+            if(!Package.UseEntranceOverride(models.Count)){
+                // Never reintroduce a shared body when syncing a champion.
+                if(meta.Remove("entrance_model"))
+                    ChangeEntrance(tx,folder,JsonSerializer.SerializeToUtf8Bytes(meta,new JsonSerializerOptions{WriteIndented=true}),null,null);
+                updates.Add(id+"   /   per-slot outfits, title artwork only");
+                continue;
+            }
             Entry Outfit(int slot){
                 var name=models[slot<models.Count?slot:0]!.ToString();
                 Require(tx.Files.Any(f=>f.Name==name) && name.StartsWith("sym_") && name.EndsWith(".w13w"),"Unmanaged costume file");

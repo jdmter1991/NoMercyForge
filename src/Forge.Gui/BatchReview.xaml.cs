@@ -15,10 +15,14 @@ public partial class BatchReview:Window
     }
     readonly Row[] rows;
 
-    public BatchReview(Upgrade[] entries,string path,Catalog c){
+    public BatchReview(Upgrade[] entries,string path,Catalog c,bool copy=false){
         Resources=Application.Current.MainWindow.Resources;
         InitializeComponent();
         Destination.Text=path;
+        if(copy){
+            Confirm.Content="Create export folder";
+            UndoInfo.Text="Copy the contents into a stock game. Back up before replacing files.";
+        }
         Profile.Text=c.Game.ToUpperInvariant()+"     /     ULTIMATE NO MERCY";
         var readyBodies=entries.Where(r=>r.Status=="Ready").Select(r=>c.Find(r.Source)).ToArray();
         Themes.IsChecked=Themes.IsEnabled=readyBodies.Any(e=>Theme.Track(c,e)!=null);

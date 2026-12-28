@@ -16,6 +16,7 @@ internal static class Program
             ("Weighted models, moves and video", UnmTests.Run),
             ("Stock height codes and scale", Heights),
             ("Opaque fabric, intentional cutouts and title holders", () => WithFolder(Materials)),
+            ("Portable export folders", () => WithFolder(PortableOverlay)),
             ("Nested PAC and BPE", () => WithFolder(Archives)),
             ("PNG and ADS", Media),
             ("Arena and ROM rejection", () => WithFolder(Arena)),
@@ -89,6 +90,26 @@ internal static class Program
         Reject<ArgumentOutOfRangeException>(()=>Unm.NativeScale(-1), "negative height code");
     }
 
+    static void PortableOverlay(string root)
+    {
+        Check(Install.StockIds.Distinct().Count()==64 && Install.StockIds.All(x=>Unm.StockHeightCode(x)!=null),"stock roster");
+        var stock=new Package("kane","kane","kane",new(){["wrestler.json"]=[1]});
+        var added=new Package(Package.Hollywood,"kane",null,new(){["wrestler.json"]=[2]});
+        using(var export=new CopyExport(root)){export.Add(stock);export.Commit();}
+        using(var export=new CopyExport(root)){export.Add(added);export.Commit();}
+        string path=Path.Combine(root,"Export","wrestlers");
+        Check(File.Exists(Path.Combine(path,"No Mercy","kane","wrestler.json")) &&
+            File.Exists(Path.Combine(path,"Shut Your Mouth",Package.Hollywood,"wrestler.json")),"copy tree");
+        using(var export=new CopyExport(root)){
+            export.Add(stock);
+            Reject<InvalidDataException>(()=>export.Commit(),"duplicate stock folder");
+        }
+        using(var export=new CopyExport(root)){
+            Reject<InvalidDataException>(()=>export.Add(stock with{Files=new(){["../escape"]=[7]}}),"unsafe file");
+        }
+        File.WriteAllBytes(Path.Combine(root,"Ultimate No Mercy.exe"),[]);
+        Reject<InvalidDataException>(()=>new CopyExport(root),"export inside game");
+    }
     static void Archives(string root)
     {
         // Dictionary entry 0 expands to AB. Skip the remaining identity entries.
@@ -114,6 +135,24 @@ internal static class Program
 
         string source = Path.Combine(root,"0001.pac");
         File.WriteAllBytes(source,pac);
+        var edited=Path.Combine(root,"edited.pac");
+        var replace=Path.Combine(root,"payload.dat");
+        File.WriteAllBytes(replace,[1,2,3,4,5]);
+        Check(PacArchive.Run(source,"0002.bpe",unpack:true).AsSpan().SequenceEqual("AB!AB"u8),"unpack BPE");
+        File.WriteAllBytes(edited,PacArchive.Run(source,"0002.bpe",replace));
+        Check(PacArchive.Run(edited,"0002.dat").SequenceEqual(File.ReadAllBytes(replace)) &&
+              PacArchive.Run(edited,"0009.dat").SequenceEqual(new byte[]{8,9}),"PAC shift");
+        Check(File.ReadAllBytes(source).SequenceEqual(pac),"PAC source unchanged");
+        Reject<InvalidDataException>(()=>PacArchive.Run(source,"missing"),"missing member");
+        byte[] dp=new byte[20480];
+        "DPAC"u8.CopyTo(dp);Put(dp,4,16);Put(dp,8,4096);Put(dp,12,7);
+        "EMD "u8.CopyTo(dp.AsSpan(2048));Put(dp,2052,0x8002);
+        Put(dp,2056,0x10000);Put(dp,2060,0x10001);dp[18432]=15;
+        File.WriteAllBytes(source+".dp",dp);
+        File.WriteAllBytes(replace,new byte[2049]);
+        File.WriteAllBytes(edited,PacArchive.Run(source+".dp","EMD/0000.dat",replace));
+        Check(PacArchive.Run(edited,"EMD/0001.dat")[0]==15 &&
+              PacArchive.Run(edited,"EMD/0000.dat").Length==2304,"DPAC sector alignment");
         var catalog = new Catalog(source);
         var entry = catalog.Entries.Single();
         Check(!catalog.Reviewed && catalog.Member(entry,2).AsSpan().SequenceEqual("AB!AB"u8), "editor PAC read");

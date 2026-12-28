@@ -12,9 +12,9 @@ public partial class TitleReview:Window
     Dictionary<string,Surface>? views;
     readonly Catalog source;
     public bool Remove{get;private set;}
-    internal static Row[] Prepare(Catalog c,string path,Entry? selected){
-        var game=new Install(path);
-        var recorded=game.Champions();
+    internal static Row[] Prepare(Catalog c,string? path,Entry? selected){
+        var game=path==null?null:new Install(path);
+        var recorded=game?.Champions()??[];
         var labels=new[]{"WWF Championship","WWF Tag Team","Intercontinental","European","Hardcore"};
         var ids=new[]{"0172","0176","0174","0177","0175"};
         return ids.Select((id,i)=>{
@@ -26,7 +26,7 @@ public partial class TitleReview:Window
             var live=held.FirstOrDefault();
             var who=live==null?null:c.Roster.FirstOrDefault(e=>Package.Candidate(e)==live.Holder || Package.NewId(e)==live.Holder);
             if(live?.Holder==Package.Hollywood)who=c.Find("0322");
-            bool managed=who!=null && live!=null && game.History(live.Holder)?.State=="Active";
+            bool managed=who!=null && live!=null && game?.History(live.Holder)?.State=="Active";
             if(who!=null && live!=null){
                 var slots=Package.Slots(c,who);
                 who=Package.EntranceLayer(slots[0])!=null?slots[0]:slots[live.Costume<slots.Length?live.Costume:0];
@@ -36,11 +36,16 @@ public partial class TitleReview:Window
             return new Row(labels[i],id+"   "+belt.Source.Name,label,art,belt,who,caption);
         }).ToArray();
     }
-    internal TitleReview(Catalog c,string path,Row[] options,string? belt){
+    internal TitleReview(Catalog c,string path,Row[] options,string? belt,bool copy=false){
         source=c;
         Resources=Application.Current.MainWindow.Resources;
         InitializeComponent();
         Destination.Text=path;
+        if(copy){
+            ExportTitles.Content="Export 5 title textures";
+            RestoreTitles.Visibility=Visibility.Collapsed;
+            TitleInfo.Text="Copy the texture pack into Ultimate No Mercy. Champion entrance models depend on the destination save and require a separate live sync.";
+        }
         Belts.ItemsSource=options;
         Belts.SelectedIndex=Math.Max(0,Array.FindIndex(options,x=>x.Belt.Source.Id==belt));
     }
@@ -73,9 +78,16 @@ public partial class MainWindow
         var c=catalog!;string path=GamePath.Text;
         if(!c.Reviewed)throw new InvalidOperationException("Load the complete SYM source to export titles.");
         var selected=asset?.Source;
-        var options=await Task.Run(()=>TitleReview.Prepare(c,path,selected),token);
-        var modal=new TitleReview(c,path,options,selected?.Kind=="Belt"?selected.Id:null){Owner=this};
+        using var output=FolderMode && ChooseOutput() is string parent?new CopyExport(parent):null;
+        if(FolderMode && output==null)return;
+        var options=await Task.Run(()=>TitleReview.Prepare(c,output==null?path:null,selected),token);
+        var modal=new TitleReview(c,output?.Destination??path,options,selected?.Kind=="Belt"?selected.Id:null,FolderMode){Owner=this};
         if(modal.ShowDialog()!=true)return;
+        if(output!=null){
+            await Task.Run(()=>output.AddTitles(c),token);
+            vm.Status="Title textures ready to copy   /   "+output.Commit(token);
+            return;
+        }
         bool remove=modal.Remove;
         vm.Status=remove?"Restoring No Mercy titles…":"Updating title art and champion entrances…";
         var result=await Task.Run(()=>new Install(path).SyncTitles(c,remove),token);

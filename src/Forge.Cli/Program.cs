@@ -26,8 +26,8 @@ object Run(){
     string op=args.FirstOrDefault()??"help";
     if(op is "help" or "--help" or "-h")return new {
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
-        editor="pac-list or pac-extract --editor PATH_TO_pac_CMD.exe --source ARCHIVE --out NEW_FILE [--target MEMBER]",
-        operations="scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
+        editor="pac-list, pac-extract or pac-inject --source ARCHIVE --out NEW_FILE [--target MEMBER] [--unpack] [--inject FILE] [--editor PATH_TO_pac_CMD.exe for list/extract]",
+        operations="export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
         flags="--member NUMBER (decimal) --matches --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));
@@ -39,12 +39,30 @@ object Run(){
         return op=="verify"?Game().Verify(id):Game().Rollback(id);
     }
     if(op=="validate" && Option("rom") is string rom)return new{normalizedSha1=Formats.CheckRom(rom),accepted=true};
-    if(op is "pac-list" or "pac-extract"){
-        var data=PacEditor.Run(Need("editor"),Need("source"),op=="pac-list"?null:Need("target"),stop.Token);
+    if(op is "pac-list" or "pac-extract" or "pac-inject"){
+        var target=op=="pac-list"?null:Need("target");
+        string source=Need("source");
+        if(Flag("unpack") && op!="pac-extract" || Flag("inject") && op!="pac-inject")
+            throw new ArgumentException("Use --unpack with pac-extract or --inject with pac-inject.");
+        if(Flag("editor") && (op=="pac-inject" || Flag("unpack")))throw new ArgumentException("External editor supports raw list and extract only.");
+        var data=Option("editor") is string editor?PacEditor.Run(editor,source,target,stop.Token):
+            PacArchive.Run(source,target,op=="pac-inject"?Need("inject"):null,Flag("unpack"));
         Save(Need("out"),data);
         return new{bytes=data.Length};
     }
     var c=new Catalog(Need("source"),stop.Token);
+    if(op=="export-folder"){
+        using var export=new CopyExport(Need("out"));
+        if(Flag("matches"))export.AddMatches(c,null,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"));
+        else if(Flag("titles"))export.AddTitles(c);
+        else{
+            var input=c.Find(Need("entry"));
+            if(input.Kind=="Stage")export.Add(ArenaExport.Export(c,input));
+            else export.Add(Package.Create(c,input,Option("donor"),Flag("upgrade")?Package.Candidate(input):null,
+                !Flag("one-outfit"),null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size")));
+        }
+        return new{folder=export.Commit(stop.Token),export.Count};
+    }
     if(op=="titles"){
         var game=Game();
         if(Flag("apply") && Flag("undo"))throw new ArgumentException("Choose apply or undo");

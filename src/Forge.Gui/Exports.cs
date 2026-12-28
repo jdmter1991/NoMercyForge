@@ -56,7 +56,7 @@ public partial class MainWindow
         MoveButton.Visibility=upgrade || skip?Visibility.Collapsed:Visibility.Visible;
         MoveButton.Content="Moveset";
         FolderButton.IsEnabled=item.Kind=="Belt" || item.Kind=="Stage" && item.Id=="0000" || item.Kind=="Wrestler" && !upgrade && !skip && catalog.Reviewed;
-        ExportButton.Content=item.Kind=="Belt"?"Preview No Mercy titles":"Export to No Mercy";
+        ExportButton.Content=item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
         ExportButton.IsEnabled=catalog.Reviewed && (item.Kind=="Belt" || item.Kind=="Wrestler" && !skip && (!upgrade || match?.Status is "Ready" or "Installed") || item.Kind=="Stage" && item.Id=="0000");
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
         vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. Static crowd.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
@@ -94,6 +94,19 @@ public partial class MainWindow
     async void PrepareExport()=>await Work("Preparing your No Mercy export…",async token=>{
         CheckSource();
         if(asset==null || catalog==null)throw new InvalidOperationException("Select a model first.");
+        if(FolderMode){
+            if(ChooseOutput() is not string parent)return;
+            using var output=new CopyExport(parent);
+            var entry=asset.Source;
+            if(MessageBox.Show(this,$"Export {entry.Name} to {output.Destination}?\n\nNo game files will be changed.","Create export folder",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+            if(entry.Kind=="Stage")await Task.Run(()=>output.Add(ArenaExport.Export(catalog,entry)),token);
+            else{
+                var pack=await Make(token);
+                await Task.Run(()=>output.Add(pack),token);
+            }
+            vm.Status="Ready to copy   /   "+output.Commit(token);
+            return;
+        }
         if(game!=GamePath.Text || game.Length==0)throw new InvalidOperationException("Choose the Ultimate No Mercy folder and click Load.");
         var selected=asset.Source;
         string path=game;
@@ -125,16 +138,25 @@ public partial class MainWindow
     });
     async void Batch(object sender,RoutedEventArgs e)=>await Work("Matching models with No Mercy…",async token=>{
         CheckSource();
-        var c=catalog!;var path=GamePath.Text;var i=new Install(path);
-        var list=await Task.Run(()=>i.Matching(c),token);
+        var c=catalog!;
+        using var output=FolderMode && ChooseOutput() is string parent?new CopyExport(parent):null;
+        if(FolderMode && output==null)return;
+        var path=output?.Destination??GamePath.Text;
+        var i=output==null?new Install(path):null;
+        var list=await Task.Run(()=>i==null?Install.StockMatches(c):i.Matching(c),token);
         token.ThrowIfCancellationRequested();
-        var dlg=new BatchReview(list,path,c){Owner=this};
+        var dlg=new BatchReview(list,path,c,FolderMode){Owner=this};
         if(dlg.ShowDialog()!=true){vm.Status="Roster review closed. No files written.";return;}
         var picked=dlg.Selection();
         bool theme=dlg.Themes.IsChecked==true,video=dlg.Trons.IsChecked==true;
         var tracker=new Progress<string>(text=>{if(busy)vm.Status=text;});
+        if(output!=null){
+            await Task.Run(()=>output.AddMatches(c,picked,token,tracker,theme,video),token);
+            vm.Status=$"{output.Count} wrestlers ready to copy   /   "+output.Commit(token);
+            return;
+        }
         try{
-            var result=await Task.Run(()=>i.ApplyMatches(c,picked,token,tracker,theme,video),token);
+            var result=await Task.Run(()=>i!.ApplyMatches(c,picked,token,tracker,theme,video),token);
             vm.Notes=$"{result.Changed} matching wrestlers exported with {result.Outfits} outfit slots. {result.Unchanged} already installed.\n"+string.Join("   •   ",result.Rows.Where(r=>r.Status=="Exported").Select(r=>r.Name));
             vm.Status="No Mercy roster updated. Original IDs, stats and moves preserved.";
         }finally{await RefreshTarget();}

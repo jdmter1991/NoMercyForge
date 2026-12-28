@@ -29,13 +29,17 @@ public static class TitlePack
         var target=new Target(game);
         using var held=target.Lock(true);
         target.CheckCompatibility();
+        return target.Install(c.Build,Pictures(c));
+    }
+    internal static Dictionary<string,byte[]> Pictures(Catalog c){
+        Require(c.Reviewed && !c.Pal && !c.Hctp,"Title export requires the reviewed NTSC SYM disc.");
         var files=new Dictionary<string,byte[]>();
         foreach(var title in Titles){
             var art=BeltArt.Create(c.Decode(c.Find("BG/SOBJ/"+title.Source)));
             files.Add(title.Waist+".png",Png.Encode(art.WaistHD));
             files.Add(title.Menu+".png",Png.Encode(art.MenuHD));
         }
-        return target.Install(c.Build,files);
+        return files;
     }
 
     public static string Verify(string game)

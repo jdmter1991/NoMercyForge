@@ -39,8 +39,17 @@
     <Grid Name="Paths" Grid.Row="1" Margin="0,0,0,15">
       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <StackPanel><TextBlock Style="{StaticResource label}" Margin="1,0,0,6" Text="SOURCE    /    PS2 DISC OR PAC"/><TextBox Name="SourcePath" ToolTip="SmackDown ISO, PAC, or extracted root"/></StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,22,14,0"><Button Click="PickSource">Browse</Button><Button Margin="4,0,0,0" Click="BrowsePac" ToolTip="List and extract archives using your own PAC Editor">PAC Editor</Button></StackPanel>
-      <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource label}" Margin="1,0,0,6" Text="DESTINATION    /    ULTIMATE NO MERCY"/><TextBox Name="GamePath" ToolTip="Ultimate No Mercy portable folder"/></StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,22,14,0"><Button Click="PickSource">Browse</Button><Button Margin="4,0,0,0" Click="BrowsePac" ToolTip="Browse, extract, unpack BPE or replace a member in a new archive">PAC Editor</Button></StackPanel>
+      <DockPanel Grid.Column="2">
+          <StackPanel DockPanel.Dock="Left" Width="183" Margin="0,0,10,0">
+            <TextBlock Style="{StaticResource label}" Margin="1,0,0,6" Text="EXPORT TO"/>
+            <ComboBox Name="OutputMode" SelectedIndex="0">
+              <ComboBoxItem>Ultimate No Mercy</ComboBoxItem>
+              <ComboBoxItem>Export folder</ComboBoxItem>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel><TextBlock Name="PathLabel" Style="{StaticResource label}" Margin="1,0,0,6" Text="GAME FOLDER"/><TextBox Name="GamePath" ToolTip="Ultimate No Mercy portable folder"/></StackPanel>
+        </DockPanel>
       <Button Grid.Column="3" Margin="6,22,6,0" Click="PickGame">Browse</Button>
       <Button Grid.Column="4" Margin="0,22,0,0" Click="Scan" Background="#405777">Load</Button>
     </Grid>
@@ -140,10 +149,11 @@
             <Button Name="ExportButton" Click="Plan" Background="{StaticResource accent}" Foreground="#151B23" FontSize="16" Padding="10,12" Margin="0,8,0,5" IsEnabled="False">Export to No Mercy</Button>
             <TextBlock Text="Review files and confirm before writing" Style="{StaticResource label}" HorizontalAlignment="Center"/>
             <Border Height="1" Margin="0,8" Background="#34465E"/>
-            <DockPanel Margin="0,0,0,8"><TextBlock Style="{StaticResource label}" Text="INSTALL HISTORY"/><Button HorizontalAlignment="Right" Padding="9,5" FontSize="12" Click="Mapping">Roster mapping</Button></DockPanel>
+            <StackPanel Name="HistoryTools"><DockPanel Margin="0,0,0,8"><TextBlock Style="{StaticResource label}" Text="INSTALL HISTORY"/><Button HorizontalAlignment="Right" Padding="9,5" FontSize="12" Click="Mapping">Roster mapping</Button></DockPanel>
             <ComboBox Name="History" ToolTip="Select a previously exported wrestler or arena"/>
             <UniformGrid Columns="2" Margin="0,6,0,0"><Button Margin="0,0,3,0" Click="Verify">Verify files</Button><Button Margin="3,0,0,0" Click="Restore">Undo selected</Button></UniformGrid>
-            <Button Click="UndoBatch" Name="UndoButton" Margin="0,6,0,0" Background="#23334A">Undo matching roster export</Button>
+            <Button Click="UndoBatch" Name="UndoButton" Margin="0,6,0,0" Background="#23334A">Undo matching roster export</Button></StackPanel>
+            <TextBlock Name="CopyHint" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#AFC2D9" Text="Copy the contents of Export into the Ultimate No Mercy folder beside the game executable. Back up files before merging. Manual copies have no Forge undo history."/>
           </StackPanel>
         </ScrollViewer>
       </Border>

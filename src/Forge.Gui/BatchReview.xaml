@@ -54,7 +54,7 @@
       <Button DockPanel.Dock="Right" IsCancel="True" Margin="0,0,9,0" Padding="18,12">Cancel</Button>
       <StackPanel VerticalAlignment="Center">
         <TextBlock Name="Selected" FontSize="17" FontWeight="SemiBold" Foreground="#77EAD0"/>
-        <TextBlock Text="All distinct outfits included. You can undo this export from Install history." FontSize="13" Foreground="#B4C4D7"/>
+        <TextBlock Name="UndoInfo" Text="All distinct outfits included. You can undo this export from Install history." FontSize="13" Foreground="#B4C4D7"/>
       </StackPanel>
     </DockPanel>
   </Grid>

@@ -42,11 +42,13 @@ public partial class MainWindow:Window
         SourceView.SizeChanged+=(_,_)=>Cameras();
         Right.SizeChanged+=(_,_)=>Cameras();
 
-        GamePath.TextChanged+=(_,_)=>{game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
+        OutputMode.SelectionChanged+=SwitchOutput;
+        GamePath.TextChanged+=(_,_)=>{if(FolderMode)return;game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
         SourcePath.TextChanged+=(_,_)=>{ExportButton.IsEnabled=false;BatchLabel.Text="LOAD SOURCE";};
         Closing+=(_,ev)=>{if(busy){job.Cancel();ev.Cancel=true;vm.Status="Finishing the current operation safely…";}else thumbs.Cancel();};
         Loaded+=async (_,_)=>{
             if(args.Length<1)return;
+            if(args.Length==4 && args[2]=="--capture-folder")OutputMode.SelectedIndex=1;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
         };
@@ -65,25 +67,57 @@ public partial class MainWindow:Window
     }
     void Stop(object sender,RoutedEventArgs e){job.Cancel();thumbs.Cancel();}
     async void BrowsePac(object sender,RoutedEventArgs e){
-        var editor=new OpenFileDialog{Title="Select a trusted PAC Editor executable to run",Filter="PAC Editor|pac_CMD.exe"};
-        if(editor.ShowDialog(this)!=true)return;
-        var archive=new OpenFileDialog{Title="Choose an archive supported by PAC Editor",Filter="Archives|*.*"};
+        var archive=new OpenFileDialog{Title="Open an archive",Filter="PAC archives|*.pac|All files|*.*"};
         if(archive.ShowDialog(this)!=true)return;
-        await Work("Reading PAC Editor archive…",async token=>{
-            byte[] data=await Task.Run(()=>PacEditor.Run(editor.FileName,archive.FileName,null,token),token);
-            var members=new ListBox{ItemsSource=System.Text.Encoding.UTF8.GetString(data).Split(['\r','\n'],StringSplitOptions.RemoveEmptyEntries)};
-            var panel=new DockPanel{Margin=new Thickness(12)};
-            var button=new Button{Content="Extract selected file",Margin=new Thickness(0,8,0,0)};
-            DockPanel.SetDock(button,Dock.Bottom);panel.Children.Add(button);panel.Children.Add(members);
-            var dlg=new Window{Owner=this,Title="PAC Editor   /   "+Path.GetFileName(archive.FileName),Content=panel,Width=620,Height=640,WindowStartupLocation=WindowStartupLocation.CenterOwner};
-            button.Click+=(_,_)=>{if(members.SelectedItem!=null)dlg.DialogResult=true;};
+        await Work("Reading archive…",async token=>{
+            string path=archive.FileName;
+            string? editor=null;
+            byte[] data;
+            try{data=await Task.Run(()=>PacArchive.Run(path),token);}
+            catch(InvalidDataException ex){
+                if(MessageBox.Show(this,ex.Message+"\nTry a trusted local copy of PAC Editor for listing and extraction?",
+                    "Other archive format",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+                var picker=new OpenFileDialog{Title="Select a trusted PAC Editor executable to run",Filter="PAC Editor|pac_CMD.exe"};
+                if(picker.ShowDialog(this)!=true)return;
+                editor=picker.FileName;
+                data=await Task.Run(()=>PacEditor.Run(editor,path,null,token),token);
+            }
+            var names=System.Text.Encoding.UTF8.GetString(data).Split(['\r','\n'],StringSplitOptions.RemoveEmptyEntries);
+            var members=new ListBox{ItemsSource=names,SelectedIndex=0,FontFamily=new FontFamily("Consolas")};
+            var panel=new DockPanel{Margin=new Thickness(16)};
+            var actions=new WrapPanel{Margin=new Thickness(0,12,0,0)};
+            var extract=new Button{Content="Extract",IsDefault=true};
+            var expand=new Button{Content="Extract + unpack BPE",Margin=new Thickness(8,0,8,0),IsEnabled=editor==null};
+            var replace=new Button{Content="Replace in new copy",IsEnabled=editor==null};
+            actions.Children.Add(extract);actions.Children.Add(expand);actions.Children.Add(replace);
+            var search=new TextBox{ToolTip="Filter by member name or ID",Margin=new Thickness(0,6,0,10)};
+            search.TextChanged+=(_,_)=>{
+                members.ItemsSource=names.Where(x=>x.Contains(search.Text,StringComparison.OrdinalIgnoreCase)).ToArray();
+                members.SelectedIndex=0;
+            };
+            var title=new TextBlock{Text=$"{names.Length:N0} members    /    Filter by name or ID",Foreground=Brushes.White};
+            DockPanel.SetDock(title,Dock.Top);DockPanel.SetDock(search,Dock.Top);DockPanel.SetDock(actions,Dock.Bottom);
+            panel.Children.Add(title);panel.Children.Add(search);panel.Children.Add(actions);panel.Children.Add(members);
+            var dlg=new Window{Owner=this,Title="PAC Editor   /   "+Path.GetFileName(path),Content=panel,Width=690,Height=640,
+                Background=Background,Resources=Resources,MinWidth=560,MinHeight=300,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            Button? action=null;
+            foreach(var button in new[]{extract,expand,replace})
+                button.Click+=(_,_)=>{if(members.SelectedItem!=null){action=button;dlg.DialogResult=true;}};
             if(dlg.ShowDialog()!=true || members.SelectedItem is not string member)return;
-            var dest=new SaveFileDialog{Title="Save a new file",FileName=Path.GetFileName(member)};
+            string? replacement=null;
+            if(action==replace){
+                var input=new OpenFileDialog{Title="Choose replacement bytes for "+member+" (preserve the member format)"};
+                if(input.ShowDialog(this)!=true)return;
+                replacement=input.FileName;
+            }
+            var dest=new SaveFileDialog{Title="Save a new file",FileName=action==replace?Path.GetFileNameWithoutExtension(path)+"-edited.pac":
+                action==expand?Path.GetFileNameWithoutExtension(member)+".bin":Path.GetFileName(member)};
             if(dest.ShowDialog(this)!=true)return;
-            byte[] bytes=await Task.Run(()=>PacEditor.Run(editor.FileName,archive.FileName,member,token),token);
+            byte[] bytes=await Task.Run(()=>editor==null?PacArchive.Run(path,member,replacement,action==expand):PacEditor.Run(editor,path,member,token),token);
+            token.ThrowIfCancellationRequested();
             using var file=new FileStream(dest.FileName,FileMode.CreateNew);
             file.Write(bytes);
-            vm.Status="Extracted "+member;
+            vm.Status="Saved "+dest.FileName;
         });
     }
     async void PickSource(object sender,RoutedEventArgs e){
@@ -91,8 +125,29 @@ public partial class MainWindow:Window
         if(picker.ShowDialog()!=true)return;
         SourcePath.Text=picker.FileName;await LoadCatalog();
     }
+    bool FolderMode=>OutputMode.SelectedIndex==1;
+    string installPath="",folderPath="";
+    async void SwitchOutput(object sender,SelectionChangedEventArgs e){
+        if(FolderMode)installPath=GamePath.Text;else folderPath=GamePath.Text;
+        GamePath.Text=FolderMode?folderPath:installPath;
+        GamePath.ToolTip=FolderMode?"Choose a parent directory for Export":"Ultimate No Mercy portable folder";
+        PathLabel.Text=FolderMode?"PARENT FOLDER":"GAME FOLDER";
+        HistoryTools.Visibility=FolderMode?Visibility.Collapsed:Visibility.Visible;
+        CopyHint.Visibility=FolderMode?Visibility.Visible:Visibility.Collapsed;
+        FolderButton.Visibility=FolderMode?Visibility.Collapsed:Visibility.Visible;
+        if(!FolderMode && string.IsNullOrWhiteSpace(GamePath.Text)){mapping=[];if(asset!=null)AutoMap(asset.Source);return;}
+        await Work("Preparing export options…",_=>RefreshTarget());
+    }
+    string? ChooseOutput(){
+        if(string.IsNullOrWhiteSpace(GamePath.Text)){
+            var picker=new OpenFolderDialog{Title="Choose a parent folder for Export"};
+            if(picker.ShowDialog(this)!=true)return null;
+            GamePath.Text=picker.FolderName;
+        }
+        return GamePath.Text;
+    }
     async void PickGame(object sender,RoutedEventArgs e){
-        var picker=new OpenFolderDialog{Title="Portable Ultimate No Mercy folder"};
+        var picker=new OpenFolderDialog{Title=FolderMode?"Choose a parent folder for Export":"Portable Ultimate No Mercy folder"};
         if(picker.ShowDialog()!=true)return;
         GamePath.Text=picker.FolderName;
         await Work("Checking the No Mercy roster…",_=>RefreshTarget());
@@ -100,7 +155,10 @@ public partial class MainWindow:Window
     async Task RefreshTarget(){
         string path=GamePath.Text;
         game="";mapping=[];donors=[];active.Clear();History.ItemsSource=null;
-        if(!string.IsNullOrWhiteSpace(path)){
+        if(FolderMode){
+            if(catalog?.Reviewed==true)mapping=Install.StockMatches(catalog);
+            donors=Install.StockIds;
+        }else if(!string.IsNullOrWhiteSpace(path)){
             var c=catalog;
             var result=await Task.Run(()=>{
                 var install=new Install(path);
@@ -121,7 +179,7 @@ public partial class MainWindow:Window
             History.ItemsSource=result.ids;History.SelectedIndex=result.ids.Length-1;
         }
         Donor.ItemsSource=donors;
-        BatchLabel.Text=mapping.Length==0?"NO MERCY ROSTER":$"{mapping.Count(r=>r.Status=="Ready")} ready   /   {mapping.Count(r=>r.Status=="Installed")} installed";
+        BatchLabel.Text=FolderMode?$"{mapping.Count(r=>r.Status=="Ready")} stock matches":mapping.Length==0?"NO MERCY ROSTER":$"{mapping.Count(r=>r.Status=="Ready")} ready   /   {mapping.Count(r=>r.Status=="Installed")} installed";
         if(asset!=null)AutoMap(asset.Source);
     }
     async void Scan(object sender,RoutedEventArgs e)=>await LoadCatalog();

@@ -149,12 +149,23 @@ public sealed partial class Install
             .Select(r=>r.Id).Order(StringComparer.Ordinal).ToArray();
     }
     public IEnumerable<MatchRow> Map(Catalog c)=>Map(c,Rows());
-    static IEnumerable<MatchRow> Map(Catalog c,List<TargetRow> rows){
+    public static string[] StockIds=>["al_snow","albert","andre_the_giant","big_boss_man","bradshaw","british_bulldog","buh_buh_ray_dudley","bull_buchanan","cactus_jack","chris_benoit","chris_jericho","christian","chyna","crash","d_von_dudley","dean_malenko","dlo_brown","earl_hebner","eddie_guerrero","edge","essa_rios","faarooq","godfather","grand_master_sexay","hardcore_holly","ho","ivory","jeff_hardy","jim_ross","kane","ken_shamrock","kurt_angle","linda_mcmahon","lita","mae_young","mankind","mark_henry","matt_hardy","mick_foley","mr_ass","perry_saturn","rikishi","road_dogg","scotty_too_hotty","shane_mcmahon","shawn_michaels","stephanie_mcmahon","steve_austin","steve_blackman","steven_richards","taka_michinoku","tazz","terri","test","the_kat","the_rock","tori","triple_h","trish_stratus","undertaker","val_venis","vince_mcmahon","viscera","x_pac"];
+    public static Upgrade[] StockMatches(Catalog c){
+        Require(c.Reviewed,"Load a reviewed source for folder export.");
+        var matches=Map(c,[],true).ToArray();
+        return matches.Select(m=>{
+            var slots=m.Outfits.Select(o=>c.Find(o).Id).ToArray();
+            if(m.Target==null)return new Upgrade(m.Key,m.Name,null,slots,m.Recommendation=="Review"?"Review":"Skip",m.Reason);
+            bool unique=matches.Count(r=>r.Target==m.Target)==1;
+            return new Upgrade(m.Key,m.Name,m.Target,slots,unique?"Ready":"Review",unique?"Stock No Mercy folder":"Ambiguous identity");
+        }).OrderBy(x=>x.Status=="Ready"?0:1).ThenBy(x=>x.Name,StringComparer.Ordinal).ToArray();
+    }
+    static IEnumerable<MatchRow> Map(Catalog c,List<TargetRow> rows,bool stockOnly=false){
         foreach(var group in c.Roster.GroupBy(e=>e.Family)){
             Entry e=group.Key=="032"?c.Find("0322"):group.First();
             var options=Package.Slots(c,e).Select(i=>i.Key).ToArray();
             string target=Package.Candidate(e);
-            var owners=rows.Where(r=>r.Claims(target)).ToArray();
+            int owners=stockOnly?(Unm.StockHeightCode(target)!=null?1:0):rows.Count(r=>r.Claims(target));
             string? mismatch=c.Hctp?(group.Key is "63" or "90" or "91" or "92" or "94" or "95" or "96"?"Review duplicate or non-roster model":null):group.Key switch{
                 "022"=>"WSM shares its model and textures with the Randy Orton profile.",
                 "041"=>"The Molly Holly profile contains a different nWo body.",
@@ -163,12 +174,12 @@ public sealed partial class Install
                 "091" or "092"=>"Single-color placeholder body on this disc.",
                 _=>null
             };
-            bool ambiguous=mismatch!=null || group.Count()!=1 || owners.Length>1 || e.Name.Length<4 || !c.Hctp && e.Id.StartsWith("09") || e.Name.StartsWith("Unidentified");
-            bool clean=owners.Length==1 && Untouched(owners[0],target);
-            string why=mismatch??(owners.Length>1?"Multiple folders claim this ID":ambiguous?"Duplicate or unverified identity":owners.Length==0?"No active matching folder":
+            bool ambiguous=mismatch!=null || group.Count()!=1 || owners>1 || e.Name.Length<4 || !c.Hctp && e.Id.StartsWith("09") || e.Name.StartsWith("Unidentified");
+            bool clean=owners==1 && (stockOnly || Untouched(rows.Single(r=>r.Claims(target)),target));
+            string why=mismatch??(owners>1?"Multiple folders claim this ID":ambiguous?"Duplicate or unverified identity":owners==0?"No active matching folder":
                 !clean?"Existing custom identity or files":target==Package.SafeId(e.Name)?"Same normalized name. Review persona and outfit.":"Alias. Review before changing.");
-            yield return new(e.Key,e.Name,options,owners.Length==1 && !ambiguous?target:null,
-                ambiguous?"Review":owners.Length==0?"Add":clean?"Upgrade":"Review",why);
+            yield return new(e.Key,e.Name,options,owners==1 && !ambiguous?target:null,
+                ambiguous?"Review":owners==0?"Add":clean?"Upgrade":"Review",why);
         }
     }
     static string Hash(string file){

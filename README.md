@@ -11,13 +11,44 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 5. Open **Title belts** for the five mapped championship previews. **Export and Sync 5 Titles** installs the stock texture replacements and fits a separate 3D entrance belt to each supported, currently recorded champion. Run this again after changing champions, importing a holder or playing for the first time if no active reign has been recorded. Close the game before syncing.
 6. Start the game normally. Find additions on the Shut Your Mouth page. File verification checks bytes. Inspect entrances, attire changes and grapples in the game to assess the fit.
 
+## Copy to another Ultimate No Mercy installation
+
+Choose **Export to → Export folder** and browse to a parent directory. Load the source, then choose a wrestler, matching roster, arena or title textures. The tool creates **Export** in that directory. Folder mode uses the standard 64 built-in wrestler IDs and needs no installed game. The direct **Ultimate No Mercy** mode still verifies the selected installation and records undo history.
+
+Close the game. Back up the files you plan to replace. Copy the **contents** of Export beside Ultimate No Mercy.exe in an initialized, compatible installation. Merge the folders and replace matching stock wrestler.json files. Avoid merging onto custom wrestlers or an existing managed installation. Manual copies create no undo records. Champion-specific entrance belts depend on the target save and require direct title sync.
+
+- Stock upgrades go in `wrestlers/No Mercy/<id>`.
+- Additions go in `wrestlers/Shut Your Mouth/<id>` or `wrestlers/Here Comes the Pain/<id>`.
+- Arena and title data go in `arenas/sym_2002_stage00` and `texturepacks/NoMercyForge_SYM_Titles`.
+
+The same parent can collect distinct exports. Choose another parent when replacing a previously exported item. The CLI supports the same layout.
+
+```powershell
+New-Item -ItemType Directory -Force ./Mod
+./forge.exe export-folder --source game.iso --out ./Mod --matches
+./forge.exe export-folder --source game.iso --out ./Mod --entry 0322
+./forge.exe export-folder --source game.iso --out ./Mod --titles
+```
+
+For a single stock replacement use `--entry 0070 --upgrade` instead of `--matches`. Theme music and TitanTrons default on when mapped.
+
 ## Disc profiles and PAC Editor
 
 Use the reviewed NTSC SYM disc for the full workflow. PAL SYM (SLES_512.83, fingerprint prefix `030180b13b59`) and NTSC HCTP (SLUS_207.87, `729a0ede8dba`) support wrestler models, previews, portraits and outfit export. Their media, entrance overlays and championship sync are unmapped. HCTP additions inherit donor moves. The first four full outfits fill the four slots. Use the CLI with --one-outfit for extra variants. Restore an existing upgrade before switching discs.
 
 The default fit estimates standing height from the primary mesh and uses the No Mercy height code in inches for normal presets. The 2002 Hogan addition uses 6′6″ (code 18) across all outfits and entrances. Special body presets use source proportions. All outfits share the same scale correction. Stances, footwear, hair and camera perspective can change the visible height.
 
-**PAC Editor** runs a trusted local copy of pac_CMD.exe, selected explicitly. Choose an archive to list and extract a member to a new file. CLI equivalents are `pac-list --editor PATH --source ARCHIVE --out LIST` and `pac-extract --editor PATH --source ARCHIVE --target MEMBER --out FILE`. Output is limited to 8 MiB per command. Open compatible extracted nested PACs through Browse for inspection. Archive access alone does not establish mesh, texture, skeleton or export compatibility.
+**PAC Editor** lists and filters nested PAC and 16 KiB-header DPAC archives directly. Extract raw members, expand BPE, or replace a member in a new archive. The original stays untouched. For a nested edit, extract the inner archive, edit that copy and insert the result into a new outer archive. Input and output are limited to 128 MiB. DPAC entries use 256-byte lengths and 2 KiB sectors. Replacement files must already use the correct format and compression. The tool verifies each member after rebuilding. Test the result locally before use.
+
+```powershell
+./forge.exe pac-list --source CH2.PAC --out members.txt
+./forge.exe pac-extract --source CH2.PAC --target EMD2/0322.pac --out 0322.pac
+./forge.exe pac-list --source 0322.pac --out parts.txt
+./forge.exe pac-extract --source 0322.pac --target 0002.yobj --out body.yobj
+./forge.exe pac-inject --source 0322.pac --target 0002.yobj --inject body.yobj --out edited.pac
+```
+
+Use the exact names returned by the listing. Add `--unpack` to pac-extract to expand BPE. Other archive formats can use a trusted, separately installed PAC Editor with `--editor PATH_TO_pac_CMD.exe` for raw listing and extraction (8 MiB output limit). Open compatible extracted nested PACs through Browse for inspection. Archive access alone does not establish mesh, texture, skeleton or export compatibility.
 
 ## What was checked
 

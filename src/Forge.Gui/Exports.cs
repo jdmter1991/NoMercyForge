@@ -157,13 +157,13 @@ public partial class MainWindow
         }
         try{
             var result=await Task.Run(()=>i!.ApplyMatches(c,picked,token,tracker,theme,video),token);
-            vm.Notes=$"{result.Changed} matching wrestlers exported with {result.Outfits} outfit slots. {result.Unchanged} already installed.\n"+string.Join("   •   ",result.Rows.Where(r=>r.Status=="Exported").Select(r=>r.Name));
-            vm.Status="No Mercy roster updated. Original IDs, stats and moves preserved.";
+            vm.Notes=$"{result.Changed} wrestlers exported with {result.Outfits} outfit slots. {result.Unchanged} already installed.\n"+string.Join("   •   ",result.Rows.Where(r=>r.Status=="Exported").Select(r=>r.Name));
+            vm.Status="Roster exported. Existing wrestlers keep their stats and moves.";
         }finally{await RefreshTarget();}
     });
     async void UndoBatch(object sender,RoutedEventArgs e)=>await Work("Checking the roster backup…",async token=>{
         var path=GamePath.Text;
-        if(MessageBox.Show(this,"Restore all remaining models from matching roster exports?\n\n"+path+"\n\nSeparate additions are kept.","Undo matching roster exports",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(MessageBox.Show(this,"Undo all active roster batches, including new wrestlers?\n\n"+path+"\n\nWrestlers installed individually are kept.","Undo roster exports",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var restored=await Task.Run(()=>new Install(path).RestoreMatches(),token);
         await RefreshTarget();
         vm.Status=$"Restored {restored.Length} original wrestlers.";vm.Notes=string.Join("  •  ",restored);

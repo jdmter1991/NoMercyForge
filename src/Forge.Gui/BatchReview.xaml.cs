@@ -1,17 +1,25 @@
 using Forge.Core;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace Forge.Gui;
 
 public partial class BatchReview:Window
 {
-    sealed class Row(Upgrade item)
+    sealed class Row(Upgrade item,Catalog c)
     {
         public Upgrade Value{get;}=item;
-        public bool Ready=>Value.Status=="Ready";
-        public bool Selected{get;set;}=item.Status=="Ready";
+        public bool Ready=>Value.Status is "Ready" or "Add";
+        public bool Add=>Value.Status=="Add";
+        public bool Selected{get;set;}
         public string Look=>string.Join("  ",Value.Slots);
-        public string Color=>Ready?"#77EAD0":Value.Status=="Installed"?"#B4CBE8":"#FFBD52";
+        public string Action=>Add?"Add new":Ready?"Replace":Value.Status;
+        public string Target=>Add?"Base · "+NewMoves.Suggest(c.Find(Value.Source)).Donor:Value.Target??"—";
+        public bool Music{get;}=item.Status is "Ready" or "Add" && Theme.Track(c,c.Find(item.Source))!=null;
+        public bool Video{get;}=item.Status is "Ready" or "Add" && Package.Video(c,c.Find(item.Source))!=null;
+        public string Details=>!Ready?Value.Reason:(Music,Video) switch{
+            (true,true)=>"Theme + TitanTron",(true,false)=>"Theme only",(false,true)=>"TitanTron only",_=>"No mapped media"};
+        public string Color=>Add?"#FFBD52":Ready?"#77EAD0":"#AFC2D9";
     }
     readonly Row[] rows;
 
@@ -21,31 +29,41 @@ public partial class BatchReview:Window
         Destination.Text=path;
         if(copy){
             Confirm.Content="Create export folder";
-            UndoInfo.Text="Copy the contents into a stock game. Back up before replacing files.";
+            UndoInfo.Text="Copy the contents into a stock game. Back up files before merging.";
         }
         Profile.Text=c.Game.ToUpperInvariant()+"     /     ULTIMATE NO MERCY";
-        var readyBodies=entries.Where(r=>r.Status=="Ready").Select(r=>c.Find(r.Source)).ToArray();
-        Themes.IsChecked=Themes.IsEnabled=readyBodies.Any(e=>Theme.Track(c,e)!=null);
-        Trons.IsChecked=Trons.IsEnabled=readyBodies.Any(e=>Package.Video(c,e)!=null);
-        Availability.Text=Themes.IsEnabled || Trons.IsEnabled?"Include mapped media for new upgrades only.":"No mapped media for new upgrades.";
-        rows=entries.Select(x=>new Row(x)).ToArray();
-        int ready=rows.Count(x=>x.Ready),installed=rows.Count(x=>x.Value.Status=="Installed");
-        Totals.Text=$"{ready} ready    /    {installed} installed    /    {rows.Length-ready-installed} excluded";
+        rows=entries.Select(x=>new Row(x,c)).OrderByDescending(x=>x.Ready).ThenBy(x=>x.Value.Name,StringComparer.CurrentCultureIgnoreCase).ToArray();
+        Themes.IsChecked=Themes.IsEnabled=rows.Any(x=>x.Music);
+        Trons.IsChecked=Trons.IsEnabled=rows.Any(x=>x.Video);
+        Totals.Text=$"{rows.Count(x=>x.Add)} new   /   {rows.Count(x=>x.Value.Status=="Ready")} stock";
+        SelectAll.IsEnabled=rows.Any(x=>x.Value.Status=="Ready");
         Refresh();
     }
     void Refresh(){
-        List.ItemsSource=rows.Where(r=>r.Ready || r.Value.Status=="Installed" || ShowOther.IsChecked==true).ToArray();
-        Blank.Visibility=List.Items.Count==0?Visibility.Visible:Visibility.Collapsed;
+        string term=Query.Text.Trim();
+        var shown=rows.Where(r=>Category.SelectedIndex switch{
+            1=>r.Add,2=>r.Value.Status=="Ready",3=>r.Selected,4=>!r.Ready,_=>r.Ready
+        }).Where(r=>r.Value.Name.Contains(term,StringComparison.OrdinalIgnoreCase) ||
+            r.Value.Source.Contains(term,StringComparison.OrdinalIgnoreCase) ||
+            r.Look.Contains(term,StringComparison.OrdinalIgnoreCase)).ToArray();
+        List.ItemsSource=shown;
+        Scroller.ScrollToTop();
+        Blank.Visibility=shown.Length==0?Visibility.Visible:Visibility.Collapsed;
         Count();
     }
     void Count(){
-        int n=rows.Count(x=>x.Selected);
-        Selected.Text=$"{n} wrestlers selected   /   {rows.Where(x=>x.Selected).Sum(x=>x.Value.Slots.Length)} outfit slots";
+        var chosen=rows.Where(r=>r.Selected).ToArray();
+        int n=chosen.Length,added=chosen.Count(x=>x.Add);
+        Selected.Text=$"{added} new   /   {n-added} replacements   /   {chosen.Sum(r=>r.Value.Slots.Length)} outfits";
+        Availability.Text=$"{(Themes.IsChecked==true?chosen.Count(r=>r.Music):0)} themes   /   {(Trons.IsChecked==true?chosen.Count(r=>r.Video):0)} videos selected";
         Confirm.IsEnabled=n>0;
     }
     void Filter(object s,RoutedEventArgs e){if(rows!=null)Refresh();}
-    void Update(object s,RoutedEventArgs e)=>Count();
-    void All(object s,RoutedEventArgs e){foreach(var r in rows)r.Selected=r.Ready;Refresh();}
+    void Update(object s,RoutedEventArgs e){if(Category.SelectedIndex==3)Refresh();else Count();}
+    void All(object s,RoutedEventArgs e){
+        foreach(var r in rows.Where(r=>r.Value.Status=="Ready"))r.Selected=true;
+        Refresh();
+    }
     void None(object s,RoutedEventArgs e){foreach(var r in rows)r.Selected=false;Refresh();}
     void Accept(object s,RoutedEventArgs e){if(Selection().Count>0)DialogResult=true;}
     public HashSet<string> Selection()=>rows.Where(x=>x.Ready && x.Selected).Select(r=>r.Value.Source).ToHashSet();

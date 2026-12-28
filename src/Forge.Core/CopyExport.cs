@@ -45,7 +45,7 @@ public sealed class CopyExport : IDisposable
     public void Add(ArenaPackage p)=>Add(Path.Combine("arenas",ArenaInstall.Identity),new(){["arena.w13"]=p.Picture,["arena.json"]=p.Metadata});
     public void AddTitles(Catalog c)=>Add(Path.Combine("texturepacks",TitlePack.Identity),TitlePack.Pictures(c));
     public void AddMatches(Catalog c,IReadOnlySet<string>? selected,CancellationToken cancel,IProgress<string>? progress=null,bool theme=true,bool video=true){
-        var rows=Install.StockMatches(c).Where(x=>x.Status=="Ready" && (selected==null || selected.Contains(x.Source))).ToArray();
+        var rows=Install.SelectRoster(Install.StockMatches(c),selected);
         Require(rows.Length>0 && (selected==null || selected.Count==rows.Length),"Review the selected stock matches.");
         int n=0;
         foreach(var row in rows){

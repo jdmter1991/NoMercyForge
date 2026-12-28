@@ -7,6 +7,13 @@ public sealed record RosterExport(string Build,int Changed,int Outfits,int Uncha
 
 public sealed partial class Install
 {
+    // A null selection retains the original stock-only CLI behavior.
+    internal static Upgrade[] SelectRoster(IEnumerable<Upgrade> rows,IReadOnlySet<string>? selected){
+        var chosen=rows.Where(r=>selected==null?r.Status=="Ready":
+            r.Status is "Ready" or "Add" && selected.Contains(r.Source)).ToArray();
+        if(selected!=null)Require(selected.Count>0 && chosen.Length==selected.Count,"Roster changed or a selected wrestler is unavailable. Reopen Export wrestlers.");
+        return chosen;
+    }
     sealed record BatchLog(string Build,string State,List<string> Ids)
     {
         public Dictionary<string,Guid>? Tokens {get;init;}
@@ -44,6 +51,7 @@ public sealed partial class Install
                 if(batch.Prepared==id && batch.State is "Pending" or "Restoring"){
                     var rows=Rows().Where(r=>r.Claims(id)).ToArray();
                     if(rows.Length==1 && Untouched(rows[0],id))continue;
+                    if(rows.Length==0 && !Builtins.Contains(id) && batch.Tokens!=null)continue;
                 }
                 throw new InvalidDataException("Missing installation history for "+id);
             }
@@ -53,7 +61,9 @@ public sealed partial class Install
                 throw new InvalidDataException("Legacy roster log cannot identify this installation. Review and restore "+id+" individually.");
             }
             if(tx.Token!=batch.Tokens[id])continue;
-            Require(tx.Files.Any(f=>f.Name=="wrestler.json" && f.Before!=null),"This is not a recorded stock upgrade");
+            Require(tx.Files.Any(f=>f.Name=="wrestler.json" && f.Before!=null) ||
+                tx.BatchAddition && batch.Tokens!=null && !Builtins.Contains(id) && tx.Files.All(f=>f.Before==null),
+                "This is not a recorded roster export");
             yield return tx;
         }
     }
@@ -61,10 +71,29 @@ public sealed partial class Install
         Require(c.Reviewed,"The complete reviewed source is required");
         var rows=Rows();
         var result=new List<Upgrade>();
-        foreach(var m in Map(c,rows)){
+        var mapped=Map(c,rows).ToArray();
+        foreach(var m in mapped){
             var slots=m.Outfits.Select(o=>c.Find(o).Id).ToArray();
             Upgrade Outcome(string status,string reason)=>new(m.Key,m.Name,m.Target,slots,status,reason);
-            if(m.Target==null){result.Add(Outcome(m.Recommendation=="Review"?"Review":"Skip",m.Reason));continue;}
+            if(m.Target==null){
+                if(m.Recommendation!="Add"){result.Add(Outcome("Review",m.Reason));continue;}
+                var entry=c.Find(m.Key);
+                var identity=Package.NewId(entry);
+                var donor=NewMoves.Suggest(entry).Donor;
+                var bases=rows.Where(x=>x.Claims(donor)).ToArray();
+                var folder=Path.Combine(roster,c.Game,identity);
+                if(mapped.Count(x=>Package.NewId(c.Find(x.Key))==identity)!=1)
+                    result.Add(Outcome("Review","Multiple profiles share this ID"));
+                else if(History(identity) is {State:not "Restored"} receipt)
+                    result.Add(receipt.State=="Active" && receipt.Relative==Path.GetRelativePath(roster,folder)
+                        ?Outcome("Installed","Already added by Forge"):Outcome("Protected","Check installation history"));
+                else if(rows.Any(x=>x.Claims(identity)) || Directory.Exists(folder) || File.Exists(folder))
+                    result.Add(Outcome("Protected","Existing wrestler or folder"));
+                else if(bases.Length!=1 || !IsDonor(bases[0],donor))
+                    result.Add(Outcome("Review","Choose a different base in single export"));
+                else result.Add(Outcome("Add","New wrestler"));
+                continue;
+            }
             string id=m.Target;
             try{
                 var row=rows.Single(x=>x.Claims(id));
@@ -99,8 +128,7 @@ public sealed partial class Install
         var previous=LoadBatch();
         if(previous is {State:"Pending" or "Restoring"})throw new InvalidDataException("Restore the interrupted roster export first");
         var rows=Matching(c);
-        var chosen=rows.Where(x=>x.Status=="Ready" && (selected==null || selected.Contains(x.Source))).ToArray();
-        if(selected!=null)Require(chosen.Length==selected.Count,"Roster changed after review. Reopen Export All Matching Wrestlers.");
+        var chosen=SelectRoster(rows,selected);
         int existing=rows.Count(x=>x.Status=="Installed");
         if(chosen.Length==0)return new(c.Build,0,0,existing,rows);
         Require(new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace>chosen.Sum(r=>r.Slots.Length)*8388608L,"Insufficient space for the matching roster");
@@ -116,7 +144,7 @@ public sealed partial class Install
                 progress?.Report($"Exporting {row.Name}   •   {changed+1} of {chosen.Length}");
                 var p=Package.Create(c,c.Find(row.Source),replace:row.Target,theme:theme,video:video,cancel:cancel);
                 Require(p.Replace==row.Target && p.Files.Keys.Count(n=>n.StartsWith(c.ModelPrefix))==row.Slots.Length,"Outfit count mismatch");
-                Require(Plan(p).Action=="Upgrade","Target changed during roster conversion");
+                Require(Plan(p).Action==(row.Status=="Add"?"Add":"Upgrade"),"Target changed during roster conversion");
                 var token=Guid.NewGuid();
                 tokens.Add(p.Identity,token);
                 batch.Ids.Add(p.Identity);

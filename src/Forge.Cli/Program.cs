@@ -28,7 +28,7 @@ object Run(){
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
         editor="pac-list, pac-extract or pac-inject --source ARCHIVE --out NEW_FILE [--target MEMBER] [--unpack] [--inject FILE] [--editor PATH_TO_pac_CMD.exe for list/extract]",
         operations="export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
-        flags="--member NUMBER (decimal) --matches --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
+        flags="--member NUMBER (decimal) --matches [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));
     if(op=="verify" && Flag("titles"))return TitlePack.Verify(Need("game"));
@@ -51,9 +51,14 @@ object Run(){
         return new{bytes=data.Length};
     }
     var c=new Catalog(Need("source"),stop.Token);
+    HashSet<string>? selected=null;
+    if(Option("select") is string selection){
+        if(!Flag("matches") || op is not ("export-folder" or "install" or "plan"))throw new ArgumentException("Use --select with --matches.");
+        selected=selection.Split(',',StringSplitOptions.TrimEntries).Select(id=>c.Find(id).Key).ToHashSet();
+    }
     if(op=="export-folder"){
         using var export=new CopyExport(Need("out"));
-        if(Flag("matches"))export.AddMatches(c,null,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"));
+        if(Flag("matches"))export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"));
         else if(Flag("titles"))export.AddTitles(c);
         else{
             var input=c.Find(Need("entry"));
@@ -72,8 +77,8 @@ object Run(){
     if(op=="scan")return new{profile=c.Game,c.Boot,c.Volume,c.Reviewed,c.Build,counts=c.Entries.GroupBy(e=>e.Kind).ToDictionary(g=>g.Key,g=>g.Count()),entries=c.Entries};
     if(Flag("matches") && op is "plan" or "install"){
         var game=Game();
-        if(op=="plan")return game.Matching(c);
-        return game.ApplyMatches(c,null,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"));
+        if(op=="plan")return selected==null?game.Matching(c):game.Matching(c).Where(r=>selected.Contains(r.Source)).ToArray();
+        return game.ApplyMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"));
     }
     if(op=="map" || op=="plan" && Flag("all")){
         var game=Game();var rows=game.Map(c).ToArray();

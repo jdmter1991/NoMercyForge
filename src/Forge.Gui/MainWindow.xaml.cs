@@ -179,7 +179,7 @@ public partial class MainWindow:Window
             History.ItemsSource=result.ids;History.SelectedIndex=result.ids.Length-1;
         }
         Donor.ItemsSource=donors;
-        BatchLabel.Text=FolderMode?$"{mapping.Count(r=>r.Status=="Ready")} stock matches":mapping.Length==0?"NO MERCY ROSTER":$"{mapping.Count(r=>r.Status=="Ready")} ready   /   {mapping.Count(r=>r.Status=="Installed")} installed";
+        BatchLabel.Text=mapping.Length==0?"NO MERCY ROSTER":$"{mapping.Count(r=>r.Status=="Ready")} stock   /   {mapping.Count(r=>r.Status=="Add")} new";
         if(asset!=null)AutoMap(asset.Source);
     }
     async void Scan(object sender,RoutedEventArgs e)=>await LoadCatalog();

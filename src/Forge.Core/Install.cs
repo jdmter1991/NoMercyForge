@@ -21,6 +21,7 @@ public record Transaction(string Identity,string Relative,string State,Change[] 
 {
     // Empty only on receipts made before the roster feature.
     public Guid Token {get;init;}
+    public bool BatchAddition {get;init;}
     public Champion? Title {get;init;}
     public bool? SharedEntrance{get;init;}
 }
@@ -155,7 +156,12 @@ public sealed partial class Install
         var matches=Map(c,[],true).ToArray();
         return matches.Select(m=>{
             var slots=m.Outfits.Select(o=>c.Find(o).Id).ToArray();
-            if(m.Target==null)return new Upgrade(m.Key,m.Name,null,slots,m.Recommendation=="Review"?"Review":"Skip",m.Reason);
+            if(m.Target==null){
+                var entry=c.Find(m.Key);
+                return m.Recommendation=="Add" && matches.Count(x=>Package.NewId(c.Find(x.Key))==Package.NewId(entry))==1
+                    ?new Upgrade(m.Key,m.Name,null,slots,"Add","New wrestler")
+                    :new Upgrade(m.Key,m.Name,null,slots,"Review",m.Reason);
+            }
             bool unique=matches.Count(r=>r.Target==m.Target)==1;
             return new Upgrade(m.Key,m.Name,m.Target,slots,unique?"Ready":"Review",unique?"Stock No Mercy folder":"Ambiguous identity");
         }).OrderBy(x=>x.Status=="Ready"?0:1).ThenBy(x=>x.Name,StringComparer.Ordinal).ToArray();
@@ -174,7 +180,8 @@ public sealed partial class Install
                 "091" or "092"=>"Single-color placeholder body on this disc.",
                 _=>null
             };
-            bool ambiguous=mismatch!=null || group.Count()!=1 || owners>1 || e.Name.Length<4 || !c.Hctp && e.Id.StartsWith("09") || e.Name.StartsWith("Unidentified");
+            bool repeatedRegal=!c.Hctp && !c.Pal && group.Key=="017" && group.All(x=>x.Id=="0170");
+            bool ambiguous=mismatch!=null || (group.Count()!=1 && !repeatedRegal) || owners>1 || (e.Name.Length<4 && e.Name!="DDP") || !c.Hctp && e.Id.StartsWith("09") || e.Name.StartsWith("Unidentified");
             bool clean=owners==1 && (stockOnly || Untouched(rows.Single(r=>r.Claims(target)),target));
             string why=mismatch??(owners>1?"Multiple folders claim this ID":ambiguous?"Duplicate or unverified identity":owners==0?"No active matching folder":
                 !clean?"Existing custom identity or files":target==Package.SafeId(e.Name)?"Same normalized name. Review persona and outfit.":"Alias. Review before changing.");
@@ -224,7 +231,7 @@ public sealed partial class Install
         Require(p.Files.ContainsKey("wrestler.json"),"Missing wrestler metadata");
         var tx=new Transaction(p.Identity,Path.GetRelativePath(roster,plan.Folder),"Pending",
             p.Files.OrderBy(f=>f.Key=="wrestler.json").Select(f=>new Change(f.Key,Current(Path.Combine(plan.Folder,f.Key)),Sha(f.Value))).ToArray())
-            {Token=token??Guid.NewGuid(),SharedEntrance=p.Files.ContainsKey("entrance.w13w")};
+            {Token=token??Guid.NewGuid(),BatchAddition=token.HasValue && p.Replace==null,SharedEntrance=p.Files.ContainsKey("entrance.w13w")};
         foreach(var item in tx.Files){
             Require(Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|(?:sym|hcp|pal)_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid filename");
             string path=Path.Combine(plan.Folder,item.Name);

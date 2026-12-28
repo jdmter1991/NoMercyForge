@@ -27,10 +27,10 @@
   <Grid Margin="18,14">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel Margin="2,1,2,14">
-      <Button DockPanel.Dock="Right" Name="BatchButton" Background="#66E3C5" Foreground="#09241F" FontSize="15" Padding="20,11" Click="Batch" ToolTip="Replace matching No Mercy models and all their outfits">Export All Matching Wrestlers</Button>
+      <Button DockPanel.Dock="Right" Name="BatchButton" Background="#66E3C5" Foreground="#09241F" FontSize="15" Padding="20,11" Click="Batch" ToolTip="Choose stock replacements and new wrestlers, including all outfits">Export wrestlers…</Button>
       <StackPanel DockPanel.Dock="Right" Margin="12,0,17,0" VerticalAlignment="Center">
         <TextBlock Name="BatchLabel" Text="NO MERCY ROSTER" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#77EAD0"/>
-        <TextBlock Text="Keep existing IDs, stats and moves" Style="{StaticResource label}"/>
+        <TextBlock Text="Choose replacements and additions" Style="{StaticResource label}"/>
       </StackPanel>
       <TextBlock Text="NO MERCY" FontSize="24" FontWeight="Black" FontStyle="Italic"/><TextBlock Text=" FORGE" FontSize="24" FontWeight="Black" Foreground="{StaticResource accent}" FontStyle="Italic"/>
       <TextBlock Margin="22,4,0,0" Name="GameLabel" Text="SMACKDOWN!" Style="{StaticResource label}"/>
@@ -152,7 +152,7 @@
             <StackPanel Name="HistoryTools"><DockPanel Margin="0,0,0,8"><TextBlock Style="{StaticResource label}" Text="INSTALL HISTORY"/><Button HorizontalAlignment="Right" Padding="9,5" FontSize="12" Click="Mapping">Roster mapping</Button></DockPanel>
             <ComboBox Name="History" ToolTip="Select a previously exported wrestler or arena"/>
             <UniformGrid Columns="2" Margin="0,6,0,0"><Button Margin="0,0,3,0" Click="Verify">Verify files</Button><Button Margin="3,0,0,0" Click="Restore">Undo selected</Button></UniformGrid>
-            <Button Click="UndoBatch" Name="UndoButton" Margin="0,6,0,0" Background="#23334A">Undo matching roster export</Button></StackPanel>
+            <Button Click="UndoBatch" Name="UndoButton" Margin="0,6,0,0" Background="#23334A">Undo roster exports</Button></StackPanel>
             <TextBlock Name="CopyHint" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#AFC2D9" Text="Copy the contents of Export into the Ultimate No Mercy folder beside the game executable. Back up files before merging. Manual copies have no Forge undo history."/>
           </StackPanel>
         </ScrollViewer>

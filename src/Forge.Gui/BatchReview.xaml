@@ -1,60 +1,66 @@
 <Window x:Class="Forge.Gui.BatchReview" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Export All Matching Wrestlers   /   No Mercy Forge" Width="1060" Height="754" MinWidth="940" MinHeight="520"
+    Title="Export wrestlers   /   No Mercy Forge" Width="1100" Height="754" MinWidth="1040" MinHeight="520"
     Background="#0C121C" Foreground="#F6F8FD" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner">
   <Grid Margin="24,19">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel>
       <TextBlock Name="Profile" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
-      <TextBlock Text="Export All Matching Wrestlers" FontWeight="Bold" FontSize="26" Margin="0,3"/>
-      <TextBlock Text="Replace models and portraits in their original slots. Keep names, moves and stats." Foreground="#C5D5E6"/>
+      <TextBlock Text="Export wrestlers" FontWeight="Bold" FontSize="26" Margin="0,3"/>
+      <TextBlock Text="Check any mix of new wrestlers and stock replacements. All available outfits are included." Foreground="#C5D5E6"/>
       <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-        <CheckBox Name="Themes">Theme music</CheckBox>
-        <CheckBox Name="Trons" Margin="18,0">TitanTron</CheckBox>
+        <CheckBox Name="Themes" Click="Update">Theme music</CheckBox>
+        <CheckBox Name="Trons" Click="Update" Margin="18,0">TitanTron</CheckBox>
         <TextBlock Name="Availability" Foreground="#AFC2D9"/>
       </StackPanel>
       <TextBlock Name="Destination" FontFamily="Consolas" Foreground="#AFC2D9" TextTrimming="CharacterEllipsis" Margin="0,7,0,14"/>
     </StackPanel>
     <DockPanel Grid.Row="1" Margin="0,0,0,12">
-      <Button DockPanel.Dock="Right" Name="SelectAll" Padding="14,6" Click="All">Select ready</Button>
-      <Button DockPanel.Dock="Right" Margin="0,0,6,0" Padding="14,6" Click="None">Clear</Button>
-      <CheckBox DockPanel.Dock="Right" Name="ShowOther" Checked="Filter" Unchecked="Filter" VerticalAlignment="Center">Show skipped and protected</CheckBox>
-      <TextBlock Name="Totals" FontWeight="SemiBold" Foreground="#AFC2D9"/>
+      <Button DockPanel.Dock="Right" Padding="12,7" Click="None">Clear all</Button>
+      <Button DockPanel.Dock="Right" Name="SelectAll" Margin="0,0,8,0" Padding="12,7" Click="All" ToolTip="Add all available stock matches to your selection">Select all stock matches</Button>
+      <ComboBox Name="Category" SelectedIndex="0" SelectionChanged="Filter" Width="190" Margin="0,0,10,0">
+        <ComboBoxItem>All available</ComboBoxItem><ComboBoxItem>New wrestlers</ComboBoxItem>
+        <ComboBoxItem>Stock replacements</ComboBoxItem><ComboBoxItem>Selected only</ComboBoxItem>
+        <ComboBoxItem>Installed / unavailable</ComboBoxItem>
+      </ComboBox>
+      <TextBlock VerticalAlignment="Center" Foreground="#AFC2D9" Margin="4,0,8,0" Text="Search"/>
+      <TextBox Name="Query" Width="194" TextChanged="Filter" ToolTip="Wrestler name or outfit ID"/>
+      <TextBlock Name="Totals" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#AFC2D9"/>
     </DockPanel>
     <Border Grid.Row="2" Padding="11,10" Background="#26384F">
       <Grid TextElement.FontWeight="SemiBold" TextElement.FontSize="12" TextElement.Foreground="#D9E5F4">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="181"/><ColumnDefinition Width="184"/><ColumnDefinition Width="183"/><ColumnDefinition Width="87"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <TextBlock Grid.Column="1" Text="SYM WRESTLER"/><TextBlock Grid.Column="2" Text="NO MERCY ID"/>
-        <TextBlock Grid.Column="3" Text="SLOTS  1  /  2  /  3  /  4"/><TextBlock Grid.Column="4" Text="STATUS"/><TextBlock Grid.Column="5" Text="MATCH DETAILS"/>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="208"/><ColumnDefinition Width="184"/><ColumnDefinition Width="183"/><ColumnDefinition Width="87"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Grid.Column="1" Text="WRESTLER"/><TextBlock Grid.Column="2" Text="TARGET  /  BASE"/>
+        <TextBlock Grid.Column="3" Text="SLOTS  1  /  2  /  3  /  4"/><TextBlock Grid.Column="4" Text="ACTION"/><TextBlock Grid.Column="5" Text="AVAILABLE MEDIA  /  DETAILS"/>
       </Grid>
     </Border>
     <Border Grid.Row="3" Background="#141F2E">
       <Grid>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <ItemsControl Name="List">
             <ItemsControl.ItemTemplate><DataTemplate>
               <Border BorderBrush="#243247" BorderThickness="0,0,0,1" Padding="11,10">
                 <Grid TextElement.FontSize="13" TextElement.Foreground="#E5EDFA">
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="181"/><ColumnDefinition Width="184"/><ColumnDefinition Width="183"/><ColumnDefinition Width="87"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                  <CheckBox IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Ready}" Margin="1,2" VerticalAlignment="Center" Click="Update"/>
-                  <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Value.Name}"/>
-                  <TextBlock Grid.Column="2" FontFamily="Consolas" Text="{Binding Value.Target}" Foreground="#B4CBE8"/>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="208"/><ColumnDefinition Width="184"/><ColumnDefinition Width="183"/><ColumnDefinition Width="87"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <CheckBox AutomationProperties.Name="{Binding Value.Name}" IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Ready}" Margin="1,2" VerticalAlignment="Center" Click="Update"/>
+                  <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Value.Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value.Name}"/>
+                  <TextBlock Grid.Column="2" FontFamily="Consolas" Text="{Binding Target}" Foreground="#B4CBE8"/>
                   <TextBlock Grid.Column="3" FontFamily="Consolas" Text="{Binding Look}" ToolTip="{Binding Value.Source}"/>
-                  <TextBlock Grid.Column="4" Text="{Binding Value.Status}" Foreground="{Binding Color}"/>
-                  <TextBlock Grid.Column="5" Text="{Binding Value.Reason}" Foreground="#B4C4D7" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value.Reason}"/>
+                  <TextBlock Grid.Column="4" Text="{Binding Action}" Foreground="{Binding Color}"/>
+                  <TextBlock Grid.Column="5" Text="{Binding Details}" Foreground="#B4C4D7" TextTrimming="CharacterEllipsis" ToolTip="{Binding Details}"/>
                 </Grid>
               </Border>
             </DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
         </ScrollViewer>
-        <TextBlock Name="Blank" Text="No matching wrestlers. Enable skipped and protected to review the remaining entries." HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <TextBlock Name="Blank" Text="No wrestlers match this filter." HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Grid>
     </Border>
     <DockPanel Grid.Row="4" Margin="0,17,0,0">
-      <Button DockPanel.Dock="Right" Name="Confirm" Click="Accept" Background="#66E3C5" Foreground="#09241F" FontSize="15" Padding="20,12">Export to No Mercy</Button>
+      <Button DockPanel.Dock="Right" Name="Confirm" Click="Accept" Background="#66E3C5" Foreground="#09241F" FontSize="15" Padding="20,12">Export selected</Button>
       <Button DockPanel.Dock="Right" IsCancel="True" Margin="0,0,9,0" Padding="18,12">Cancel</Button>
       <StackPanel VerticalAlignment="Center">
         <TextBlock Name="Selected" FontSize="17" FontWeight="SemiBold" Foreground="#77EAD0"/>
-        <TextBlock Name="UndoInfo" Text="All distinct outfits included. You can undo this export from Install history." FontSize="13" Foreground="#B4C4D7"/>
+        <TextBlock Name="UndoInfo" Text="All outfits included. Use Install history to undo a batch or a single wrestler." FontSize="13" Foreground="#B4C4D7"/>
       </StackPanel>
     </DockPanel>
   </Grid>

@@ -304,6 +304,11 @@ internal static class Program
 
     static void Upgrades(string root)
     {
+        Upgrade[] offers=[new("a","A","kane",["0000"],"Ready",""),new("b","B",null,["0010"],"Add",""),new("c","C",null,[],"Protected","")];
+        Check(Install.SelectRoster(offers,null).Single().Source=="a","default batch stays stock-only");
+        Check(Install.SelectRoster(offers,new HashSet<string>{"b"}).Single().Target==null,"new wrestler only");
+        Check(Install.SelectRoster(offers,new HashSet<string>{"a","b"}).Length==2,"mixed selection");
+        Reject<InvalidDataException>(()=>Install.SelectRoster(offers,new HashSet<string>{"a","c"}),"protected selection");
         var target = Portable(root);
         string first = Stock(root,"the_rock"), second = Stock(root,"kane");
         byte[] before = File.ReadAllBytes(first), other = File.ReadAllBytes(second);

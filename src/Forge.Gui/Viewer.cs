@@ -1,0 +1,94 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
+using System.Numerics;
+using Forge.Core;
+using Point3 = System.Windows.Media.Media3D.Point3D;
+
+namespace Forge.Gui;
+
+static class Viewer
+{
+    internal static BitmapSource Pixels(Surface s){
+        byte[] p=(byte[])s.Rgba.Clone();
+        for(int i=0;i<p.Length;i+=4)(p[i],p[i+2])=(p[i+2],p[i]);
+        var b=BitmapSource.Create(s.Width,s.Height,96,96,PixelFormats.Bgra32,null,p,s.Width*4);b.Freeze();return b;
+    }
+    static Point3 P(Vector3 p)=>new(p.X,p.Y,p.Z);
+    static Vector3D N(Vector3 p)=>new(p.X,p.Y,p.Z);
+    static void Line(MeshGeometry3D m,Vector3 a,Vector3 b,float width){
+        if(Vector3.DistanceSquared(a,b)<1e-10)return;
+        Vector3 u=Vector3.Normalize(a-b);
+        Vector3 v=width*Vector3.Normalize(Vector3.Cross(u,Math.Abs(u.Z)>.9f?Vector3.UnitY:Vector3.UnitZ));
+        var w=Vector3.Cross(v,u);
+        foreach(var d in new[]{v,w}){
+            int i=m.Positions.Count;
+            m.Positions.Add(P(a-d));m.Positions.Add(P(a+d));m.Positions.Add(P(b+d));m.Positions.Add(P(b-d));
+            foreach(int k in new[]{0,1,2,2,3,0})m.TriangleIndices.Add(i+k);
+        }
+    }
+    static void Add(Model3DGroup group,MeshGeometry3D mesh,Brush brush,bool lit){
+        if(mesh.Positions.Count==0)return;
+        Material material=lit?new DiffuseMaterial(brush):new EmissiveMaterial(brush);
+        group.Children.Add(new GeometryModel3D(mesh,material){BackMaterial=material});
+    }
+    public static void Draw(Viewport3D viewport,Asset asset,bool wire,bool bones,bool weights,int isolation){
+        viewport.Children.Clear();
+        var model=new Model3DGroup();
+        model.Children.Add(new AmbientLight(Color.FromRgb(164,171,182)));
+        model.Children.Add(new DirectionalLight(Colors.White,new(-.45,-.66,-1)));
+        var s=asset.Scene;
+        var min=s.Vertices.Select(v=>v.Position).Aggregate(Vector3.Min);
+        var max=s.Vertices.Select(v=>v.Position).Aggregate(Vector3.Max);
+        Vector3 center=(min+max)/2;
+        float unit=2/(max-min).Length();
+        var turn=asset.Source.Kind=="Belt"?Matrix4x4.CreateRotationY(MathF.PI)*Matrix4x4.CreateRotationZ(-MathF.PI/2):Matrix4x4.Identity;
+        Vector3 Space(Vector3 p)=>Vector3.Transform((p-center)*unit,turn);
+        var positions=s.Vertices.Select(v=>Space(v.Position)).ToArray();
+        var edges=new MeshGeometry3D();
+        foreach(var batch in s.Triangles.GroupBy(t=>t.Material)){
+            if(isolation>=0 && batch.Key!=isolation)continue;
+            var mesh=new MeshGeometry3D();var lookup=new Dictionary<int,int>();
+            foreach(var t in batch){
+                if(wire){
+                    Line(edges,positions[t.A],positions[t.B],.00075f);
+                    Line(edges,positions[t.B],positions[t.C],.00075f);
+                    Line(edges,positions[t.C],positions[t.A],.00075f);continue;
+                }
+                foreach(int i in new[]{t.A,t.B,t.C}){
+                    if(!lookup.TryGetValue(i,out int v)){
+                        v=mesh.Positions.Count;lookup[i]=v;
+                        mesh.Positions.Add(P(positions[i]));
+                        Vertex vertex=s.Vertices[i];
+                        mesh.Normals.Add(N(Vector3.TransformNormal(vertex.Normal,turn)));
+                        var uv=vertex.UV;
+                        mesh.TextureCoordinates.Add(weights?new Point(vertex.Weights.Max(x=>x.Weight),.5):new Point(uv.X,uv.Y));
+                    }
+                    mesh.TriangleIndices.Add(v);
+                }
+            }
+            string name=s.TextureNames.ElementAtOrDefault(batch.Key)??"";
+            Surface? tex=asset.Textures.FirstOrDefault(t=>t.Name.Equals(name,StringComparison.OrdinalIgnoreCase));
+            Brush brush=weights?new LinearGradientBrush(Colors.DeepSkyBlue,Colors.OrangeRed,0):
+                tex!=null?new ImageBrush(Pixels(tex)){ViewportUnits=BrushMappingMode.Absolute,Viewport=new Rect(0,0,1,1),TileMode=TileMode.Tile}:Brushes.LightGray;
+            if(bones)brush=brush.Clone();
+            if(bones)brush.Opacity=.3;
+            Add(model,mesh,brush,true);
+        }
+        Add(model,edges,Brushes.Aquamarine,false);
+        if(bones){
+            var skeleton=new MeshGeometry3D();
+            foreach(var joint in s.Joints)if(joint.Parent>=0)
+                Line(skeleton,Space(joint.Bind.Translation),Space(s.Joints[joint.Parent].Bind.Translation),.006f);
+            Add(model,skeleton,Brushes.Gold,false);
+        }
+        model.Freeze();viewport.Children.Add(new ModelVisual3D{Content=model});
+    }
+    public static void Camera(Viewport3D view,double yaw,double pitch,double zoom){
+        double x=Math.Sin(yaw)*Math.Cos(pitch),y=Math.Sin(pitch),z=Math.Cos(yaw)*Math.Cos(pitch);
+        double aspect=view.ActualWidth/Math.Max(1,view.ActualHeight);
+        view.Camera=new OrthographicCamera(new(6*x,6*y,6*z),new(-x,-y,-z),new(0,1,0),2.06*Math.Max(.88,aspect)/zoom);
+    }
+}

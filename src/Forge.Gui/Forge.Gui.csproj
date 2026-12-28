@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>NoMercyForge</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Forge.Core/Forge.Core.csproj"/></ItemGroup>
+</Project>

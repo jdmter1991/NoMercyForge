@@ -1,0 +1,163 @@
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+using static Forge.Core.Formats;
+
+namespace Forge.Core;
+
+public sealed record ArenaPackage(byte[] Picture, byte[] Metadata, byte[] Report);
+
+/// <summary>Experimental visual export for the measured SYM STG 0000 layout.
+/// No installation, collision overrides, replacement ring or donor assets.</summary>
+public static class ArenaExport
+{
+    private const string StageHash = "9e97dfa207e094d0d10dab89ca176229db2fbe792e2b70237e6e729bce2cbdcf";
+
+    // SYM model space (right handed Y-up after SymMesh) to AKI world.
+    // Probe the ramp profile at member 13. Only the stage-side depth is
+    // stretched to fit the stock Raw ramp. Leave the far set at a uniform scale.
+    private static Vector3 Position(Vector3 p, out Vector3 derivative)
+    {
+        float x = Math.Abs(p.X), z = -p.Z;
+        float dx = x <= 30 ? 280f / 30 : x <= 70 ? 250f / 40 : 7.5f;
+        float ax = x <= 30 ? x*dx : x <= 70 ? 280+(x-30)*dx : 530+(x-70)*dx;
+        float dz, az;
+        if (z < -94) { dz = 7.5f; az = -690+(z+94)*dz; }
+        else if (z < -30) { dz = 410f/64; az = -280+(z+30)*dz; }
+        else if (z <= 30) { dz = 280f/30; az = z*dz; }
+        else if (z <= 70) { dz = 250f/40; az = 280+(z-30)*dz; }
+        else if (z <= 96.75f) { dz = 970f/26.75f; az = 530+(z-70)*dz; }
+        else if (z <= 239) { dz = 800f/142.25f; az = 1500+(z-96.75f)*dz; }
+        else { dz = 7.5f; az = 2300+(z-239)*dz; }
+        float dy = z >= 96.75f && p.Y <= 12 ? 160f/12 : 7.5f;
+        float ay = z >= 96.75f && p.Y > 12 ? 160+(p.Y-12)*dy : p.Y*dy;
+        derivative = new Vector3(-dx, dy, -dz);
+        return new Vector3(-MathF.CopySign(ax, p.X), ay, az);
+    }
+
+    private static byte Byte(float value) => (byte)Math.Clamp(MathF.Round(value*255f), 0, 255);
+
+    public static ArenaPackage Export(Catalog catalog, Entry entry)
+    {
+        Require(entry.Key == "BG/STG/0000" && Sha(catalog.Raw(entry)) == StageHash,
+            "The experimental arena fit is calibrated only for the reviewed BG/STG/0000.");
+        StagePreview review = Stage.Review(catalog, entry);
+        Require(review.MissingTextures.Length == 0, "Stage texture dependencies are missing");
+        var scene = review.Asset.Scene;
+        var flags = Stage.Flags(catalog.Member(entry, 50001));
+        // Exclude the free-floating effects that depend on the PS2 camera or
+        // motion controller. Keep the actual surroundings, ramp and first crowd frame.
+        int[] omitted = [1, 41, 45, 46, 47, 48, 49, 50, 100, 101, 102];
+        var draws = scene.Triangles.Where(t => !omitted.Contains(t.Group))
+            .GroupBy(t => (t.Group, t.Material))
+            .OrderBy(g => flags.GetValueOrDefault(g.Key.Group)?.Contains("s") == true ? 1 : 0).ToArray();
+        int[] slots = draws.Select(batch => batch.Key.Material).Distinct().Order().ToArray();
+        int indexCount = draws.Sum(batch => batch.Count()) * 3;
+        var surfaces = review.Asset.Textures;
+        using var stream = new MemoryStream();
+        using var file = new BinaryWriter(stream, Encoding.ASCII, true);
+        file.Write("W13A"u8);
+        file.Write(5); file.Write(slots.Length); file.Write(scene.Vertices.Length);
+        file.Write(indexCount); file.Write(draws.Length);
+        foreach (int slot in slots)
+        {
+            string key = scene.TextureNames[slot];
+            var surface = surfaces.FirstOrDefault(t => t.Name == key) ??
+                surfaces.FirstOrDefault(t => t.Name.Equals(key, StringComparison.OrdinalIgnoreCase));
+            if (surface is null || surface.Width is < 1 or > 1024 || surface.Height is < 1 or > 1024 ||
+                surface.Rgba.Length != surface.Width * surface.Height * 4)
+                throw new InvalidDataException($"Invalid W13A texture {key}");
+            file.Write(surface.Width); file.Write(surface.Height); file.Write(surface.Rgba);
+        }
+        foreach (var vertex in scene.Vertices)
+        {
+            var p = Position(vertex.Position, out var gradient);
+            var n = Vector3.Normalize(vertex.Normal / gradient);
+            file.Write(p.X); file.Write(p.Y); file.Write(p.Z);
+            file.Write(vertex.UV.X); file.Write(vertex.UV.Y);
+            for (int c = 0; c < 4; ++c) file.Write(Byte(vertex.Color[c]));
+            file.Write(n.X); file.Write(n.Y); file.Write(n.Z);
+        }
+        foreach (var batch in draws)
+            foreach (var t in batch)
+            {
+                file.Write(t.A); file.Write(t.B); file.Write(t.C);
+            }
+        int first = 0, crowd = 0;
+        foreach (var batch in draws)
+        {
+            var key = scene.TextureNames[batch.Key.Material];
+            bool isCrowd = key.Contains("skya", StringComparison.OrdinalIgnoreCase);
+            if (isCrowd) ++crowd;
+            int bits = 0;
+            if (flags.TryGetValue(batch.Key.Group, out var rules))
+            {
+                if (rules.Contains("a")) bits |= 1;
+                if (rules.Contains("s") || rules.Contains("k")) bits |= 2;
+                if (rules.Contains("z")) bits |= 4;
+            }
+            int count = 3*batch.Count();
+            file.Write(Array.IndexOf(slots, batch.Key.Material)); file.Write(first); file.Write(count);
+            file.Write(bits); file.Write(isCrowd ? 1 : 0); file.Write(0xFFFFFF);
+            first += count;
+        }
+        file.Write(0); file.Write(1f); // no camera-space lights, keep PS2 vertex colors
+        var picture = stream.ToArray();
+        Validate(picture);
+        var options = new JsonSerializerOptions { WriteIndented = true };
+        var metadata = JsonSerializer.SerializeToUtf8Bytes(new {
+            name = "SYM 2002 Stage 00", based_on = 0, game_arena = true, picture = "arena.w13"
+        }, options);
+        var report = JsonSerializer.SerializeToUtf8Bytes(new {
+            schema = 1, archive = entry.Key, sha256 = StageHash, format = "W13A v5",
+            status = "Experimental visual fit. Match collision, entrances, camera and occlusion require review.",
+            install = false, drawCalls = draws.Length, crowdDraws = crowd, textures = slots.Length, triangles = indexCount/3,
+            coordinates = "SYM raw X left, Y down, Z toward stage. Target X negated, Y up, Z toward stage.",
+            source = new { matHalfExtent = 30.1, apronHeight = 12, rampFootZ = 96.75, rampTopZ = 239, deckHeight = 12 },
+            target = new { baseArena = 0, matHalfExtent = 280, matHeight = 90, post = 270, ropeCorner = 230,
+                ropeHeights = new[] {140,175,210}, rampFootZ = 1500, rampTopZ = 2300, deckHeight = 160 },
+            ring = "Retain the complete stock ring. No ring pieces or collision overrides emitted.",
+            review.Included, review.AlternateFrames, review.Review, omittedEffects = omitted
+        }, options);
+        return new ArenaPackage(picture, metadata, report);
+    }
+
+    /// <summary>Checks the subset of W13A v5 emitted here. Disallow ring and movie pieces.</summary>
+    public static void Validate(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes, false);
+        using var r = new BinaryReader(stream);
+        int Count(int max)
+        {
+            int value = r.ReadInt32();
+            Require(value > 0 && value <= max, "W13A count outside range");
+            return value;
+        }
+        Require(r.ReadUInt32() == 0x41333157 && r.ReadInt32() == 5, "Expected W13A v5");
+        int n = Count(1024), v = Count(500_000), indexes = Count(1_500_000), draws = Count(100_000);
+        for (int i = 0; i < n; ++i)
+        {
+            int size = Count(1024)*Count(1024)*4;
+            Require(stream.Position + size <= stream.Length, "Truncated W13A surface");
+            stream.Position += size;
+        }
+        Require(stream.Length - stream.Position == 36L*v + 4L*indexes + 24L*draws + 8, "Unexpected W13A layout");
+        for (int i = 0; i < v; ++i)
+            for (int j = 0; j < 9; ++j)
+            {
+                if (j == 5) r.ReadUInt32();
+                else Require(float.IsFinite(r.ReadSingle()), "Invalid W13A vertex");
+            }
+        for (int i = 0; i < indexes; ++i) Require(r.ReadUInt32() < v, "W13A point index");
+        int offset = 0;
+        for (int i = 0; i < draws; ++i)
+        {
+            Require(r.ReadUInt32() < n && r.ReadInt32() == offset, "W13A material or index start");
+            int count = Count(indexes-offset);
+            Require(count%3 == 0 && r.ReadUInt32() < 8 && r.ReadUInt32() <= 1, "W13A draw or piece");
+            r.ReadUInt32();
+            offset += count;
+        }
+        Require(offset == indexes && r.ReadInt32() == 0 && r.ReadSingle() == 1, "W13A draw coverage or lighting");
+    }
+}

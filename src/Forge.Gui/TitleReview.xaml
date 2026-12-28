@@ -1,0 +1,60 @@
+<Window x:Class="Forge.Gui.TitleReview" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="No Mercy title belts   /   No Mercy Forge" Width="1070" Height="775" MinWidth="968" MinHeight="626"
+    Background="#0C121C" Foreground="#F6F8FD" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner">
+  <Grid Margin="24,18">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Text="SHUT YOUR MOUTH     /     ULTIMATE NO MERCY" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
+      <TextBlock Text="Replace No Mercy title belts" FontWeight="Bold" FontSize="26" Margin="0,3"/>
+      <TextBlock Text="Keep the existing championship slots and saved reigns. The Light Heavyweight and Women's titles stay unchanged." Foreground="#C5D5E6"/>
+      <TextBlock Name="Destination" FontFamily="Consolas" Foreground="#AFC2D9" TextTrimming="CharacterEllipsis" Margin="0,7,0,14"/>
+    </StackPanel>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="455"/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Border Background="#151F2E" CornerRadius="8" Padding="12">
+        <DockPanel>
+          <TextBlock Text="NO MERCY CHAMPIONSHIPS    /    5 MATCHES" Style="{StaticResource label}" Margin="5,1,0,11" DockPanel.Dock="Top"/>
+          <ListBox Name="Belts" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Choose">
+            <ListBox.ItemTemplate><DataTemplate>
+              <StackPanel Orientation="Horizontal" Height="80">
+                <Image Width="148" Source="{Binding Picture}" Margin="4,0,13,0"/>
+                <StackPanel VerticalAlignment="Center" Width="221">
+                  <TextBlock FontWeight="SemiBold" FontSize="15" Text="{Binding Title}"/>
+                  <TextBlock Text="{Binding Origin}" Foreground="#FFCA78" FontSize="13" Margin="0,3"/>
+                  <TextBlock Text="{Binding Holder}" Foreground="#B4CBE8" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </StackPanel>
+            </DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <Border Grid.Column="2" Background="#151F2E" CornerRadius="8" Padding="15">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="124"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <DockPanel><TextBlock Text="MENU ART" Style="{StaticResource label}"/><TextBlock Name="SelectedTitle" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right"/></DockPanel>
+          <Image Grid.Row="1" Name="MenuArt" Stretch="Uniform" Margin="7"/>
+          <DockPanel Grid.Row="2" Margin="0,4,0,10">
+            <TextBlock Text="3D ENTRANCE PREVIEW" Style="{StaticResource label}"/>
+            <ComboBox Name="Angle" SelectedIndex="0" HorizontalAlignment="Right" SelectionChanged="View">
+              <ComboBoxItem>Waist · front</ComboBoxItem><ComboBoxItem>Waist · side</ComboBoxItem>
+              <ComboBoxItem>Belt · front</ComboBoxItem><ComboBoxItem>Belt · back</ComboBoxItem><ComboBoxItem>Belt · side</ComboBoxItem>
+            </ComboBox>
+          </DockPanel>
+          <Border Grid.Row="3" Background="#101926" CornerRadius="7">
+            <Grid><Image Name="Preview" Stretch="Uniform"/><TextBlock Name="Loading" HorizontalAlignment="Center" Foreground="#AFC2D9"/></Grid>
+          </Border>
+          <TextBlock Grid.Row="4" Name="Wearer" TextWrapping="Wrap" Foreground="#B4CBE8" Margin="0,10,0,0" FontSize="13"/>
+        </Grid>
+      </Border>
+    </Grid>
+    <StackPanel Grid.Row="2">
+      <TextBlock Margin="0,13,0,12" Foreground="#B4CBE8" FontSize="13" TextWrapping="Wrap"
+        Text="HD art replaces the stock menu and waist textures. Forge adds 3D belts to converted champions’ entrances only. Sync again after title changes while the game is closed."/>
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Click="Apply" Background="#66E3C5" Foreground="#09241F" FontSize="15" Padding="18,11">Export and Sync 5 Titles</Button>
+        <Button DockPanel.Dock="Right" IsCancel="True" Margin="0,0,9,0" Padding="18,11">Cancel</Button>
+        <Button Click="Undo" HorizontalAlignment="Left" Padding="17,11">Restore No Mercy titles</Button>
+      </DockPanel>
+    </StackPanel>
+  </Grid>
+</Window>

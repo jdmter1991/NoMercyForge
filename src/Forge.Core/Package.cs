@@ -1,0 +1,145 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Numerics;
+using static Forge.Core.Formats;
+
+namespace Forge.Core;
+
+public sealed record Package(string Identity, string Donor, string? Replace, Dictionary<string,byte[]> Files)
+{
+    public const string Hollywood="sym_hollywood_hogan_2002";
+    public static string SafeId(string name)=>Regex.Replace(name.ToLowerInvariant(),"[^a-z0-9]+","_").Trim('_');
+    public static string Candidate(Entry e)=>e.Id.StartsWith("032")?"hollywood_hogan":SafeId(e.Name) switch{
+        "billy"=>"mr_ass","the_big_valbowski"=>"val_venis","bubba_ray_dudley"=>"buh_buh_ray_dudley","scotty_2_hotty"=>"scotty_too_hotty",var id=>id};
+    public static Entry[] Slots(Catalog c,Entry e){
+        Require(e.Kind=="Wrestler","Select a wrestler to resolve outfit slots");
+        // Select the full-detail look from paired meshes and the reviewed standalone suffix-9 outfits. Drop three byte-identical duplicates.
+        var slots=c.Entries.Where(x=>x.Archive==e.Archive && x.Kind=="Wrestler" && x.Id[..3]==e.Id[..3] && (x.Id[3]%2==0 || x.Id[3]=='9') && x.Id is not ("0274" or "0294" or "0564"))
+            .GroupBy(x=>x.Id).Select(g=>g.First()).OrderByDescending(x=>x.Id=="0322").ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+        Require(slots.Length is >0 and <=4,"Unresolved full-detail costume slots");
+        return slots;
+    }
+    public static int? Video(Catalog c,Entry e){
+        if(!c.Reviewed || e.Kind!="Wrestler" || !int.TryParse(e.Id[..3],out int n) || n>66)return null;
+        byte[] record=c.Raw(c.Find("M/CHAR/0"+e.Id[..3]));
+        Require(record.Length>320 && record[320]==n,"Unexpected video profile");
+        int video=record[318];
+        return video<120 && video!=64?video:null;
+    }
+    public static Package Create(Catalog c,Entry e,string? donor=null,string? replace=null,bool alternatives=true,float? pelvis=null,bool theme=true,bool video=true,CancellationToken cancel=default,string? belt=null,bool useSymSize=false)
+    {
+        Require(c.Reviewed && e.Kind=="Wrestler" && e.Length>0,"Only verified disc wrestlers can target UNM");
+        bool hogan=e.Id.StartsWith("032");
+        if(alternatives)e=Slots(c,e)[0];
+        var id=hogan ? Hollywood:"sym_"+SafeId(e.Name)+"_2002";
+        string full=(hogan?"Hollywood Hulk Hogan":e.Name).ToUpperInvariant();
+        string shortName=hogan?"HOGAN":full.Split(' ')[^1];
+        if(shortName.Length>10)shortName=shortName[..10];
+        var suggested=replace==null?NewMoves.Suggest(e,SymMoveProfile.Read(c,e)):null;
+        donor??=replace??suggested!.Donor;
+        Require(replace==null || replace==Candidate(e),"Upgrade target differs from the reviewed source identity");
+        var accessory=belt==null?null:c.Decode(c.Find("BG/SOBJ/"+belt));
+        Require(accessory==null || accessory.Source.Kind=="Belt","Select one of the reviewed SYM belts (0172–0177)");
+        var size=BodySize.Read(c,e,replace,useSymSize);
+        var files=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
+        var models=new List<string>();
+        Entry[] entries=alternatives?Slots(c,e):[e];
+        foreach(var entry in entries){
+            cancel.ThrowIfCancellationRequested();
+            var asset=c.Decode(entry);
+            var file="sym_"+entry.Id+".w13w";
+            byte[] binary=size.Encode(asset,pelvis);
+            Weighted.Read(binary,entry);
+            models.Add(file);files.Add(file,binary);
+            if(models.Count==1)files.Add("photo.bin",Unm.Portrait(Portraits.Render(asset,256)));
+        }
+        var meta=JsonNode.Parse(Unm.Metadata(id,full,shortName,donor,models.ToArray()))!.AsObject();
+        if(replace==null)meta["height"]=size.HeightCode;
+        Asset? entrance=null;
+        if(hogan && e.Id=="0322"){
+            var sub=c.Member(c.Find("MENU/MNCM/TIM2"),2);
+            var portrait=SymTexture.Portrait(Expand(sub[Members(sub)[21]]));
+            files["photo.bin"]=Unm.Portrait(portrait);
+            entrance=Unm.WithAccessories(c.Decode(e),c.Decode(c.Find("0327")));
+        }
+        // UNM has one entrance model per folder. A belt belongs exclusively to
+        // this separate file and never changes the match model or the portrait.
+        if(accessory!=null)entrance=BeltExport.Fit(accessory,entrance??c.Decode(e));
+        if(entrance!=null){
+            files["entrance.w13w"]=size.Encode(entrance,pelvis);
+            Weighted.Read(files["entrance.w13w"],e);
+            meta["entrance_model"]="entrance.w13w";
+        }
+        if(suggested?.Moves is string moves)files["moves.json"]=Encoding.UTF8.GetBytes(moves);
+        if(replace!=null){
+            meta["replaces"]=replace;meta["id"]=replace;
+            meta.Remove("nick");meta.Remove("name");meta.Remove("short_name");meta.Remove("keep_relations");meta.Remove("group");meta.Remove("source");
+        }
+        if(theme && Theme.Track(c,e) is int track)
+            files.Add("theme.wav",Theme.Wav(c.Media(Theme.PathFor(track)),cancel));
+        if(video && Video(c,e) is int clip)
+            files.Add("titantron.m2v",TitanTron.Convert(c.Media(FormattableString.Invariant($"MOVIE/TT{clip/30}/{clip:000}.IPU")),cancel));
+        files.Add("wrestler.json",Encoding.UTF8.GetBytes(meta.ToJsonString(new JsonSerializerOptions{WriteIndented=true})));
+        return new(replace??id,donor,replace,files);
+    }
+    public void Export(string path){
+        Directory.CreateDirectory(path);
+        foreach(var (file,bytes) in Files){
+            var dest=Path.Combine(path,file);
+            if(File.Exists(dest)){Require(File.ReadAllBytes(dest).AsSpan().SequenceEqual(bytes),"Output conflict. Use a new folder.");continue;}
+            using var stream=new FileStream(dest,FileMode.CreateNew);stream.Write(bytes);
+        }
+    }
+}
+
+// Read the serialized payload independently, including the draw spans and normalized weights.
+// The returned target scene is a bind-space preview, not a live game pose.
+public static class Weighted
+{
+    public static Asset Read(byte[] data,Entry entry){
+        using var r=new BinaryReader(new MemoryStream(data,false));
+        int Count(int max,int min=1){int n=r.ReadInt32();Require(n>=min && n<=max,"W13W count out of range");return n;}
+        float F(){var f=r.ReadSingle();Require(float.IsFinite(f),"Nonfinite W13W field");return f;}
+        Vector3 V()=>new(F(),F(),F());
+        Require(r.ReadUInt32()==0x57313357 && r.ReadInt32()==1,"Bad W13W version");
+        float scale=F();Require(scale>0,"Bad model scale");
+        List<Surface> maps=[];
+        for(int i=0;i<2;++i){
+            int w=Count(4096,i==0?1:0),h=Count(4096,i==0?1:0);int n=w*h*4;
+            Require((w==0)==(h==0) && n<=r.BaseStream.Length-r.BaseStream.Position,"W13W texture exceeds payload");
+            if(n!=0)maps.Add(new(i==0?"Body":"Cutout",w,h,r.ReadBytes(n)));
+        }
+        Joint[] joints=new Joint[Count(1024)];
+        for(int i=0;i<joints.Length;++i){
+            var name=Encoding.ASCII.GetString(r.ReadBytes(r.ReadByte()));
+            int parent=Count(i-1,-1);Vector3 t=V()*new Vector3(scale,-scale,-scale);
+            Require(V()==Vector3.Zero,"Expected baked joint axes in Forge output");
+            var m=Matrix4x4.CreateTranslation(t);
+            if(parent>=0)m*=joints[parent].Bind;
+            Require(Matrix4x4.Invert(m,out var inv),"Invalid bind matrix");
+            joints[i]=new(name,parent,m,inv);
+        }
+        var vertices=new Vertex[Count(1000000)];
+        for(int i=0;i<vertices.Length;i++){
+            Vector3 p=V(),normal=V();Vector2 uv=new(F(),F());
+            var bones=new[]{r.ReadUInt16(),r.ReadUInt16(),r.ReadUInt16()};
+            var weights=bones.Select(b=>new Influence(b,F())).ToArray();
+            Require(weights.All(w=>w.Bone<joints.Length && w.Weight>=0)&&Math.Abs(weights.Sum(w=>w.Weight)-1)<0.0001,"Bad W13W weights");
+            vertices[i]=new(p,normal,uv,Vector4.One,weights.Where(w=>w.Weight>0).ToArray());
+        }
+        var indices=new int[Count(3000000)];
+        for(int i=0;i<indices.Length;i++)indices[i]=Count(vertices.Length-1,0);
+        List<Triangle> triangles=[];int runs=Count(65535),last=0;
+        for(int j=0;j<runs;j++){
+            int tex=r.ReadByte();Require(tex<maps.Count && r.ReadByte() is 0 or 2,"Invalid draw state");
+            int start=Count(indices.Length,0),n=Count(indices.Length);
+            Require(start==last && start+n<=indices.Length && n%3==0,"Invalid draw span");
+            for(int i=start;i<start+n;i+=3)triangles.Add(new(indices[i],indices[i+1],indices[i+2],tex,j));
+            last=start+n;
+        }
+        Require(last==indices.Length && r.BaseStream.Position==data.Length,"Unconsumed W13W data");
+        return new(entry,0,new(entry.Name,joints,maps.Select(t=>t.Name).ToArray(),vertices,triangles.ToArray()),maps);
+    }
+}

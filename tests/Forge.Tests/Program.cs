@@ -1,0 +1,336 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using Forge.Core;
+
+// No arguments or game data. Each filesystem test receives a new, empty fixture.
+internal static class Program
+{
+    static int Main()
+    {
+        (string Name, Action Run)[] suites =
+        [
+            ("YOBJ and GLB", GeometryTests.Run),
+            ("Textures and portraits", TextureTests.Run),
+            ("Weighted models, moves and video", UnmTests.Run),
+            ("Stock height codes and scale", Heights),
+            ("Opaque fabric, intentional cutouts and title holders", () => WithFolder(Materials)),
+            ("Nested PAC and BPE", () => WithFolder(Archives)),
+            ("PNG and ADS", Media),
+            ("Arena and ROM rejection", () => WithFolder(Arena)),
+            ("Install, conflicts and recovery", () => WithFolder(InstallChecks)),
+            ("Stock upgrades and batch rollback", () => WithFolder(Upgrades))
+        ];
+        int failed = 0;
+        foreach (var (name, run) in suites)
+        {
+            try { run(); Console.WriteLine("PASS  " + name); }
+            catch (Exception ex) { failed++; Console.Error.WriteLine($"FAIL  {name}{Environment.NewLine}{ex}"); }
+        }
+        Console.WriteLine($"{suites.Length-failed}/{suites.Length} suites passed");
+        return failed == 0 ? 0 : 1;
+    }
+
+    static void Materials(string path)
+    {
+        var cloth=new Surface("fabric",4,1,[1,2,3,0,1,2,3,4,1,2,3,12,1,2,3,255]);
+        Check(SymTexture.ResolveBodyCoverage(cloth),"cloth correction");
+        Check(Enumerable.Range(0,4).All(i=>cloth.Rgba[i*4+3]==255),"cloth coverage");
+        var mask=new Surface("hair",2,1,[1,2,3,0,4,5,6,255]);
+        Check(!SymTexture.ResolveBodyCoverage(mask) && mask.Rgba[3]==0,"preserve cutout");
+        var lens=new Surface("Glass",1,1,[1,2,3,70]);
+        Check(!SymTexture.ResolveBodyCoverage(lens) && lens.Rgba[3]==70,"preserve glasses");
+        Directory.CreateDirectory(Path.Combine(path,"wrestlers"));
+        Directory.CreateDirectory(Path.Combine(path,"saves"));
+        File.WriteAllText(Path.Combine(path,"portable.txt"),"");
+        File.WriteAllText(Path.Combine(path,"Ultimate No Mercy.exe"),"");
+        var save=Path.Combine(path,"saves","wwf.nomercy.us.bin.career.json");
+        var fixture="""{"schema_version":1,"titles":[{"id":"tag","stock_index":1,"reigns":[{"active":false,"holder_id":"old"},{"active":true,"holder_id":"first","partner_id":"second","holder_costume":2}]},{"id":"womens","stock_index":6,"reigns":[]}]}""";
+        File.WriteAllText(save,fixture);
+        var holders=new Install(path).Champions();
+        Check(holders.Length==2 && holders[0].Costume==2 && holders[1].Holder=="second" && holders.All(x=>x.Model=="0176"),"title slot and tag partners");
+        Check(File.ReadAllText(save)==fixture,"save unchanged");
+    }
+
+    static void Check(bool ok, string issue)
+    {
+        if (!ok) throw new InvalidOperationException(issue);
+    }
+
+    static void Reject<T>(Action action, string issue) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException("Accepted " + issue);
+    }
+
+    static void WithFolder(Action<string> test)
+    {
+        var fixture = Directory.CreateTempSubdirectory("Forge.Tests-");
+        try { test(fixture.FullName); }
+        finally { fixture.Delete(recursive: true); }
+    }
+
+    static void Put(byte[] data, int offset, int value) =>
+        BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(offset), value);
+
+    static void Heights()
+    {
+        Check(Unm.StockHeightCode("kane")==24 && Unm.StockHeightCode("the_rock")==17 &&
+              Unm.StockHeightCode("chris_benoit")==10 && Unm.StockHeightCode("addition")==null,
+              "native ID and height lookup");
+        foreach (var (code, size) in new[]{ (0,0), (12,85), (17,120), (24,170), (35,247),
+                                           (36,0), (37,106), (38,247), (39,56), (40,247) })
+            Check(Math.Abs(Unm.NativeScale(code)-(.97+.12*size/255))<1e-6, "scale for code " + code);
+        Reject<ArgumentOutOfRangeException>(()=>Unm.NativeScale(-1), "negative height code");
+    }
+
+    static void Archives(string root)
+    {
+        // Dictionary entry 0 expands to AB. Skip the remaining identity entries.
+        byte[] bpe = [.."BPE "u8, ..new byte[12], 0,65,66,255,129,253, 3,0, 0,33,0];
+        Put(bpe,4,256); Put(bpe,8,bpe.Length-16); Put(bpe,12,5);
+        Check(Formats.Expand(bpe).AsSpan().SequenceEqual("AB!AB"u8), "BPE pair order");
+        byte[] damaged = (byte[])bpe.Clone();
+        damaged[18] = 0;
+        Reject<InvalidDataException>(()=>Formats.Expand(damaged), "recursive BPE dictionary");
+        Put(damaged,12,33_554_433);
+        Reject<InvalidDataException>(()=>Formats.Expand(damaged), "oversized BPE output");
+        Reject<InvalidDataException>(()=>Formats.Expand(bpe[..^1]), "short BPE stream");
+
+        byte[] pac = [.."PAC "u8, 2,0,0,0, 2,0,0,0,0,(byte)bpe.Length,0,0,
+            9,0,(byte)bpe.Length,0,0,2,0,0, ..bpe, 8,9];
+        var parts = Formats.Members(pac);
+        Check(parts.Count == 2 && pac[parts[9]].SequenceEqual(new byte[]{8,9}), "PAC member range");
+        var bad = (byte[])pac.Clone();
+        bad[18]--;
+        Reject<InvalidDataException>(()=>Formats.Members(bad), "overlapping members");
+        bad[18]++; bad[16] = 2;
+        Reject<InvalidDataException>(()=>Formats.Members(bad), "conflicting duplicate members");
+
+        string source = Path.Combine(root,"0001.pac");
+        File.WriteAllBytes(source,pac);
+        var catalog = new Catalog(source);
+        var entry = catalog.Entries.Single();
+        Check(!catalog.Reviewed && catalog.Member(entry,2).AsSpan().SequenceEqual("AB!AB"u8), "editor PAC read");
+        Check(SymMoveProfile.Read(catalog,entry)==null,"invented source profile from editor PAC");
+        Reject<InvalidDataException>(()=>catalog.Raw(entry with { Offset = 1 }), "foreign slice");
+        Reject<InvalidDataException>(()=>catalog.Media("../theme.wav"), "relative media escape");
+        Reject<InvalidDataException>(()=>Package.Create(catalog,entry), "unverified installation source");
+        Reject<OperationCanceledException>(()=>new Catalog(source,new CancellationToken(true)), "cancelled scan");
+        Check(File.ReadAllBytes(source).SequenceEqual(pac), "source file changed");
+    }
+
+    static void Media()
+    {
+        var tex = new Surface("pixels",1,2,[255,0,0,255, 0,1,2,0]);
+        byte[] png = Png.Encode(tex);
+        Check(png.AsSpan(0,8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}) &&
+              png.AsSpan(12,4).SequenceEqual("IHDR"u8) &&
+              png.AsSpan(37,4).SequenceEqual("IDAT"u8) &&
+              png.AsSpan(png.Length-8,4).SequenceEqual("IEND"u8), "PNG framing");
+        using var idat = new MemoryStream(png,41,BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(33)));
+        using var zip = new ZLibStream(idat,CompressionMode.Decompress);
+        using var raw = new MemoryStream();
+        zip.CopyTo(raw);
+        Check(raw.ToArray().SequenceEqual(new byte[]{0,255,0,0,255,0,0,1,2,0}), "PNG row filters or pixels");
+
+        byte[] ads = new byte[72];
+        "SShd"u8.CopyTo(ads); "SSbd"u8.CopyTo(ads.AsSpan(32));
+        Put(ads,4,24); Put(ads,8,16); Put(ads,12,44100);
+        Put(ads,16,2); Put(ads,20,16); Put(ads,36,32);
+        ads[40]=ads[56]=12;
+        ads[42]=0xF1; ads[58]=0x87;
+        byte[] wav = Theme.Wav(ads);
+        short Sample(int n) => BinaryPrimitives.ReadInt16LittleEndian(wav.AsSpan(44+n*2));
+        Check(wav.Length==156 && wav.AsSpan().StartsWith("RIFF"u8) &&
+              BinaryPrimitives.ReadInt32LittleEndian(wav.AsSpan(24))==44100 &&
+              Sample(0)==1 && Sample(1)==7 && Sample(2)==-1 && Sample(3)==-8, "ADS stereo decode");
+        Reject<OperationCanceledException>(()=>Theme.Wav(ads,new CancellationToken(true)), "cancelled audio");
+        ads[40]=0x50;
+        Reject<InvalidDataException>(()=>Theme.Wav(ads), "unknown ADPCM filter");
+    }
+
+    // Only the two marker files are relevant. The fake executable is empty and never started.
+    static Install Portable(string root)
+    {
+        File.WriteAllBytes(Path.Combine(root,"Ultimate No Mercy.exe"),[]);
+        File.WriteAllText(Path.Combine(root,"portable.txt"),"");
+        Directory.CreateDirectory(Path.Combine(root,"wrestlers"));
+        Directory.CreateDirectory(Path.Combine(root,"arenas"));
+        return new Install(root,Formats.Sha("Stock fixture"u8.ToArray()));
+    }
+
+    static void Arena(string root)
+    {
+        Portable(root);
+        var target = new ArenaInstall(root);
+        // A single structural W13A draw. The reviewed installation hash must still reject it.
+        byte[] bytes = new byte[188];
+        Put(bytes,0,0x41333157); Put(bytes,4,5); Put(bytes,8,1);
+        Put(bytes,12,3); Put(bytes,16,3); Put(bytes,20,1);
+        Put(bytes,24,1); Put(bytes,28,1);
+        Put(bytes,148,1); Put(bytes,152,2); Put(bytes,164,3);
+        Put(bytes,184,BitConverter.SingleToInt32Bits(1));
+        ArenaExport.Validate(bytes);
+        Reject<InvalidDataException>(()=>target.Plan(new ArenaPackage(bytes,[],[])), "unreviewed W13A");
+        Reject<InvalidDataException>(()=>target.Verify(), "missing arena receipt");
+        Put(bytes,148,3);
+        Reject<InvalidDataException>(()=>ArenaExport.Validate(bytes), "invalid W13A index");
+        string tiny = Path.Combine(root,"empty.z64");
+        File.WriteAllBytes(tiny,[0x80,0x37,0x12,0x40]);
+        Reject<InvalidDataException>(()=>Formats.CheckRom(tiny), "short ROM");
+    }
+
+    static string Stock(string root,string id)
+    {
+        string folder = Path.Combine(root,"wrestlers","No Mercy",id);
+        Directory.CreateDirectory(folder);
+        string file = Path.Combine(folder,"wrestler.json");
+        File.WriteAllText(file,JsonSerializer.Serialize(new
+        {
+            about="Stock fixture", id, builtin=id,
+            source=new{game="WWF No Mercy",made_by="the game's first start: a built-in Superstar's own folder"}
+        })+"\n");
+        return file;
+    }
+
+    static Package Sample(string id,string donor,bool replace=false)
+    {
+        var metadata = replace ? JsonSerializer.Serialize(new{id, based_on=donor, replaces=id}) :
+            Unm.Metadata(id,"A Sample","Sample",donor,["sym_0000.w13w"]);
+        // Transaction fixtures only. The real model and photo codecs have their own tests.
+        return new Package(id,donor,replace ? id : null,new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["wrestler.json"]=Encoding.UTF8.GetBytes(metadata),
+            ["sym_0000.w13w"]=[1,2,3,4],
+            ["photo.bin"]=[2,4,6,8]
+        });
+    }
+
+    static void InstallChecks(string root)
+    {
+        Reject<InvalidDataException>(()=>new Install(root), "uninitialized target");
+        var target = Portable(root);
+        Stock(root,"kane");
+        Stock(root,"_hidden");
+        Check(target.Rows().Single().Id=="kane","hidden folder discovery");
+        var model = Sample("addition","kane");
+        Reject<InvalidDataException>(()=>target.Plan(model with { Identity="../outside" }), "identity traversal");
+        Reject<InvalidDataException>(()=>target.Plan(model with { Donor="missing" }), "absent donor");
+        var plan = target.Plan(model);
+        string history = Path.Combine(root,".NoMercyForge");
+        Check(plan.Action=="Add" && plan.Bytes==model.Files.Values.Sum(b=>b.Length) &&
+              !Directory.Exists(plan.Folder) && !Directory.Exists(history), "dry run modified target");
+
+        var installed = target.Apply(model);
+        var receipt = target.Verify(model.Identity);
+        Check(installed.Action=="Add" && receipt.State=="Active" && receipt.Files.All(f=>f.Before==null) &&
+              target.Apply(model).Action=="Unchanged", "repeated add");
+        string journal = Path.Combine(history,model.Identity,"install.json");
+        void Record(Transaction update) => File.WriteAllBytes(journal,JsonSerializer.SerializeToUtf8Bytes(update));
+        Record(receipt with { Relative="../outside" });
+        Reject<InvalidDataException>(()=>target.History(model.Identity), "receipt traversal");
+        Record(receipt with { Files=[receipt.Files[0] with { Name="save.bin" }] });
+        Reject<InvalidDataException>(()=>target.History(model.Identity), "unmanaged filename in receipt");
+        Record(receipt);
+        string photo = Path.Combine(plan.Folder,"photo.bin");
+        string metadata = Path.Combine(plan.Folder,"wrestler.json");
+        File.WriteAllText(photo,"later edit");
+        Reject<InvalidDataException>(()=>target.Verify(model.Identity), "edited file verification");
+        Reject<InvalidDataException>(()=>target.Rollback(model.Identity), "destructive restore over later edit");
+        Check(File.Exists(metadata) && File.ReadAllText(photo)=="later edit","conflict changed installed files");
+        File.WriteAllBytes(photo,model.Files["photo.bin"]);
+
+        // Simulate an interrupted activation before the final metadata rename.
+        Record(receipt with { State="Pending" });
+        File.Delete(metadata);
+        Reject<InvalidDataException>(()=>target.Plan(model), "interrupted install as active");
+        Check(target.Rollback(model.Identity).State=="Restored" && !Directory.Exists(plan.Folder) &&
+              target.Rollback(model.Identity).State=="Restored","pending recovery or repeated rollback");
+
+        using (var held = File.Open(Path.Combine(history,"session.lock"),FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+            Reject<IOException>(()=>target.Apply(model), "second concurrent install");
+        target.Apply(model);
+        string extra = Path.Combine(plan.Folder,"personal.txt");
+        File.WriteAllText(extra,"keep");
+        target.Rollback(model.Identity);
+        Check(File.ReadAllText(extra)=="keep" && !File.Exists(photo),"unmanaged sidecar removed");
+        Reject<InvalidDataException>(()=>target.Plan(model), "reuse of occupied folder");
+    }
+
+    static void Upgrades(string root)
+    {
+        var target = Portable(root);
+        string first = Stock(root,"the_rock"), second = Stock(root,"kane");
+        byte[] before = File.ReadAllBytes(first), other = File.ReadAllBytes(second);
+        var a = Sample("the_rock","the_rock",true);
+        var b = Sample("kane","kane",true);
+        Reject<InvalidDataException>(()=>new Install(root).Plan(a),"synthetic metadata on normal target");
+        foreach (var (original,replacement) in new[]{
+            ("Stock fixture","edited"), ("WWF No Mercy","other game"), ("the_rock","unknown")})
+        {
+            File.WriteAllText(first,Encoding.UTF8.GetString(before).Replace(original,replacement));
+            Reject<InvalidDataException>(()=>target.Plan(a),"altered stock metadata "+replacement);
+        }
+        var mismatched = System.Text.Json.Nodes.JsonNode.Parse(before)!;
+        mismatched["id"]="kane";
+        File.WriteAllText(first,mismatched.ToJsonString());
+        Reject<InvalidDataException>(()=>target.Plan(a),"different ID and builtin");
+        Reject<InvalidDataException>(()=>target.Plan(b),"second folder claiming the same donor");
+        File.WriteAllBytes(first,before);
+        string duplicate = Stock(root,"custom_alias");
+        File.WriteAllBytes(duplicate,before);
+        Reject<InvalidDataException>(()=>target.Plan(a),"duplicate stock identity");
+        File.Delete(duplicate);
+        string custom = Path.Combine(Path.GetDirectoryName(first)!,"custom.bin");
+        File.WriteAllText(custom,"local");
+        Reject<InvalidDataException>(()=>target.Plan(a), "upgrade of customized wrestler");
+        Check(File.ReadAllText(custom)=="local","custom file changed");
+        File.Delete(custom);
+        Check(target.Apply(a).Action=="Upgrade" && target.Apply(b).Action=="Upgrade","stock upgrade");
+        var receipt = target.Verify(a.Identity);
+        var change = receipt.Files.Single(x=>x.Name=="wrestler.json");
+        string history = Path.Combine(root,".NoMercyForge");
+        string backup = Path.Combine(history,a.Identity,change.Before+".bak");
+        Check(change.Before==Formats.Sha(before) && File.ReadAllBytes(backup).SequenceEqual(before),"stock backup");
+        File.WriteAllText(backup,"damaged");
+        Reject<InvalidDataException>(()=>target.Rollback(a.Identity), "damaged backup");
+        Check(target.Verify(a.Identity).State=="Active","partial restore with a damaged backup");
+        File.WriteAllBytes(backup,before);
+
+        // A pending multi-wrestler receipt can be recovered without a source disc.
+        string batch = Path.Combine(history,"matches.json");
+        void RecordBatch(string state)
+        {
+            string[] ids=[a.Identity,b.Identity];
+            var tokens=ids.ToDictionary(id=>id,id=>target.Verify(id).Token);
+            Check(tokens.Values.All(t=>t!=Guid.Empty) && tokens.Values.Distinct().Count()==2,"receipt tokens");
+            File.WriteAllBytes(batch,JsonSerializer.SerializeToUtf8Bytes(new {Build="synthetic",State=state,Ids=ids,Tokens=tokens}));
+        }
+        RecordBatch("Pending");
+        File.WriteAllText(first,"changed by user");
+        Reject<InvalidDataException>(()=>target.RestoreMatches(),"batch rollback despite conflict");
+        Check(File.ReadAllText(first)=="changed by user" && target.Verify(b.Identity).State=="Active",
+              "batch conflict failed to preserve both entries");
+        File.WriteAllBytes(first,a.Files["wrestler.json"]);
+        Check(target.RestoreMatches().SequenceEqual(new[]{"kane","the_rock"}) && target.RestoreMatches().Length==0,
+              "batch restore order or idempotence");
+        Check(File.ReadAllBytes(first).SequenceEqual(before) && File.ReadAllBytes(second).SequenceEqual(other) &&
+              target.Rows().Count(r=>r.Stock)==2, "stock bytes were not restored");
+
+        target.Apply(a);
+        target.Apply(b);
+        RecordBatch("Active");
+        Guid oldToken=target.Verify(a.Identity).Token;
+        target.Rollback(a.Identity);
+        target.Apply(a);
+        Guid newToken=target.Verify(a.Identity).Token;
+        Check(newToken!=oldToken && target.RestoreMatches().SequenceEqual(new[]{b.Identity}) &&
+              target.Verify(a.Identity).Token==newToken && target.Verify(a.Identity).State=="Active",
+              "stale roster receipt rolled back a later standalone installation");
+        target.Rollback(a.Identity);
+        Check(File.ReadAllBytes(first).SequenceEqual(before),"individual reinstall failed to preserve the original");
+    }
+}

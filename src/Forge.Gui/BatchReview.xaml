@@ -46,7 +46,10 @@
                     <TextBlock FontWeight="SemiBold" Text="{Binding Value.Name}" TextTrimming="CharacterEllipsis"/>
                     <TextBox Text="{Binding Custom,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Ready}" ToolTip="Optional export name. Blank preserves the default." MaxLength="20" Padding="5,3" Margin="0,3,0,0"/>
                   </StackPanel>
-                  <TextBlock Grid.Column="2" FontFamily="Consolas" Text="{Binding Target}" Foreground="#B4CBE8"/>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock FontFamily="Consolas" Text="{Binding Target}" Foreground="#B4CBE8" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}"/>
+                    <Button HorizontalAlignment="Left" IsEnabled="{Binding Ready}" Content="{Binding Setup}" FontSize="12" Background="#263F56" Foreground="#ABF3E2" Margin="0,4,0,0" Padding="9,4" Click="Moves" ToolTip="Set moves and computer behavior for this wrestler's outfits"/>
+                  </StackPanel>
                   <TextBlock Grid.Column="3" FontFamily="Consolas" Text="{Binding Look}" ToolTip="{Binding Value.Source}"/>
                   <TextBlock Grid.Column="4" Text="{Binding Action}" Foreground="{Binding Color}"/>
                   <TextBlock Grid.Column="5" Text="{Binding Details}" Foreground="#B4C4D7" TextTrimming="CharacterEllipsis" ToolTip="{Binding Details}"/>

@@ -16,6 +16,16 @@ public partial class BatchReview:Window
         public string Look=>string.Join("  ",Value.Slots);
         public string Action=>Add?"Add new":Ready?"Replace":Value.Status;
         public string Target=>Add?"Base · "+NewMoves.Suggest(c.Find(Value.Source)).Donor:Value.Target??"—";
+        public string Setup{
+            get{
+                if(!Ready)return "Unavailable";
+                var e=c.Find(Value.Source);
+                var style=c.Edits.Style(e,!Add);
+                if(Package.IsHogan(e) && style.SourceMoves && style.BootLegDrop!=false && c.LogicRom!=null)return "Moves + CPU  ·  S combo";
+                if(style.Custom!=null || Add!=style.SourceMoves || Add!=style.SourceLogic)return "Moves + CPU  ·  Edited";
+                return "Moves + CPU";
+            }
+        }
         public bool Music{get;}=item.Status is "Ready" or "Add" && Theme.Track(c,c.Find(item.Source))!=null;
         public bool Video{get;}=item.Status is "Ready" or "Add" && Package.Video(c,c.Find(item.Source))!=null;
         public string Details=>!Ready?Value.Reason:(Music,Video) switch{
@@ -66,6 +76,15 @@ public partial class BatchReview:Window
         Refresh();
     }
     void None(object s,RoutedEventArgs e){foreach(var r in rows)r.Selected=false;Refresh();}
+    void Moves(object s,RoutedEventArgs e){
+        if(s is not Button {DataContext:Row row} || !row.Ready)return;
+        try{
+            var entry=source.Find(row.Value.Source);
+            string donor=row.Add?NewMoves.Suggest(entry).Donor:row.Value.Target!;
+            new MoveReview(source,entry,donor,!row.Add){Owner=this}.ShowDialog();
+            List.Items.Refresh();
+        }catch(Exception ex){MessageBox.Show(this,ex.Message,"Moves and CPU",MessageBoxButton.OK,MessageBoxImage.Warning);}
+    }
     void Accept(object s,RoutedEventArgs e){if(Selection().Count==0)return;
         try{
             var chosen=rows.Where(r=>r.Selected && r.Ready).ToArray();

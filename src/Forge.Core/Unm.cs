@@ -17,6 +17,8 @@ public static partial class Unm
     {
         foreach (var key in new[] { id, donor })
             Check(Regex.IsMatch(key, @"\A[a-z][a-z0-9_]{0,62}\z"), "Invalid UNM identity.");
+        Check(id!=Package.Hollywood || !donor.Equals("kane",StringComparison.OrdinalIgnoreCase),
+            "Hogan cannot inherit from Kane. Choose jim_ross for the Brisco and Patterson base.");
         Check(id != donor, "A new wrestler cannot inherit from itself.");
         Check(models.Length is >= 1 and <= 4 && models.All(m =>
             Regex.IsMatch(m, @"\A[a-zA-Z0-9_-]+\.w13w\z")), "Expected one to four local W13W filenames.");

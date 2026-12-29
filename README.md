@@ -6,7 +6,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 1. Extract the entire portable ZIP to a new folder. Keep the executable beside its DLLs. Use an initialized, separate portable copy of Ultimate No Mercy. Let it import your WWF No Mercy (USA) (Rev 1) ROM once and close it.
 2. Open `NoMercyForge.exe`, select the ISO and choose **Export folder** for a portable pack or **Game folder** to add a separate roster to an initialized install. Use **Load** if you typed a path.
-3. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI.
+3. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves unless you opt in to changes. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI.
 4. Use **Export Smooth Play** for a single wrestler. Pick **This outfit only** to keep just the selected look. Every mapped outfit receives its own entrance gear. The full-detail body stays active for the whole match.
 5. Open **Title belts** to preview or export championship textures. Title synchronization is a separate operation for installed profiles. It does not update a portable Smooth Play roster.
 6. Turn on **Smooth Motion** and **Full Entrances** in Ultimate No Mercy. Open **Smooth Play…** in Forge, choose your game folder and roster, then select **Launch game** or **Create shortcut…**. The shortcut launches the companion and game together.
@@ -34,9 +34,24 @@ To export a mix of stock and new wrestlers, pass `--matches --select 0070,0322,0
 
 For a single stock replacement use `--entry 0070 --upgrade` instead of `--matches`. Theme music and TitanTrons default on when mapped.
 
+## Moves and CPU
+
+Open **Moves + CPU** beside the selected wrestler or in a row of **Export wrestlers…**. The settings apply to that wrestler’s outfits for the current source and action. Replacements keep stock moves and CPU settings by default. You can apply mapped moves, CPU tendencies or both. Additions start with a reviewed base and use native substitutes for matching disc moves. Some records have no reviewed match.
+
+The tool looks for a verified WWF No Mercy (USA) (Rev 1) ROM beside the source or under the selected game’s `roms` folder. You can also choose it in the dialog or pass `--rom`. The reader recognizes `.z64`, `.n64` and `.v64`. A ROM enables the native CPU block and Hogan’s linked front special. It stays local. A finished export uses its own files at play time.
+
+### Hollywood Hulk Hogan
+
+1. Choose Hogan and keep **Use mapped No Mercy moves and taunts** checked. With a verified ROM the front special defaults to **Big Boot → Leg Drop**. The other choice is **Strong Lariat**, also the fallback when the ROM is unavailable.
+2. Fill the spirit meter and taunt to activate SPECIAL. Hold **A** to take a strong front grapple. Once locked up, flick the N64 analog stick once. The default PC controller layout maps this stick to the right stick. Hogan boots the opponent, steps into position and drops his right leg across the neck.
+3. The boot deals 5 base damage and the drop deals 40, in the S range. The turn deals zero. The game applies its own modifiers. A standalone Leg Drop remains available during SPECIAL by pressing **B** at the downed opponent’s head.
+4. Keep Hogan’s entire exported wrestler folder together. His local move pairs use seven unchanged No Mercy animation files, extracted from your verified ROM. Regular moves and other wrestlers’ slots stay independent.
+
+**Suggested tendencies** estimates a native style from the source CPU profile, ratings and mapped moves. Change any field for a custom setup. The game still chooses actions, including counters, according to match state, difficulty and chance. [Move selection details](docs/NewMoves.md) cover the 13 fields, the CLI and the limits of the mapping.
+
 ## Disc profiles and PAC Editor
 
-Use the reviewed NTSC SYM disc for the full workflow. PAL SYM (SLES_512.83, fingerprint prefix `030180b13b59`) supports models and mapped entrance pieces, including region-specific Rock, Undertaker and Dudley slots. NTSC HCTP (SLUS_207.87, `729a0ede8dba`) supports wrestler models, previews, portraits and outfit export. HCTP entrance gear is unmapped. Both additional discs lack mapped theme, TitanTron and championship sync. HCTP additions inherit donor moves. The first four full outfits fill the four slots.
+Use the reviewed NTSC SYM disc for the full workflow. PAL SYM (SLES_512.83, fingerprint prefix `030180b13b59`) supports models and mapped entrance pieces, including region-specific Rock, Undertaker and Dudley slots. NTSC HCTP (SLUS_207.87, `729a0ede8dba`) supports wrestler models, previews, portraits and outfit export. HCTP entrance gear is unmapped. Both additional discs lack mapped theme, TitanTron and championship sync. HCTP additions match selected finishers and regular moves using HCTP’s separate move table. The first four full outfits fill the four slots.
 
 The default fit estimates standing height from the primary mesh and uses the No Mercy height code in inches for normal presets. The 2002 Hogan addition uses 6′6″ (code 18) across all outfits and entrances. Special body presets use source proportions. All outfits share the same scale correction. Stances, footwear, hair and camera perspective can change the visible height.
 
@@ -59,7 +74,7 @@ Use the exact names returned by the listing. Add `--unpack` to pac-extract to ex
 | Source build | SLUS_204.83 NTSC. The reviewed five-archive fingerprint begins `c929cc0bccf7`. The loader accepts an ISO, a matching extracted tree, or supported individual PACs for inspection. Different builds are blocked for game export. |
 | Target | Portable No Mercy-only import with USA Rev 1. Reference [Ultimate No Mercy source revision](https://github.com/shadynightinteractive/ultimate-no-mercy/tree/1395b1f870ecca243295d6d087576158ff348bf1). The tested standalone binary's exact source revision is unknown. No engine patch is required. |
 | Roster | 37 matching identities and 82 distinct outfit slots on the local import. 24 unmatched entries and 9 requiring review excluded from batch. Counts vary with the installed roster. Reviewed aliases include Billy Gunn/Mr. Ass and The Big Valbowski/Val Venis. |
-| Hogan | `CH2/EMD2/0322` black nWo, `0320` yellow bandanna, `0324` red bandanna. Entrance layers are `0327` for Hollywood and `0326` for both red and yellow looks. New wrestler `sym_hollywood_hogan_2002` inherits from Kane and uses a native move preset. |
+| Hogan | `CH2/EMD2/0322` black nWo, `0320` yellow bandanna, `0324` red bandanna. Entrance layers are `0327` for Hollywood and `0326` for both red and yellow looks. The independent `sym_hollywood_hogan_2002` preset uses the Brisco and Patterson base (`jim_ross`) with its own front SPECIAL. |
 | Height | Default sizing follows the No Mercy height code or body preset, including the native stance scale. New wrestlers get the nearest native setting from their nominal disc size. Optional SYM sizing in single export uses the disc multiplier and a pelvis adjustment. Foot contact and paired animations vary with pose. |
 | Moves and media | New wrestlers use source-informed No Mercy moves and donor fallbacks. Original PS2 animation clips are not retargeted. Some moves are approximations. A reviewed local media mapping produces PCM WAV and silent MPEG-2 video. The game plays the theme separately. |
 | Championships | Undisputed → World, Tag → Tag, Intercontinental → IC, European → European and Hardcore → Hardcore. The alternate World Heavyweight model remains a preview. Women's and Light Heavyweight stay original. |
@@ -109,7 +124,8 @@ $rom = "path to USA Rev 1.z64"
 .\forge.exe scan --source $source
 .\forge.exe inspect --source $source --entry 0322
 .\forge.exe preview-report --source $source --entry 0322
-.\forge.exe moves --source $source --entry 0322
+.\forge.exe moves --source $source --entry 0322 --rom $rom
+.\forge.exe export-folder --source $source --rom $rom --out ".\Ringside" --matches --select 0322,0000 --first-outfit 0320 --hogan-special boot-drop
 .\forge.exe validate --source $source --all
 .\forge.exe plan --source $source --game $game --matches
 .\forge.exe install --source $source --game $game --matches
@@ -120,7 +136,7 @@ $rom = "path to USA Rev 1.z64"
 .\scripts\Hogan.ps1 -Source $source -Game $game
 ```
 
-The smoke script is read-only unless you pass `-Install`. For one wrestler, use `plan` then `install` with `--entry 0322` or `--entry 0070 --upgrade --no-theme --no-video`. Single CLI exports add by default. Use `--upgrade` explicitly to request a replacement. `--sym-size` selects SYM sizing. `--one-outfit` restricts a single CLI export. `--donor ID` overrides the suggested base. Use `smooth-play --source PATH` to validate and list the roster. The old verify and rollback commands still apply to earlier managed profiles. The arena ID is `sym_2002_stage00`.
+The smoke script is read-only unless you pass `-Install`. For one wrestler, use `plan` then `install` with `--entry 0322` or `--entry 0070 --upgrade --no-theme --no-video`. Single CLI exports add by default. Use `--upgrade` explicitly to request a replacement. `--sym-size` selects SYM sizing. `--one-outfit` restricts a single CLI export. `--donor ID` overrides the suggested base for additions other than Hogan. Use `smooth-play --source PATH` to validate and list the roster. The old verify and rollback commands still apply to earlier managed profiles. The arena ID is `sym_2002_stage00`.
 
 `convert --source $source --entry 0322 --glb --out ".\inspect.glb"` exports a local scene. `extract --source $source --entry 0322 --member 2 --out ".\model.yobj"` extracts a decoded member. Other useful commands include `map` for the whole identity table and `titles` without flags for a title dry run. The CLI writes JSON. Exit codes are 0 for success, 2 for arguments, 3 for validation, 4 for I/O, 130 for cancellation and 1 for other failures.
 

@@ -6,9 +6,10 @@ This document refers to [ultimate-no-mercy, revision 1395b1f](https://github.com
 
 ## Smooth Play output
 
-A single or batch export uses `Smooth Play/Roster NN`. The user chooses either a portable Export parent or a direct game folder. The latter creates another numbered roster without merging with the installed wrestler folders. `Roster.json` lists member IDs, occupied HD slots, Type order, attachment counts and available media. `Roster.txt` is the player-facing list.
+A single or batch export uses `Smooth Play/Roster NN`. The user chooses either a portable Export parent or a direct game folder. The latter creates another numbered roster without merging with the installed wrestler folders. `Roster.json` lists member IDs, occupied HD slots, Type order, attachment counts, available media, CPU settings availability and Hogan’s front special. `Roster.txt` is the player-facing list.
 
-* The renderer loads full-detail `hd.bin`, `hd.json` and `pictures.pak` files. Forge packs the complete geometry into indexed material draws per No Mercy bone. It maps PS2 bind positions to the native stance and stores weighted vertices in the blend table. A short neck folds into the spine. The original skeleton supplies the motion and Smooth Motion interpolation. Fingers have a fixed pose.
+* The client loads the full-detail `hd.bin`, `hd.json` and `pictures.pak` files. Forge packs the complete surface in indexed material draws relative to a single pelvis origin. The native blend table keeps up to three bone weights per point. Rounded positions at material boundaries therefore match even when a joint bends. Duplicate points within 0.005 cm share a pose while retaining distinct UVs. Six native helper bones split shoulder swing and arm twist across both sides. Entrance attachments still use their individual anchor bones.
+* Smooth Motion can interpolate these native HD draws between AKI pose updates. A direct weighted mesh draw could hold a pose for an extra displayed frame and then jump. The output preserves every triangle. Fingers keep a fixed pose.
 * Model directories sort in HD slot order. The primary profile selects an HD slot for each costume. The game supports up to 14 custom HD slots in v0.88.1. Hidden costume profiles take the other slots. Additional unmapped No Mercy characters use built-in records. Never combine two numbered rosters by hand.
 * For each reviewed pair, Forge checks the entrance mesh against the match body in each material pass, removes the body and keeps the remaining triangles. The HD bone draw calls a separate rigid accessory for each anchor. These hidden wardrobe profiles use an empty match mesh. No weighted duplicate of the body is drawn. Up to 24 attachment channels are allocated in the roster. Clothing can still intersect in extreme poses. The appearance of simultaneous duplicate entrants needs more testing.
 * Both processed media and the original decoded stereo WAV and remuxed MPEG stream are kept once per wrestler. A direct launch uses the older player for eager HD registration. The optional helper reads the stock client’s entrance steps and roster messages for its own session. It supplies stereo sound during walkouts and a separate 4:3 window over the full-screen video step. It preloads 250 frames per mapped video in 4:2:0 and releases the decoders before play. The arena screen remains native. The player inserts silence into the private temporary copy only for themes it could open.
@@ -71,13 +72,15 @@ The writer derives a uniform fit by dividing a standing pelvis height by the dis
 * A new wrestler gets a native height code based on nearest whole inches minus 60, clamped to 0–35. Upgrades keep the native settings and use the stock primary costume as the reference. The US Rev 1 roster at ROM offset `0x47D24` provides four pointers per ordinal. The primary record’s byte 6 carries its height code. Taka and Jim Ross have costume-specific values, so a single reference can be approximate.
 * The port scales the stance using integer `size = floor(code × 255 / 36)` for codes 0–35. Codes 36–39 use the preset sizes 0, 106, 247 and 56. The scale is `0.97 + size × 0.12 / 255`. Reviewed upright animations `0x2DDE` and `0x2DE0` have a pelvis Y of 97 before the −10 part offset. Forge uses 87 times the native scale as the sole anchor. Default No Mercy sizing targets 2.34 units per inch using the primary costume’s standing height divided by its root-to-sole length, bounded to 1.98–2.10 to limit hair and accessory bias. Presets without an inch value use the source nominal height. In both modes an extra child under the animated root absorbs any difference between the body and stance references. Other poses can still move a foot through or above the mat.
 
-Repeated influences on one joint are added before keeping the largest three. Ties use joint index, and the remaining weights are normalized. `Unm.Measure` reports discarded weight, affected vertices, mapped and inherited joints, and bind error. Inherited joints preserve topology, including hair, attachment and twist chains. The target has no corresponding independent motion for most of them. The shoulders follow the chest because the runtime’s additional clavicle correction assumes a different neutral arm angle. The result uses the target’s wrestling animations and contact logic. No SYM animation clips or collision volumes are transferred.
+Repeated influences on one joint are added before keeping the largest three. Ties use joint index, and the remaining weights are normalized. `Unm.Measure` reports discarded weight, affected vertices, mapped and inherited joints, and bind error. Inherited joints preserve topology, including hair, attachment and twist chains. The target has no corresponding independent motion for most of them. The weighted intermediate carries the source shoulder influences. The HD pass maps the clavicle and arm roll using the length of each model’s upper arm. It eases steep weight changes at the shoulder cap in both bind space and the animated pose, narrowing the blend at the armpit and fading it out before the elbow. The result uses the target’s wrestling animations and contact logic. No SYM animation clips or collision volumes are transferred.
 
 The approved accessory pairs are listed in `Package.EntranceLayer`. The app, model writer and title sync use the same pairs. A new receipt records whether the wrestler has a shared entrance. Removing a synced title restores that layer for a single costume. Multi-slot exports keep the native costume selection during title sync. The Hand option is a static preview.
 
 For the Hollywood variant, `0322` is the match body and `0327` adds entrance clothing. Only matching source archive and wrestler IDs are accepted. Shared landmarks must agree within 0.005 source units. Additional weighted chains are appended with unique names so a shirt decoration cannot become a head hair joint solely because the original names coincide. The source body remains unchanged. Only single-outfit packages use the override. Multi-outfit exports omit it so the game selects the active costume for entrances too.
 
 ## Local checks and limits
+
+A three-disc pass encoded 386 selectable outfits, 1,121,118 triangles and 782,036 post-split vertices. The 195,318 repeated positions tested across material boundaries retained identical packed position and deformation data. An isolated match read back the paired records, the 13 CPU choices and the ordinary strike slots. These checks cover the sampled materials and poses. Minor contact overlap is still possible.
 
 The synthetic `UnmTests.Run()` exercises the writer and independent reader, mirrored joint placement, inherited joints, duplicate weights, top-three reduction, page splitting, strict end of file, portrait alpha, folder paths, move slots and IPU framing. It has no disc, ROM or decoder dependency.
 
@@ -95,26 +98,34 @@ For a reviewed optional `PAC/MOVES.PAC`, the reader checks the per-profile move 
 
 ## Hollywood Hogan moves
 
-SYM profile `0032` selects Atomic Leg Drop 1 and 2 (6005 and 6007), Axe Bomber (3361 at `0xAA` and `0xBA`) and two Big Boot selections (3006 and 5858). The native port has one special standing Leg Drop route.
+SYM profile `0032` selects Atomic Leg Drop 1 and 2, Axe Bomber and Big Boot. Forge gives the addition its own `sym_hollywood_hogan_2002` identity, height code 18 and 275 lb. The initial base `jim_ross` is the roster entry shared with Gerald Brisco and Pat Patterson. Forge writes 129 slot selections, including Brisco’s entrance, the ear cup, the point, the short flex, the SPECIAL pose and the victory flex. Numbered taunts belong to their individual selection menus.
 
-When adding a separate Hollywood Hogan, the importer sets ten of the 292 zero-based No Mercy USA Rev 1 slots. The remaining 282 carry a null move and keep the donor’s selection and flags. Upgrades of an existing wrestler retain that wrestler’s moves. The choices use native animations and hit records. No SYM animation clips are copied.
+### One-input follow-up
 
-| Position | Native move ID | Selection |
-|---|---|---|
-| 30 | 16250 | Back Body Flip |
-| 94 | 3390 | Spinebuster |
-| 188 | 5690 | Big Boot |
-| 192 and 196 | 6880 | Clothesline from Hell, an **Axe Bomber approximation** |
-| 209 | 7980 | Standing Leg Drop |
-| 211 and 212 | 8160 | Running Leg Drop |
-| 213 | 8670 | Stomp 01 |
-| 214 | 9120 | Stomp 01, alternate ground list |
+The default with a verified ROM is the linked front grapple SPECIAL. Forge uses `moves/movex.json` to define five local attacker and receiver pairs. The seven binary files and their 36-byte animation records are exact copies from the user's ROM. Stock footwork brings Hogan beside the downed opponent with the right knee over the neck at impact. This is a fixed pairing with no live inverse kinematics. The two attacks use independent stock clips and the game runs both participants through its paired grapple states.
 
-**Leg Drop finisher.** With SPECIAL active, stand at the head of a downed opponent and press B. The port’s `legdrop` extension redirects standing ground strike 209 or 210 to a separate 7980 entry with the finisher record. This route consumes SPECIAL under ordinary rules. A running attack against a downed opponent uses the regular ground strike list. Running Leg Drop 8160 has no finisher override.
+| Slot | Attacker | Receiver | Next slot | Base damage |
+| --- | --- | --- | --- | --- |
+| 70 and 72 | Big Boot | Falling reaction | 65 | 5 |
+| 65 | Turn (25 frames) | On the mat | 67 | 0 |
+| 67 | Shift weight (31 frames) | On the mat | 68 | 0 |
+| 68 | Step back (15 frames) | On the mat | 66 | 0 |
+| 66 | Leg Drop | On the mat | End | 40 |
 
-**Axe Bomber approximation.** Run toward an upright opponent and press B for the standard running strike. Neither Ax Bomber nor Axe Bomber appears by name among the 1,680 reviewed ROM move entries. Clothesline from Hell is a running clothesline with its own native timing and impact. Slot 192 or 196 is selected by the run state. The alternate input, corner and staggered-opponent branches can use other moves. There is no separate Axe Bomber SPECIAL trigger.
+The `own:` references in `moves.json` and per-slot record edits belong to this wrestler. Bytes 4–5 of the move record choose the continuation in `gce_continue_move`. Slots 65 through 68 are unused in this conventional grapple layout. Using them avoids replacing the ordinary grounded moves. Damage byte 6 reaches the top grade at 36. Strong Lariat (2000) has 45 base damage and is the alternate front SPECIAL. The linked route deals the same total before the game’s damage modifiers. A stock menu may show the underlying move’s original label or grade.
 
-The selection tables and each animation and move-record reference were checked against the supplied ROM. The upstream roster validator accepted the output. An earlier isolated match snapshot contained the extra Leg Drop record and its SPECIAL flag. This establishes that the record loaded. A controlled hit is still needed to verify the finisher in play. The relevant target functions are `read_slots` in `arcade_wrestlers.cpp`, `edits_put_native` in `native/native_movex.cpp`, `move_entry_impl` in `native/native_logic_rt.cpp` and the running and ground strike handlers in `native/native_rom_goto_combat_editor.cpp`.
+A separate `legdrop` extra redirects the standing strike at the head with SPECIAL to 7980. Running drops use 8160. Clothesline from Hell approximates the running Axe Bomber. Jump Round Dropkick 02 is the enzuigiri substitute. These choices do not move PS2 motion data into AKI animations.
+
+In an isolated GitHub Windows client test using SYM 2024 FIXES Hogan and The Rock, scripted gamepad inputs activated SPECIAL, started a strong front grapple and triggered the chain. No move selection override was enabled. With both starting meters full, the opponent's stamina was 255 before the boot, 248 during the turn and 194 after the drop. Results depend on match settings, repetition and individual defense. Poses can overlap near the ropes or with differently proportioned opponents.
+
+The source paths below describe the interfaces used by the exporter. All are relative to `exe/WWFNoMercyRecomp/src/main`.
+
+* `arcade_wrestlers.cpp` reads folder profiles, `moves.json` and `moves/movex.json`.
+* `native/native_movex.cpp` applies slot overrides and record edits.
+* `native/native_rom_goto_combat_editor.cpp` resolves paired follow-ups.
+* `native/native_rom_search_loops_save.cpp` maps damage values to grade strings.
+* `native/native_roster.cpp` selects the 216-byte moveset and clears inherited relationship bits.
+* `native/native_rom_ai_menus_audio.cpp` builds CPU move lists and resolves the preferred move.
 
 ## Entrance media
 

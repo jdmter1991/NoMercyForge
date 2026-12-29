@@ -75,6 +75,8 @@ internal static class Program
         Check(Package.UseEntranceOverride(1) && !Enumerable.Range(2,3).Any(Package.UseEntranceOverride),"multi-slot entrances use selected gear");
         Check(Package.EntranceLayer(hogan with {Id="0320"})=="0326","yellow bandanna entrance");
         Check(Package.NewId(hogan)==Package.Hollywood,"shared Hogan installation ID");
+        Check(NewMoves.Suggest(hogan).Donor=="jim_ross","Hogan uses the Brisco and Patterson slot");
+        Check(Package.Candidate(hogan with{Id="0160",Name="D-Von",Pal=true})=="d_von_dudley","PAL D-Von alias");
         Check(Package.EntranceLayer(hogan)=="0327" && Package.EntranceLayer(hogan with {Id="0324"})=="0326","shirt palettes");
         Check(Package.EntranceLayer(hogan with {Id="0030"})=="0036","vest and glasses");
         Check(Package.EntranceLayer(hogan with {Id="0000"})==null &&
@@ -141,10 +143,12 @@ internal static class Program
             data["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(new{id,name=id,wwe13_models=slots});
             data["photo.bin"]=new byte[2080];
             if(gear)data["entrance.w13w"]=outfit.Entrance;
-            return new(id,"kane",id=="kane"?id:null,data);
+            return new(id,id==Package.Hollywood?Unm.HoganBase:"kane",id=="kane"?id:null,data);
         }
         var stock=Make("kane",1,true);
         var added=Make(Package.Hollywood,3);
+        foreach(string file in new[]{"moves.json","moves/movex.json","moves/boot.bin","moves/fall.bin","moves/pivot.bin","moves/shift.bin","moves/step.bin","moves/down.bin","moves/leg.bin"})
+            added.Files.Add(file,[1,2,3,4,5]);
         using(var export=new CopyExport(root)){
             export.Add(stock);export.Add(added,firstOutfit:"0002");
             Reject<InvalidDataException>(()=>export.Add(stock),"duplicate ID");
@@ -154,6 +158,13 @@ internal static class Program
         string path=Path.Combine(root,"Export");
         Check(!Directory.Exists(Path.Combine(path,"wrestlers")),"no second wrestler tree");
         var pack=SmoothRoster.Open(SmoothRoster.Folders(root).Single());
+        Check(pack.Entries[1].FrontSpecial=="Big Boot → Leg Drop" && pack.Entries[0].FrontSpecial==null,"finisher stays with Hogan");
+        foreach(string part in new[]{"leg","shift","step"}){
+            string clip=Path.Combine(pack.Wrestlers,"Forge","model_01","moves",part+".bin");
+            File.Delete(clip);
+            Reject<InvalidDataException>(()=>SmoothRoster.Open(pack.Folder),"incomplete finisher");
+            File.WriteAllBytes(clip,added.Files[$"moves/{part}.bin"]);
+        }
         Check(pack.Entries[1].Outfits.SequenceEqual(new[]{"0002","0001","0000"}),"preferred outfit");
         Check(pack.Entries[0].EntrancePieces[0]==1 && pack.Entries[1].EntrancePieces.All(n=>n==0),"entrance independence");
         var dir=Path.Combine(pack.Wrestlers,"Wardrobe","forge_layer_01");
@@ -347,6 +358,8 @@ internal static class Program
         Stock(root,"_hidden");
         Check(target.Rows().Single().Id=="kane","hidden folder discovery");
         var model = Sample("addition","kane");
+        model.Files["moves/movex.json"]=[1,2,3,4,5];
+        model.Files["moves/boot.bin"]=[1,2,3,4,5];
         Reject<InvalidDataException>(()=>target.Plan(model with { Identity="../outside" }), "identity traversal");
         Reject<InvalidDataException>(()=>target.Plan(model with { Donor="missing" }), "absent donor");
         var plan = target.Plan(model);

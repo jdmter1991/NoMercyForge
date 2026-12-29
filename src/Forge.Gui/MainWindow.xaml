@@ -133,7 +133,7 @@
               </ComboBox>
               <DockPanel Name="DonorLine" Margin="0,8,0,0">
                 <TextBlock Text="Inherit from" Margin="0,0,12,0" Style="{StaticResource label}"/>
-                <ComboBox Name="Donor" IsEditable="True" Text="kane"/>
+                <ComboBox Name="Donor" IsEditable="True"/>
               </DockPanel>
             </StackPanel>
             <TextBlock Text="{Binding Advice}" Margin="0,5,0,4" TextWrapping="Wrap" FontSize="13" Foreground="#C0CFE3"/>
@@ -155,7 +155,7 @@
               </ComboBox>
               <TextBlock Name="SizeNote" FontSize="12" Foreground="#AFC2D9" Margin="0,0,0,3" TextWrapping="Wrap"/>
               <WrapPanel><CheckBox Name="ThemeBox" IsChecked="True">Theme</CheckBox><CheckBox Name="VideoBox" IsChecked="True">TitanTron</CheckBox>
-                <Button Name="MoveButton" Click="Moves" Padding="9,4" FontSize="12">Hogan moves</Button>
+                <Button Name="MoveButton" Click="Moves" Padding="9,4" FontSize="12" ToolTip="Choose moves and computer behavior for every outfit">Moves + CPU</Button>
               </WrapPanel>
               <TextBlock Text="{Binding Media}" Foreground="#AFC2D9" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,2"/>
             </StackPanel>

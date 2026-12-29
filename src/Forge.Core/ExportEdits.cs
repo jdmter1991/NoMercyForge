@@ -8,6 +8,20 @@ namespace Forge.Core;
 public sealed class ExportEdits
 {
     readonly ConcurrentDictionary<string,string> names=new();
+    readonly ConcurrentDictionary<(string Family,bool Replace),PlayStyle> styles=new();
+    public bool UseSourceOnMatches {get;set;}
+    public bool InheritCpu {get;set;}
+    public bool? BootLegDrop {get;set;}
+    public PlayStyle Style(Entry e,bool replace){
+        bool use=!replace || UseSourceOnMatches;
+        return styles.GetValueOrDefault((e.Family,replace),new PlayStyle(use,use && !InheritCpu,null,BootLegDrop));
+    }
+    public void SetStyle(Entry e,bool replace,PlayStyle? style){
+        Require(e.Kind=="Wrestler","Select a wrestler to edit moves and CPU settings.");
+        style?.Custom?.Validate();
+        if(style==null)styles.TryRemove((e.Family,replace),out _);
+        else styles[(e.Family,replace)]=style;
+    }
     readonly ConcurrentDictionary<(string Key,int Member,string Name),Surface> maps=new();
     public string Name(Entry e)=>names.GetValueOrDefault(e.Family,"");
     public void Rename(Entry e,string value){

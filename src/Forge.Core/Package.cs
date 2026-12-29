@@ -12,10 +12,11 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
     internal sealed record FolderLook(string Model,string Name,string ShortName,int Height,byte[]? Entrance);
     internal FolderLook[]? FolderLooks {get;init;}
     public const string Hollywood="sym_hollywood_hogan_2002";
+    public static bool IsHogan(Entry e)=>e.Hctp?e.Name is "Hulk Hogan" or "Hollywood Hulk Hogan":e.Family=="032";
     public static string SafeId(string name)=>Regex.Replace(name.ToLowerInvariant(),"[^a-z0-9]+","_").Trim('_');
     public static string NewId(Entry e)=>e.Hctp?"hcp_"+SafeId(e.Name)+"_2003":!e.Hctp && e.Id.StartsWith("032")?Hollywood:"sym_"+SafeId(e.Name)+"_2002";
     public static string Candidate(Entry e)=>!e.Hctp && e.Id.StartsWith("032")?"hollywood_hogan":SafeId(e.Name) switch{
-        "billy"=>"mr_ass","the_big_valbowski"=>"val_venis","bubba_ray_dudley"=>"buh_buh_ray_dudley","scotty_2_hotty"=>"scotty_too_hotty",var id=>id};
+        "d_von"=>"d_von_dudley","billy"=>"mr_ass","the_big_valbowski"=>"val_venis","bubba_ray_dudley"=>"buh_buh_ray_dudley","scotty_2_hotty"=>"scotty_too_hotty",var id=>id};
     public static Entry[] Slots(Catalog c,Entry e){
         Require(e.Kind=="Wrestler","Select a wrestler to resolve outfit slots");
         if(c.Hctp){
@@ -56,15 +57,23 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
     public static Package Create(Catalog c,Entry e,string? donor=null,string? replace=null,bool alternatives=true,float? pelvis=null,bool theme=true,bool video=true,CancellationToken cancel=default,string? belt=null,bool useSymSize=false,bool folderLooks=false)
     {
         Require(c.Reviewed && e.Kind=="Wrestler" && e.Length>0,"Only verified disc wrestlers can target UNM");
-        bool hogan=!e.Hctp && e.Id.StartsWith("032");
+        bool hogan=IsHogan(e);
         if(alternatives)e=Slots(c,e)[0];
         var id=NewId(e);
         string full=(hogan?"Hollywood Hulk Hogan":e.Name).ToUpperInvariant();
         string shortName=hogan?"HOGAN":full.Split(' ')[^1];
         if(shortName.Length>10)shortName=shortName[..10];
-        var suggested=replace==null?NewMoves.Suggest(e,SymMoveProfile.Read(c,e)):null;
-        donor??=replace??suggested!.Donor;
+        donor??=replace??NewMoves.Suggest(e).Donor;
+        Require(!hogan || !donor.Equals("kane",StringComparison.OrdinalIgnoreCase),
+            "Hogan cannot inherit from Kane. Choose jim_ross for the Brisco and Patterson base.");
+        Require(!hogan || replace!=null || donor==Unm.HoganBase,
+            "The Hogan preset requires jim_ross, the Brisco and Patterson roster entry.");
         Require(replace==null || replace==Candidate(e),"Upgrade target differs from the reviewed source identity");
+        var fight=FightPlan.Review(c,e,donor,replace!=null);
+        Require(!hogan || !fight.Options.SourceMoves || fight.Options.BootLegDrop!=true || fight.ChainActive,
+            "Big Boot → Leg Drop requires your verified No Mercy USA Rev 1 ROM.");
+        Require(fight.Options.Custom==null || fight.Packed!=null,
+            "Custom CPU settings require a verified USA Rev 1 ROM and a stock No Mercy base.");
         var accessory=belt==null?null:c.Decode(c.Find("BG/SOBJ/"+belt));
         Require(accessory==null || accessory.Source.Kind=="Belt","Select one of the reviewed SYM belts (0172–0177)");
         var size=BodySize.Read(c,e,replace,useSymSize);
@@ -83,10 +92,11 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         var meta=JsonNode.Parse(Unm.Metadata(id,full,shortName,donor,models.ToArray()))!.AsObject();
         if(c.Hctp){meta["group"]=c.Game;meta["source"]=new JsonObject{["game"]=c.Game};}
         if(replace==null)meta["height"]=size.HeightCode;
+        if(hogan && replace==null)meta["weight"]=175; // UNM stores pounds above 100.
         bool single=UseEntranceOverride(entries.Length);
         Require(single || accessory==null,"Select one outfit to fit a 3D entrance belt. A shared belt would hide the other outfits.");
         Asset? entrance=single?Entrance(c,e):null;
-        if(hogan && !c.Pal && e.Id=="0322"){
+        if(hogan && !c.Hctp && !c.Pal && e.Id=="0322"){
             var sub=c.Member(c.Find("MENU/MNCM/TIM2"),2);
             var portrait=SymTexture.Portrait(Expand(sub[Members(sub)[21]]));
             files["photo.bin"]=Unm.Portrait(portrait);
@@ -99,7 +109,11 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             Weighted.Read(files["entrance.w13w"],e);
             meta["entrance_model"]="entrance.w13w";
         }
-        if(suggested?.Moves is string moves)files["moves.json"]=Encoding.UTF8.GetBytes(moves);
+        if(fight.Options.SourceMoves && fight.Moves.Moves is string moves)
+            files["moves.json"]=Encoding.UTF8.GetBytes(moves);
+        if(fight.ChainActive)
+            foreach(var (name,bytes) in c.Records!.ChainFiles)files.Add(name,(byte[])bytes.Clone());
+        if(fight.Packed!=null)meta["moveset"]=Convert.ToHexString(fight.Packed);
         if(replace!=null){
             meta["replaces"]=replace;meta["id"]=replace;
             meta.Remove("nick");meta.Remove("name");meta.Remove("short_name");meta.Remove("keep_relations");meta.Remove("group");meta.Remove("source");
@@ -125,6 +139,13 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         Directory.CreateDirectory(path);
         foreach(var (file,bytes) in Files){
             var dest=Path.Combine(path,file);
+            if(HoganChain.IsFile(file)){
+                string moves=Path.Combine(path,"moves");
+                var dir=new DirectoryInfo(moves);
+                Require(dir.LinkTarget==null && (!dir.Exists || !dir.Attributes.HasFlag(FileAttributes.ReparsePoint)),
+                    "Refusing a linked moves folder.");
+                Directory.CreateDirectory(moves);
+            }
             if(File.Exists(dest)){Require(File.ReadAllBytes(dest).AsSpan().SequenceEqual(bytes),"Output conflict. Use a new folder.");continue;}
             using var stream=new FileStream(dest,FileMode.CreateNew);stream.Write(bytes);
         }

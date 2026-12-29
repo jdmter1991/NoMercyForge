@@ -55,7 +55,7 @@ public sealed class CopyExport : IDisposable
         Require(Unm.StockHeightCode(p.Donor)!=null,"Choose a built-in No Mercy donor for a portable export.");
         Require(p.Replace==null || p.Identity==p.Replace && Unm.StockHeightCode(p.Identity)!=null,"Unknown stock wrestler");
         Require(p.Identity==Package.SafeId(p.Identity) && p.Identity.Length>0,"Invalid wrestler ID");
-        Require(p.Files.Keys.All(k=>k.Length>0 && k is not ("." or "..") && k.IndexOfAny(Path.GetInvalidFileNameChars())<0),"Invalid package path.");
+        Require(p.Files.Keys.All(k=>HoganChain.IsFile(k) || k.Length>0 && k is not ("." or "..") && k.IndexOfAny(Path.GetInvalidFileNameChars())<0),"Invalid package path.");
         Require(!wrestlers.Contains(p.Identity),"Duplicate wrestler in this roster.");
         smooth.Add(p,cancel,firstOutfit);
         wrestlers.Add(p.Identity);

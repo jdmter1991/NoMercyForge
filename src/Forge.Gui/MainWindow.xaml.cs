@@ -182,6 +182,7 @@ public partial class MainWindow:Window
             var c=catalog;
             var result=await Task.Run(()=>{
                 var install=new Install(path);
+                c?.TryGameRom(path);
                 var bases=Install.StockIds;
                 Upgrade[] matches=c?.Reviewed==true?Install.StockMatches(c):[];
                 string h=Path.Combine(path,".NoMercyForge");
@@ -319,7 +320,10 @@ public partial class MainWindow:Window
                 }
                 await Task.Delay(1500);
                 if(n!=version)return;
-                if(args[2]=="--capture-textures"){
+                if(args[2]=="--capture-moves"){
+                    var dlg=new MoveReview(c,item,NewMoves.Suggest(item).Donor,false){Owner=this,ShowActivated=false};
+                    dlg.Show();await Task.Delay(500);Capture(dlg,args[3]);dlg.Close();
+                }else if(args[2]=="--capture-textures"){
                     var dlg=new TexturePicker(c,asset){Owner=this};
                     dlg.Show();await Task.Delay(500);Capture(dlg,args[3]);dlg.Close();
                 }else if(args[2]=="--capture-titles"){

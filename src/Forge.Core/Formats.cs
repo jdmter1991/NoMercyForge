@@ -67,7 +67,12 @@ public static class Formats
         }
         return result;
     }
-    public static string CheckRom(string path)
+    const string Rev1Hash="91CEE3D096F4A76644D8B35B9AEAD6448909ABD1";
+    public static string CheckRom(string path){
+        ReadRom(path);
+        return Rev1Hash;
+    }
+    internal static byte[] ReadRom(string path)
     {
         Require(new FileInfo(path).Length==33554432,"Expected a 32 MiB raw ROM");
         byte[] data=File.ReadAllBytes(path);
@@ -75,8 +80,8 @@ public static class Formats
             0x80371240=>1,0x37804012=>2,0x40123780=>4,_=>throw new InvalidDataException("Unknown N64 byte order")};
         if(stride>1)for(int i=0;i<data.Length;i+=stride) Array.Reverse(data,i,stride);
         string hash=Convert.ToHexString(SHA1.HashData(data));
-        Require(hash=="91CEE3D096F4A76644D8B35B9AEAD6448909ABD1","Not USA Rev 1. Normalized SHA-1 "+hash);
-        return hash;
+        Require(hash==Rev1Hash,"Not USA Rev 1. Normalized SHA-1 "+hash);
+        return data;
     }
 }
 

@@ -9,10 +9,39 @@ public sealed record SymMove(int Offset, int Id, string Name, int Category);
 /// <summary>Disc move names and IDs for a reviewed SYM wrestler, independent of any target move choice.</summary>
 public sealed record SymMoveProfile(string Profile, string Name, SymMove First, SymMove Second, SymMove[] Moves)
 {
+    public string? CpuProfile {get;init;}
+    public int[] Ratings {get;init;}=[];
+
+    static SymMoveProfile? HctpProfile(Catalog c,Entry e,SymMoveTable table)
+    {
+        if(e.Id=="6300" || !int.TryParse(e.Family,out var number))return null;
+        Require(c.Find(e.Key)==e,"Foreign HCTP wrestler selection");
+        string key=number.ToString("D4",CultureInfo.InvariantCulture);
+        var source=c.Entries.FirstOrDefault(x=>x.Key=="M/CHAR/"+key);
+        if(source==null)return null;
+        byte[] record=Expand(c.Raw(source));
+        if(record.Length!=365 || Label(record,278,40)!=e.Name)return null;
+        var list=new List<SymMove>();
+        // The labels and IDs come from this disc's WAZA records. Its fields
+        // are not in SYM menu order, so only 0x20 and 0x22 are finishers.
+        for(int p=18;p<276;p+=2){
+            int id=U16(record,p);
+            if(id!=0 && table.Lookup(id,0) is { } hit)
+                list.Add(new(p,id,hit.Name,p is 32 or 34?3:0));
+        }
+        var a=list.Find(x=>x.Offset==32);
+        var b=list.Find(x=>x.Offset==34);
+        return a==null || b==null?null:new(key,e.Name,a,b,list.ToArray()){
+            CpuProfile=table.CpuProfile(number),Ratings=record[..5].Select(x=>(int)x).ToArray()
+        };
+    }
+
     public static SymMoveProfile? Read(Catalog c, Entry e)
     {
         if (!c.Reviewed || c.MoveTable is not { } table || e.Kind!="Wrestler" || e.Id.Length!=4 ||
-            !int.TryParse(e.Id.AsSpan(0,3),NumberStyles.None,CultureInfo.InvariantCulture,out int n) ||
+            e.ReplacementName!=null)return null;
+        if(c.Hctp)return HctpProfile(c,e,table);
+        if (!int.TryParse(e.Id.AsSpan(0,3),NumberStyles.None,CultureInfo.InvariantCulture,out int n) ||
             n is >66 and (<90 or >92)) return null;
         Require(c.Find(e.Key)==e,"Foreign SYM wrestler selection");
         string profile = "0"+e.Id[..3];
@@ -43,13 +72,42 @@ public sealed record SymMoveProfile(string Profile, string Name, SymMove First, 
         }
         var first=moves.Find(x=>x.Offset==0x18);
         var second=moves.Find(x=>x.Offset==0x1a);
-        return first==null || second==null ? null : new(profile,e.Name,first,second,moves.ToArray());
+        return first==null || second==null ? null : new(profile,e.Name,first,second,moves.ToArray()){
+            CpuProfile=table.CpuProfile(n),Ratings=record[..8].Select(x=>(int)x).ToArray()
+        };
     }
 }
 
 internal sealed class SymMoveTable
 {
-    internal const int Size=487424;
+    internal const int Size=487424,PalSize=485376,HctpSize=14786560,HaloSize=8947712;
+    const string PalDigest="83e18d311fbedd154e71f12c5e0b529387df07a77f1a1cec982bd32bf808509b";
+    const string HctpDigest="2b4b47d7f75d86955ecc002bd7ae8059f241292d36404701e2ef0a6bf73fe370";
+    readonly Dictionary<int,string> cpu=[];
+    internal string? CpuProfile(int number)=>cpu.GetValueOrDefault(number);
+    internal static SymMoveTable? ParseHctp(byte[] archive,byte[]? assignments)
+    {
+        if(archive.Length!=HctpSize || Sha(archive)!=HctpDigest)return null;
+        Require(Label(archive,0x810,4)=="WAZA","Unexpected HCTP menu archive.");
+        int waza=0x4000+2048*U16(archive,0x814);
+        int n=I32(archive,waza+4);
+        Require(n==1861 && waza+16+n*64<=archive.Length,"Unexpected HCTP move count.");
+        var result=new SymMoveTable();
+        for(int i=0;i<n;i++){
+            int p=waza+16+64*i;
+            string name=Label(archive,p+16,32);
+            if(name!="")result.ordinary.Add(U16(archive,p+56),(0,name));
+        }
+        // HALO.PAC COM/SSLI, one 32-byte assignment row per source profile.
+        if(assignments?.Length==4096 && Sha(assignments)=="220b5c61b0b97ebfbda1de9ec01d47fd00cdbc746316e6608b7221c9beed2f1d"){
+            for(int i=0;i<100;i++){
+                string id=Label(assignments,i*32+5,4);
+                if(id.StartsWith("SM",StringComparison.Ordinal) && int.TryParse(id.AsSpan(2),out _))
+                    result.cpu[i]=id;
+            }
+        }
+        return result;
+    }
     const string Digest="f6e976d105ba5d6d9cae6091d392d0e1e2f4f8b5ce4fa61c40ecd4f615c6873c";
     readonly Dictionary<(int Category,int Id),string> names=[];
     readonly Dictionary<int,(int Category,string Name)> ordinary=[];
@@ -62,7 +120,7 @@ internal sealed class SymMoveTable
 
     internal static SymMoveTable? Parse(byte[] archive)
     {
-        if (archive.Length!=Size || Sha(archive)!=Digest) return null;
+        if (archive.Length is not (Size or PalSize) || Sha(archive)!=(archive.Length==Size?Digest:PalDigest))return null;
         // The reviewed MOVE group has three named entries. CATE is second.
         Require(archive.AsSpan().StartsWith("DPAC"u8) && Label(archive,0x800,4)=="MOVE" &&
                 Label(archive,0x810,4)=="CATE","Unexpected move archive");
@@ -72,6 +130,19 @@ internal sealed class SymMoveTable
         var categories=Members(data);
         Require(categories.Count==48,"Unexpected move category count");
         var result=new SymMoveTable();
+        // COM4/ALL member 2000 is the per-wrestler assignment, not a
+        // decision tree. A roster number cannot index the trees directly.
+        Require(Label(archive,0x820,4)=="COM4" && Label(archive,0x828,4)=="ALL","Missing CPU profile table.");
+        int offset=0x4000+2048*U16(archive,0x82c);
+        var choices=archive[offset..(offset+256*U16(archive,0x82e))];
+        var members=Members(choices);
+        byte[] map=Expand(choices[members[2000]]);
+        Require(I32(map,0)==100 && map.Length==804,"Unexpected COM4 profile count.");
+        for(int i=0;i<100;i++){
+            int tree=map[4+i*8];
+            Require(members.ContainsKey(tree),"Missing SYM decision tree.");
+            result.cpu[i]="COM4/"+tree.ToString(CultureInfo.InvariantCulture);
+        }
         foreach(var (category,range) in categories.OrderBy(p=>p.Key))
         {
             byte[] menu=data[range];

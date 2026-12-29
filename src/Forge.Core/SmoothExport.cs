@@ -4,7 +4,11 @@ using System.Text.Json.Nodes;
 using static Forge.Core.Formats;
 namespace Forge.Core;
 
-public sealed record SmoothEntry(string Id,string Name,int FirstSlot,string[] Outfits,int[] EntrancePieces,bool HasTheme,bool HasVideo);
+public sealed record SmoothEntry(string Id,string Name,int FirstSlot,string[] Outfits,int[] EntrancePieces,bool HasTheme,bool HasVideo)
+{
+    public string? FrontSpecial {get;init;}
+    public bool HasCpuSettings {get;init;}
+}
 
 internal sealed class SmoothExport
 {
@@ -50,13 +54,25 @@ internal sealed class SmoothExport
         string[] outfits=models.Select(m=>Path.GetFileNameWithoutExtension(m).Split('_').Last()).ToArray();
         int[] pieces=looks.Select(l=>l.Length).ToArray();
         string label=profile["name"]?.GetValue<string>()??p.Identity.Replace('_',' ').ToUpperInvariant();
-        entries.Add(new(p.Identity,label,slot,outfits,pieces,p.Files.ContainsKey("theme.wav"),p.Files.ContainsKey("titantron.m2v")));
+        bool chain=p.Files.ContainsKey(HoganChain.Index);
+        bool hasCpu=profile.ContainsKey("moveset");
+        string? special=chain?HoganChain.Title:p.Identity==Package.Hollywood && p.Files.ContainsKey("moves.json")?"Strong Lariat":null;
+        entries.Add(new(p.Identity,label,slot,outfits,pieces,p.Files.ContainsKey("theme.wav"),p.Files.ContainsKey("titantron.m2v")){
+            FrontSpecial=special,HasCpuSettings=hasCpu
+        });
         contents.Add(label+"   |   "+string.Join("   /   ",outfits.Select((m,i)=>$"Type {i+1}  {m}"+(pieces[i]>0?" + entrance":""))));
+        if(special!=null){
+            contents.Add("    Front SPECIAL   /   "+special+"   /   S damage");
+            contents.Add("    Taunt with full spirit. Hold A for a front grapple and flick the stick during SPECIAL.");
+            if(chain)contents.Add("    Hogan steps into position for the right-legged finish automatically. The standalone Leg Drop remains available at the head.");
+        }
         profile.Remove("wwe13_models");profile.Remove("entrance_model");
         var files=new Dictionary<string,byte[]>();
         files["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(profile);
         files["photo.bin"]=p.Files["photo.bin"];
         if(p.Files.TryGetValue("moves.json",out var moves))files["moves.json"]=moves;
+        foreach(var (name,data) in p.Files)
+            if(HoganChain.IsFile(name))files.Add(name,data);
         // One source-quality copy per wrestler for the optional companion. Play.cmd
         // can still run the stock client alone using its own encoded tracks.
         var media=Path.Combine(Folder,"Media",p.Identity);

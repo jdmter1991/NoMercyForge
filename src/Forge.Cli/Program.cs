@@ -44,6 +44,8 @@ object Run(){
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
         editor="pac-list, pac-extract or pac-inject --source ARCHIVE --out NEW_FILE [--target MEMBER] [--unpack] [--inject FILE] [--editor PATH_TO_pac_CMD.exe for list/extract]",
         play="smooth-play --source EXPORT [--roster 1] [--game PORTABLE] [--companion]",
+        hogan="--hogan-special boot-drop|lariat. Hogan gets the linked Big Boot and Leg Drop with a verified Rev 1 ROM, Strong Lariat otherwise.",
+        cpu="New wrestlers use a verified Rev 1 ROM beside the source, in --game/roms or via --rom. Use --source-moves for upgrades, --inherit-cpu to retain stock logic, --cpu v1,...,v13 for one --entry.",
         smooth="Wrestlers use Smooth Play. Use --first-outfit 0320 to set a preferred Type 1 in an export.",
         operations="smooth-play export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
         flags="--stands FILE.w13d --member NUMBER (decimal) --matches [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
@@ -69,6 +71,19 @@ object Run(){
         return new{bytes=data.Length};
     }
     var c=new Catalog(Need("source"),stop.Token);
+    if(Option("rom") is string explicitRom)c.UseLogicRom(explicitRom);
+    else if(Option("game") is string gameRoot)c.TryGameRom(gameRoot);
+    c.Edits.UseSourceOnMatches=Flag("source-moves");
+    c.Edits.InheritCpu=Flag("inherit-cpu");
+    c.Edits.BootLegDrop=Option("hogan-special") switch{
+        null=>null,"boot-drop"=>true,"lariat"=>false,_=>throw new ArgumentException("Expected --hogan-special boot-drop or lariat.")
+    };
+    if(Option("cpu") is string choices){
+        if(Flag("matches") || Flag("inherit-cpu"))throw new ArgumentException("Use --cpu on one wrestler without --inherit-cpu.");
+        var who=c.Find(Need("entry"));
+        var cpu=CpuLogic.FromValues(choices.Split(',').Select(x=>int.Parse(x,CultureInfo.InvariantCulture)).ToArray());
+        c.Edits.SetStyle(who,Flag("upgrade"),new(!Flag("upgrade") || Flag("source-moves"),true,cpu,c.Edits.BootLegDrop));
+    }
     HashSet<string>? selected=null;
     if(Option("select") is string selection){
         if(!Flag("matches") || op is not ("export-folder" or "install" or "plan"))throw new ArgumentException("Use --select with --matches.");
@@ -128,7 +143,9 @@ object Run(){
     if(op=="moves"){
         var profile=SymMoveProfile.Read(c,entry);
         var plan=NewMoves.Suggest(entry,profile);
-        return new{entry.Key,entry.Name,source=profile,plan.Donor,plan.Overrides,plan.Report};
+        var fight=FightPlan.Review(c,entry,Option("donor")??(Flag("upgrade")?Package.Candidate(entry):plan.Donor),Flag("upgrade"));
+        return new{entry.Key,entry.Name,source=profile,donor=fight.Base,fight.Moves.Overrides,fight.Moves.Report,fight.ChainActive,
+            rev1=c.LogicRom!=null,fight.Stock,fight.Suggested,fight.Options,fight.Summary,fight.CanWriteLogic};
     }
     if(op=="extract"){
         byte[] raw=member.HasValue?c.Member(entry,member.Value):c.Raw(entry);

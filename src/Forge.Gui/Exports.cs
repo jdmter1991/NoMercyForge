@@ -43,7 +43,10 @@ public partial class MainWindow
     }
     void SetDefaults(Entry item){
         var preferred=NewMoves.Suggest(item).Donor;
-        Donor.Text=donors.Length==0 || donors.Contains(preferred)?preferred:donors.Contains("kane")?"kane":donors.FirstOrDefault()??"";
+        bool hogan=Package.IsHogan(item);
+        Donor.ItemsSource=hogan?new[]{Unm.HoganBase}:donors;
+        Donor.IsEnabled=!hogan;
+        Donor.Text=hogan || donors.Length==0 || donors.Contains(preferred)?preferred:donors.FirstOrDefault()??"";
         ThemeBox.IsChecked=ThemeBox.IsEnabled;
         VideoBox.IsChecked=VideoBox.IsEnabled;
     }
@@ -53,14 +56,18 @@ public partial class MainWindow
         bool upgrade=ActionBox.SelectedIndex==1,skip=ActionBox.SelectedIndex==2;
         var match=Match(item);
         DonorLine.Visibility=upgrade || skip?Visibility.Collapsed:Visibility.Visible;
-        MoveButton.Visibility=upgrade || skip?Visibility.Collapsed:Visibility.Visible;
-        MoveButton.Content="Moveset";
+        MoveButton.Visibility=skip?Visibility.Collapsed:Visibility.Visible;
+        MoveButton.Content="Moves + CPU";
+        var style=catalog.Edits.Style(item,upgrade);
         FolderButton.IsEnabled=item.Kind=="Belt" || item.Kind=="Stage" && item.Id=="0000" || item.Kind=="Wrestler" && !upgrade && !skip && catalog.Reviewed;
         ExportButton.Content=item.Kind=="Wrestler"?"Export Smooth Play":item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
         ExportButton.IsEnabled=catalog.Reviewed && (item.Kind=="Belt" || item.Kind=="Wrestler" && !skip && (!upgrade || match?.Status is "Ready" or "Installed") || item.Kind=="Stage" && item.Id=="0000");
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
         vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
-            (match?.Status=="Installed"?"Already installed. Undo before changing options.":"Matched automatically. Keeps the original ID, stats and moves.") :
+            (match?.Status=="Installed"?"Already installed. Undo before changing options.":style.SourceMoves || style.SourceLogic?"Keeps the original ID and applies your moves and CPU choices.":"Keeps the original ID, stats and moves. Open Moves + CPU to change the setup.") :
+            Package.IsHogan(item)?(!style.SourceMoves?"Hogan will inherit the base moves.":
+                style.BootLegDrop!=false && catalog.LogicRom!=null?"Front SPECIAL   •   Big Boot → Leg Drop   /   S damage. All outfits share this setup.":
+                style.BootLegDrop==false?"Front SPECIAL   •   Strong Lariat   /   S damage.":"Open Moves + CPU to select your ROM for Big Boot → Leg Drop. Strong Lariat is ready."):
             item.ReplacementName!=null?"Modified model. The theme and TitanTron still come from the original profile.":
             item.Family is "091" or "092"?"This disc contains a single-color placeholder for this profile.":
             !catalog.Pal && !catalog.Hctp && item.Family is ("022" or "041" or "049" or "050" or "061")?"Check the preview. The model may differ from the profile on this modified disc.":
@@ -82,11 +89,16 @@ public partial class MainWindow
         if(Donor!=null && asset?.Source is Entry entry){SetDefaults(entry);Advice();RefreshViews();}
     }
     void Moves(object sender,RoutedEventArgs e){
-        if(asset==null)return;
-        var profile=SymMoveProfile.Read(catalog!,asset.Source);
-        var plan=NewMoves.Suggest(asset.Source,profile);
-        string originals=profile==null?"Source move labels unavailable":$"SYM finishers   /   {profile.First.Name} and {profile.Second.Name}";
-        MessageBox.Show(this,$"{originals}\nSelected base: {Donor.Text}\nSuggested base: {plan.Donor}\n\n{plan.Report}",asset.Source.Name+"   /   No Mercy moves",MessageBoxButton.OK,MessageBoxImage.Information);
+        if(asset?.Source.Kind!="Wrestler" || catalog==null)return;
+        try{
+            CheckSource();
+            var item=asset.Source;
+            bool upgrade=ActionBox.SelectedIndex==1;
+            var donor=upgrade?Package.Candidate(item):Donor.Text;
+            var dlg=new MoveReview(catalog,item,donor,upgrade){Owner=this};
+            dlg.ShowDialog();
+            Advice();
+        }catch(Exception ex){Error(ex);}
     }
     void Plan(object sender,RoutedEventArgs e){
         if(asset?.Source.Kind=="Belt"){Titles(sender,e);return;}
@@ -106,6 +118,7 @@ public partial class MainWindow
                 var stands=CrowdPath();
                 await Task.Run(()=>output.Add(ArenaExport.Export(catalog,entry,stands)),token);
             }else{
+                if(!FolderMode)await Task.Run(()=>catalog.TryGameRom(parent),token);
                 var pack=await Make(token);
                 await Task.Run(()=>output.Add(pack,token),token);
             }
@@ -138,11 +151,13 @@ public partial class MainWindow
         var c=catalog!;
         if(ChooseOutput() is not string parent)return;
         using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
+        if(!FolderMode)await Task.Run(()=>c.TryGameRom(parent),token);
         var list=await Task.Run(()=>Install.StockMatches(c),token);
         token.ThrowIfCancellationRequested();
         var dlg=new BatchReview(list,output.Destination,c,FolderMode){Owner=this};
         if(dlg.ShowDialog()!=true){vm.Status="Roster review closed. No files written.";return;}
         if(editing!=null)ExportName.Text=c.Edits.Name(editing);
+        Advice();
         var picked=dlg.Selection();
         bool theme=dlg.Themes.IsChecked==true,video=dlg.Trons.IsChecked==true;
         var tracker=new Progress<string>(text=>{if(busy)vm.Status=text;});

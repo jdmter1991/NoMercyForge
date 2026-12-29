@@ -47,7 +47,13 @@ public static class SmoothRoster
                 foreach(string part in new[]{"hd.bin","hd.json","pictures.pak","wrestler.json"})
                     Require(File.Exists(Path.Combine(f,part)),"Missing "+part+" for "+e.Name);
                 using var profile=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(f,"wrestler.json")));
-                if(slot==e.FirstSlot+1)Require(profile.RootElement.GetProperty("id").GetString()==e.Id,"Roster order has changed.");
+                if(slot==e.FirstSlot+1){
+                    Require(profile.RootElement.GetProperty("id").GetString()==e.Id,"Roster order has changed.");
+                    if(e.FrontSpecial==HoganChain.Title)HoganChain.Verify(f);
+                    if(e.HasCpuSettings)Require(profile.RootElement.TryGetProperty("moveset",out var moveset) &&
+                        moveset.ValueKind==JsonValueKind.String && moveset.GetString() is {Length:432} hex && hex.All(char.IsAsciiHexDigit),
+                        "Incomplete CPU settings for "+e.Name+".");
+                }
             }
             pieces+=e.EntrancePieces.Sum();
         }

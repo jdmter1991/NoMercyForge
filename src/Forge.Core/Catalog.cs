@@ -24,7 +24,16 @@ public sealed class Catalog
     readonly Dictionary<string,(string Path,long Offset,int Size)> archives=new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string,string> names=[];
     readonly Dictionary<string,(long Offset,int Size)> media=[];
-    (string Path,long Offset,int Size)? moves;
+    (string Path,long Offset,int Size)? moves,halo;
+    readonly Lazy<StockRecords?> nearby;
+    StockRecords? selected;
+    internal StockRecords? Records=>selected??nearby.Value;
+    public string? LogicRom=>Records?.PathUsed;
+    public void UseLogicRom(string file)=>selected=new StockRecords(file);
+    public bool TryGameRom(string folder){
+        if(Records==null)selected=StockRecords.Discover(Path.Combine(folder,"roms"));
+        return Records!=null;
+    }
     internal SymMoveTable? MoveTable {get; private set;}
     public byte[] Media(string name){
         Require(Regex.IsMatch(name,@"\A(ADS/BGM[0-4]/BGM[0-9]{3}\.ADS|MOVIE/TT[0-3]/[0-9]{3}\.IPU)\z"),"Invalid SYM media path");
@@ -98,6 +107,7 @@ public sealed class Catalog
                 if(arc is "CH" or "CH2" or "M" or "BG" or "MENU"){
                     archives.Add(arc,(Source,offset,n));bounds.Add((offset,offset+n));
                 }else if(arc=="MOVES") moves=(Source,offset,n);
+                else if(arc=="HALO")halo=(Source,offset,n);
             }
         }
         Visit(pvd,156,"",0);
@@ -108,6 +118,7 @@ public sealed class Catalog
     public Catalog(string path,CancellationToken cancel=default)
     {
         Source=Path.GetFullPath(path);
+        nearby=new(()=>StockRecords.Discover(Directory.Exists(Source)?Source:Path.GetDirectoryName(Source)!));
         if(Directory.Exists(Source)){
             var folder=Directory.Exists(Path.Combine(Source,"PAC"))?Path.Combine(Source,"PAC"):Source;
             foreach(string arc in new[]{"CH","CH2","M","BG","MENU"}){
@@ -115,8 +126,11 @@ public sealed class Catalog
                 if(File.Exists(file))archives.Add(arc,(file,0,checked((int)new FileInfo(file).Length)));
             }
             string movePath=Path.Combine(folder,"MOVES.PAC");
-            if(File.Exists(movePath) && new FileInfo(movePath).Length==SymMoveTable.Size)
-                moves=(movePath,0,SymMoveTable.Size);
+            if(File.Exists(movePath) && new FileInfo(movePath).Length is SymMoveTable.Size or SymMoveTable.PalSize or SymMoveTable.HctpSize)
+                moves=(movePath,0,(int)new FileInfo(movePath).Length);
+            var haloPath=Path.Combine(folder,"HALO.PAC");
+            if(File.Exists(haloPath) && new FileInfo(haloPath).Length==SymMoveTable.HaloSize)
+                halo=(haloPath,0,SymMoveTable.HaloSize);
             if(archives.Count==0){
                 foreach(var f in Directory.EnumerateFiles(folder,"*.pac").Order(StringComparer.OrdinalIgnoreCase)){
                     if(Regex.IsMatch(Path.GetFileNameWithoutExtension(f),"^[0-9A-Fa-f]{4}$")) AddExport(f);
@@ -165,9 +179,16 @@ public sealed class Catalog
         if(!Reviewed && index.Keys.Any(k=>!k.StartsWith("Export:")) && matched!=archives.Count)
             throw new InvalidDataException("Unreviewed PAC build. Use a single exported nested PAC for inspection.");
         // Optional move names never change the five-archive fingerprint or indexed entries.
-        if(Reviewed && !Hctp && !Pal && moves is { } source && source.Size==SymMoveTable.Size){
+        if(Reviewed && moves is { } source && source.Size==(Hctp?SymMoveTable.HctpSize:Pal?SymMoveTable.PalSize:SymMoveTable.Size)){
             cancel.ThrowIfCancellationRequested();
-            try{ MoveTable=SymMoveTable.Parse(Read(source.Path,source.Offset,source.Size)); }
+            try{
+                var archive=Read(source.Path,source.Offset,source.Size);
+                if(Hctp){
+                    byte[]? assignments=halo is {Size:SymMoveTable.HaloSize} h?
+                        Read(h.Path,h.Offset+3258368,4096):null;
+                    MoveTable=SymMoveTable.ParseHctp(archive,assignments);
+                }else MoveTable=SymMoveTable.Parse(archive);
+            }
             catch(IOException){ /* A missing optional catalog leaves the model usable. */ }
             catch(UnauthorizedAccessException){ /* No move names when the optional file cannot be opened. */ }
         }

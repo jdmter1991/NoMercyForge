@@ -74,7 +74,7 @@ public sealed partial class Install
             tx.Files.Count(f=>f.Name=="wrestler.json")==1 && tx.Files.Select(f=>f.Name).Distinct().Count()==tx.Files.Length,
             "Incomplete installation history");
         Require(tx.Identity==id && !Path.IsPathRooted(tx.Relative) && tx.Relative.Split('/','\\').All(p=>p is not "." and not ".." and not "" && p.IndexOfAny(Path.GetInvalidFileNameChars())<0),"Invalid transaction path");
-        foreach(var item in tx.Files)Require(Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|(?:sym|hcp|pal)_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid history filename");
+        foreach(var item in tx.Files)Require(HoganChain.IsFile(item.Name) || Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|(?:sym|hcp|pal)_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid history filename");
         Guard(Path.Combine(roster,tx.Relative));
         return tx;
     }
@@ -233,7 +233,7 @@ public sealed partial class Install
             p.Files.OrderBy(f=>f.Key=="wrestler.json").Select(f=>new Change(f.Key,Current(Path.Combine(plan.Folder,f.Key)),Sha(f.Value))).ToArray())
             {Token=token??Guid.NewGuid(),BatchAddition=token.HasValue && p.Replace==null,SharedEntrance=p.Files.ContainsKey("entrance.w13w")};
         foreach(var item in tx.Files){
-            Require(Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|(?:sym|hcp|pal)_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid filename");
+            Require(HoganChain.IsFile(item.Name) || Regex.IsMatch(item.Name,@"\A(wrestler\.json|photo\.bin|moves\.json|theme\.wav|titantron\.mp4|titantron\.m2v|(?:sym|hcp|pal)_\d{4}\.w13w|entrance\.w13w)\z"),"Invalid filename");
             string path=Path.Combine(plan.Folder,item.Name);
             if(item.Before!=null){
                 Require(p.Replace!=null && item.Name=="wrestler.json","Unmanaged file collision");
@@ -252,12 +252,18 @@ public sealed partial class Install
         Record(tx);
         try{
             Directory.CreateDirectory(plan.Folder);
+            if(tx.Files.Any(x=>HoganChain.IsFile(x.Name))){
+                string moves=Path.Combine(plan.Folder,"moves");
+                Guard(moves);Directory.CreateDirectory(moves);
+            }
             foreach(var item in tx.Files){
                 string dest=Path.Combine(plan.Folder,item.Name);
                 Require(Current(dest)==item.Before,"Concurrent edit detected");
                 File.Move(Path.Combine(temp,item.Name),dest,item.Before!=null);
             }
-            Verify(p.Identity);Record(tx with{State="Active"});Directory.Delete(temp);return plan;
+            Verify(p.Identity);Record(tx with{State="Active"});
+            if(Directory.Exists(Path.Combine(temp,"moves")))Directory.Delete(Path.Combine(temp,"moves"));
+            Directory.Delete(temp);return plan;
         }catch{Restore(tx);throw;}
     }
     public Transaction Verify(string id){
@@ -294,6 +300,10 @@ public sealed partial class Install
                 string temp=Path.Combine(dir,Guid.NewGuid().ToString("N"));
                 File.Copy(Path.Combine(dir,f.Before+".bak"),temp);File.Move(temp,dest,true);
             }
+        }
+        if(tx.Files.Any(x=>HoganChain.IsFile(x.Name)) && tx.Files.All(f=>f.Before==null)){
+            string moves=Path.Combine(folder,"moves");Guard(moves);
+            if(Directory.Exists(moves) && !Directory.EnumerateFileSystemEntries(moves).Any())Directory.Delete(moves);
         }
         if(tx.Files.All(f=>f.Before==null) && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())Directory.Delete(folder);
         Record(tx with{State="Restored"});return Verify(tx.Identity);

@@ -57,11 +57,116 @@ internal static partial class SmoothModel
             foreach(var w in v.Weights)n+=w.Weight*Vector3.Transform(v.Normal,rot[Bone(w)]);
             return n.LengthSquared()>1e-8f?Vector3.Normalize(n):v.Normal;
         }
+        // SYM's collarbone and upper-arm roll joints have no direct stock
+        // equivalents. The HD renderer can split swing from axial twist. Give
+        // the deltoid a half-swing and a swing-only joint on each side so the
+        // shoulder cap travels on an arc, without twisting the chest with it.
+        static readonly int[] arms=[12,19];
+        public object[] Helpers()=>Enumerable.Range(0,6).Select(i=>{
+            int driver=arms[i%2];
+            Vector3 p=rest[driver];
+            return (object)new{id=20+i,@base=i>=4?22+i%2:3,driver,
+                mode=i>=4?"twist":"swing",fraction=i is 2 or 3?1f:.5f,
+                pivot=new[]{p.X,p.Y,p.Z},axis=new float[]{0,-1,0}};
+        }).ToArray();
+
+        static float Ramp(float a,float b,float x){
+            float t=Math.Clamp((x-a)/(b-a),0,1);
+            return t*t*(3-2*t);
+        }
+        public (Vector3 Point,Influence[] Weights) Skin(Vertex v){
+            var original=v.Weights.GroupBy(Bone).Select(g=>new Influence(g.Key,g.Sum(w=>w.Weight))).ToArray();
+            int side=v.Position.X>=0?0:1,arm=arms[side];
+            float upper=original.Where(w=>w.Bone==arm).Sum(w=>w.Weight);
+            float collar=v.Weights.Where(w=>mapped[w.Bone]==3 && scene.Joints[w.Bone].Name.EndsWith("_sakotsu",StringComparison.OrdinalIgnoreCase)).Sum(w=>w.Weight);
+            var point=Point(v);
+            if((upper>0||collar>0) && original.All(w=>w.Bone is 2 or 3 || w.Bone==arm)){
+                // Scale the transition by this model's actual humerus length.
+                // Keep the medial chest and armpit pinned. Bring forward the
+                // clavicle over the outer shoulder using the source weights.
+                int elbow=side==0?11:16;
+                float length=Vector3.Distance(bind[arm],bind[elbow]);
+                Vector3 p=v.Position-bind[arm];
+                float along=Vector3.Dot(p,bind[elbow]-bind[arm])/(length*length);
+                float above=p.Y/length;
+                float cap=Ramp(-.24f,.10f,above);
+                float follow=Math.Clamp(upper+.28f*collar*Ramp(-.32f,.16f,along)*cap,0,1);
+                // Some PS2 shoulders jump from almost pure collar to pure
+                // upper arm in a single short edge. Ease the transition on
+                // the cap and narrow it inside the armpit. Only redistribute
+                // the source arm/collar share, fading out before the elbow.
+                float region=Ramp(-.42f,-.21f,above)*(1-Ramp(.4f,.60f,along));
+                float amount=.80f*region*Math.Min(1,upper+collar);
+                float start=.03f-.23f*Ramp(-.42f,.01f,above);
+                float target=Ramp(start,.46f,along);
+                follow+=amount*(target-follow);
+                if(follow>0 && along<.62f){
+                    // Apply the same adjustment to the bind position. A
+                    // mismatch here pulls the underarm loose when reaching.
+                    point+=(Vector3.Transform(p,rot[arm])-p)*(amount*(target-upper));
+                    // Rotate a point about the shoulder before posing it.
+                    // A straight average of the two T-pose positions shortens
+                    // the outer arc, leaving a dent when the arm swings out.
+                    var arc=rest[arm]+Vector3.Transform(p,Quaternion.Slerp(Quaternion.Identity,rot[arm],follow));
+                    point=Vector3.Lerp(point,arc,cap);
+                    float roll=Ramp(.02f,.615f,along);
+                    float chest=Math.Max(0,1-2*follow);
+                    float swing=Math.Max(0,2*follow-1);
+                    float middle=1-chest-swing;
+                    float spine=original.Where(w=>w.Bone==2).Sum(w=>w.Weight);
+                    original=[new(2,spine*chest),new(3,(1-spine)*chest),new(20+side,middle),
+                        new(22+side,swing*Math.Max(0,1-2*roll)),
+                        new(24+side,swing*(1-Math.Abs(1-2*roll))),new(arm,swing*Math.Max(0,2*roll-1))];
+                }
+            }
+            // The fourth HD bone byte is padding. Its first two weights
+            // are explicit and the third is the remainder.
+            var weights=original.Where(w=>w.Weight>=.001f).OrderByDescending(w=>w.Weight)
+                .ThenBy(w=>w.Bone).Take(3).ToArray();
+            float total=weights.Sum(w=>w.Weight);
+            if(!float.IsFinite(total)||total<=0||!float.IsFinite(point.LengthSquared()))
+                throw new InvalidDataException("Invalid Smooth Play vertex or bone weights.");
+            for(int j=0;j<weights.Length;j++)weights[j]=new(weights[j].Bone,weights[j].Weight/total);
+            return (point,weights);
+        }
         public int Owner(Triangle t)=>Corners(t).SelectMany(i=>scene.Vertices[i].Weights).GroupBy(Bone)
             .OrderByDescending(g=>g.Sum(w=>w.Weight)).ThenBy(g=>g.Key).First().Key;
     }
     static int[] Corners(Triangle t)=>[t.A,t.B,t.C];
     static Asset Decode(byte[] source)=>Weighted.Read(source,new("","","","",0,source.Length,"rig","",""));
+
+    // HCTP sometimes stores the two texture islands of one edge with
+    // slightly different float coordinates. Find a shared *position* within
+    // 0.005 model units (under a tenth of a native HD coordinate step).
+    // Only the skin key is shared. Corners keep their UVs and index order.
+    static Dictionary<Vector3,Vector3> SkinKeys(Scene scene)
+    {
+        const float epsilon=.005f;
+        var grid=new Dictionary<(int,int,int),List<Vector3>>();
+        var keys=new Dictionary<Vector3,Vector3>();
+        foreach(var vertex in scene.Vertices){
+            var v=vertex.Position;
+            if(keys.ContainsKey(v))continue;
+            if(!float.IsFinite(v.LengthSquared())||v.LengthSquared()>4096f*4096f)
+                throw new InvalidDataException("Smooth Play position outside the rig.");
+            int x=(int)MathF.Floor(v.X/epsilon),y=(int)MathF.Floor(v.Y/epsilon),z=(int)MathF.Floor(v.Z/epsilon);
+            float best=epsilon*epsilon;
+            Vector3 key=v;
+            for(int i=x-1;i<=x+1;i++)for(int j=y-1;j<=y+1;j++)for(int k=z-1;k<=z+1;k++){
+                if(!grid.TryGetValue((i,j,k),out var nearby))continue;
+                foreach(var q in nearby){
+                    float distance=Vector3.DistanceSquared(q,v);
+                    if(distance<best){key=q;best=distance;}
+                }
+            }
+            if(key==v){
+                if(!grid.TryGetValue((x,y,z),out var list))grid[(x,y,z)]=list=[];
+                list.Add(v);
+            }
+            keys.Add(v,key);
+        }
+        return keys;
+    }
 
     public static Dictionary<string,byte[]> Encode(byte[] source,int slot,IReadOnlyDictionary<int,uint>? attachments=null)
     {
@@ -73,29 +178,51 @@ internal static partial class SmoothModel
         var rig=new Rig(scene);
         using var pack=new Block();using var vb=new Block();using var dl=new Block();using var bl=new Block();using var desc=new Block();using var ix=new Block();
         int[][] bones=Enumerable.Range(0,28).Select(_=>new int[6]).ToArray();
-        foreach(var group in scene.Triangles.GroupBy(rig.Owner)){
-            int k=group.Key;var row=bones[k];row[0]=dl.At;row[2]=vb.At;row[4]=bl.At;
-            foreach(var mat in group.GroupBy(t=>t.Material)){
+        // The native HD blender writes each posed point back as a signed short
+        // relative to its draw bone. Rounding a shared edge in two different
+        // frames of reference opened cracks between otherwise identical vertices.
+        // Keep the entire surface in pelvis space. The native blend table still
+        // moves each point with its own 1-3 bones, including rigid limb points.
+        const int surfaceBone=1;
+        var keys=SkinKeys(scene);
+        var skin=new Dictionary<Vector3,(Vector3 Point,Influence[] Weights)>();
+        var passes=scene.Triangles.GroupBy(t=>t.Material).ToArray();
+        if(attachments!=null && attachments.Keys.Any(k=>!rig.order.Contains(k) || k==4))
+            throw new InvalidDataException("Entrance accessory refers to a missing body part.");
+        // Other bones can still own an independent entrance-only command.
+        foreach(int k in (attachments?.Keys??[]).Append(surfaceBone).Distinct().Order()){
+            var row=bones[k];row[0]=dl.At;row[2]=vb.At;row[4]=bl.At;
+            if(k==surfaceBone)foreach(var mat in passes){
                 int start=vb.At,first=ix.At;
                 var seen=new Dictionary<int,int>();
                 foreach(int i in mat.SelectMany(Corners)){
                     if(!seen.TryGetValue(i,out int index)){
-                        index=seen.Count;seen.Add(i,index);var v=scene.Vertices[i];var x=rig.Point(v);
-                        var weights=v.Weights.GroupBy(rig.Bone).Select(g=>new Influence(g.Key,g.Sum(w=>w.Weight))).ToArray();
+                        index=seen.Count;seen.Add(i,index);var v=scene.Vertices[i];
+                        // UV seams must keep both texture coordinates, but exactly
+                        // coincident points must deform identically across passes.
+                        var key=keys[v.Position];
+                        if(!skin.TryGetValue(key,out var joint)){
+                            joint=rig.Skin(v);
+                            skin.Add(key,joint);
+                        }
+                        var (x,weights)=joint;
                         if(weights.Length>1||weights[0].Bone!=k){
                             bl.I((vb.At-row[2])/16);bl.F(x.X);bl.F(x.Y);bl.F(x.Z);
                             for(int q=0;q<4;q++)bl.WriteByte((byte)(q<weights.Length?weights[q].Bone:k));
                             bl.F(weights[0].Weight);bl.F(weights.Length>1?weights[1].Weight:0);
                         }
                         vb.S(x.X*16);vb.S(x.Y*16);vb.S(x.Z*16);vb.S(0);
-                        vb.S(v.UV.X*2048);vb.S(v.UV.Y*1024);vb.U(uint.MaxValue);
+                        vb.S(v.UV.X*32768);vb.S(v.UV.Y*32768);vb.U(uint.MaxValue);
                     }
                     ix.I(index);
                 }
-                dl.Cmd(0xD9FFF9FF,1);dl.Cmd(0xD7000002,0xffffffff);
+                // Use all 15 positive ST bits even on a large PS2 atlas.
+                // The HD tile is 64 x 32. Undo the 16x/32x precision boost
+                // with the display list scale, then restore normal scaling.
+                dl.Cmd(0xD9FFF9FF,1);dl.Cmd(0xD7000002,0x10000800);
                 dl.Cmd(0xFD10003F,(uint)mat.Key*4096);dl.Cmd(0xF5102000,0x07000000);dl.Cmd(0xF3000000,0x077ff100);
                 dl.Cmd(0xF5102000,0);dl.Cmd(0xF2000000,0x000fc07c);dl.Cmd(0xFCFFFFFF,0xFFFCF279);
-                dl.Cmd(0x64000034,(uint)desc.At);
+                dl.Cmd(0x64000034,(uint)desc.At);dl.Cmd(0xD7000002,0xffffffff);
                 desc.I(start);desc.I(seen.Count);desc.I(first);desc.I((ix.At-first)/12);
             }
             // The game selects the entrance stream only during a walkout. The match
@@ -104,12 +231,10 @@ internal static partial class SmoothModel
                 dl.Cmd(0x64000102,payload);
             dl.Cmd(0xDF000000,0);row[1]=(dl.At-row[0])/8;row[3]=(vb.At-row[2])/16;row[5]=(bl.At-row[4])/28;
         }
-        if(attachments!=null && attachments.Keys.Any(k=>(uint)k>=bones.Length || bones[k][1]==0))
-            throw new InvalidDataException("Entrance accessory refers to a missing body part.");
         pack.Write(new byte[6*4096]);
         int Add(Block data){while(pack.At%16!=0)pack.WriteByte(0);int off=pack.At;pack.Write(data.ToArray());return off;}
         var joints=rig.order.Where(b=>b!=1&&b!=4).Select(b=>new object[]{b,b==5?3:rig.parents[b],rig.rest[b].X,rig.rest[b].Y,rig.rest[b].Z}).ToArray();
-        var meta=new {vtx_off=Add(vb),vtx_bytes=vb.At,dl_off=Add(dl),dl_bytes=dl.At,bl_off=Add(bl),ha_off=0,hand_r_n=0,hand_l_n=0,desc_off=Add(desc),desc_bytes=desc.At,idx_off=Add(ix),bones,joints};
+        var meta=new {vtx_off=Add(vb),vtx_bytes=vb.At,dl_off=Add(dl),dl_bytes=dl.At,bl_off=Add(bl),ha_off=0,hand_r_n=0,hand_l_n=0,desc_off=Add(desc),desc_bytes=desc.At,idx_off=Add(ix),bones,joints,helpers=rig.Helpers()};
         using var pictures=new MemoryStream();using var writer=new BinaryWriter(pictures);
         writer.Write("NMT1"u8);writer.Write(6);
         for(int i=0;i<6;i++){

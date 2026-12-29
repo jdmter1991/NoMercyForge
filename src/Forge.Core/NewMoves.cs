@@ -14,13 +14,18 @@ public static class NewMoves
     {
         if (e.Kind != "Wrestler" || e.Id.Length != 4)
             throw new ArgumentException("Select a wrestler to suggest moves.", nameof(e));
-        if(e.ReplacementName=="Scott Hall")return new("triple_h",null,"Scott Hall inherits a heavyweight moveset. The original slot's moves are omitted.",0);
+        if(e.ReplacementName=="Scott Hall"){
+            int?[][] hall=Enumerable.Range(0,292).Select(_=>new int?[]{null,0,0,0}).ToArray();
+            hall[70]=[1530,1,0,1];hall[72]=[1530,1,0,0];hall[30]=[920,0,0,0];
+            return new("triple_h",JsonSerializer.Serialize(new{slots=hall}),
+                "Scott Hall uses Insider Edge for the front SPECIAL and a Powerslam. The original slot's moves are omitted.",3);
+        }
         if(e.ReplacementName=="Shane McMahon")return new("shane_mcmahon",null,"Inherits Shane McMahon's stock moves.",0);
-        if(e.Hctp)return new(Unm.StockHeightCode(Package.Candidate(e))!=null?Package.Candidate(e):"kane",null,"HCTP models inherit the selected No Mercy moveset.",0);
+        if(Package.IsHogan(e))return new(Unm.HoganBase,Unm.HoganMoves(),Unm.MoveReport(),Unm.HoganOverrideCount);
+        if(e.Hctp)return PainMoves.Suggest(e,profile);
         string key = "0" + e.Id[..3];
         if (profile != null && (profile.Profile != key || profile.Name != e.Name))
             throw new ArgumentException("The move profile belongs to a different wrestler.", nameof(profile));
-        if (key == "0032") return new("kane", Unm.HoganMoves(), Unm.MoveReport(), 10);
 
         // A null move leaves all three flags and the original selection to the base.
         // Keep ordinary and SPECIAL controls separate. No animation data, custom
@@ -35,6 +40,8 @@ public static class NewMoves
                 if (slots[i][0] != null) throw new InvalidOperationException("Duplicate move slot " + i);
                 slots[i][0] = move;
                 if (i is 70 or 72 or 81 or 83 or 262) slots[i][1] = 1;
+                if(i is 70 or 81 or 94 or 128 or 155 or 156 or 157 or 158 or 188 or 192 or 196 or 198 or 209 or 211 or 262)
+                    slots[i][3]=1;
                 count++;
             }
             string role = slots[positions[0]][1] == 1 ? "SPECIAL, " : "";
@@ -437,7 +444,7 @@ public static class NewMoves
             Match(34, "Shoulder Back Toss 1", "Back Body Flip", 3140, 92);
             Match(34, "Shoulder Back Toss 2", "Back Body Flip", 3140, 92);
         }
-        lines.Insert(0, $"{count} No Mercy slot choices for a new {e.Name}. The other {292-count} slots come from the selected base.");
+        lines.Insert(0, $"{count} No Mercy slot choices for {e.Name}. The other {292-count} slots come from the selected base.");
         lines.Add("These are native approximations. The arrow shows the source move and its substitute. SPECIAL marks a flagged slot. Other matches keep regular controls.");
         return new(donor, JsonSerializer.Serialize(new { slots }), string.Join(Environment.NewLine, lines), count);
     }

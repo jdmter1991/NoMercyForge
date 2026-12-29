@@ -168,6 +168,48 @@ internal static partial class SmoothModel
         return keys;
     }
 
+    // The client blends the body every frame but applies finger offsets only
+    // when the pose changes. The two writers must never own the same vertex.
+    // Use wrist-local coordinates reflected into the same space on both sides.
+    static int Finger(Vector3 p,float length,out Vector3 closed)
+    {
+        closed=p;
+        if(length<=0)return -1;
+        float reach=-p.Y/length,z=p.Z/length,x=p.X/length;
+        if(z>.245f && x<-.055f){
+            float fold=Math.Clamp((reach-.30f)/.25f,0,1);
+            if(fold<=0)return -1;
+            closed+=new Vector3(.045f,-.015f,-.34f)*length*fold;
+            return 0;
+        }
+        int digit=z>.095f?1:z>-.08f?2:z>-.215f?3:4;
+        float root=digit==4?.45f:.51f;
+        float t=reach-root;
+        if(t<=0)return -1;
+        // Bend the knuckle first, then wrap the two outer segments
+        // around the palm. Rotate thickness along with the finger.
+        float span=digit==4?.34f:digit==2?.49f:.435f;
+        float angle=1.12f+1.94f*Math.Clamp(t/span,0,1);
+        float radius=span/1.94f;
+        float mid=digit switch{1=>.059f,2=>.077f,3=>.045f,_=>.012f};
+        float depth=x-mid;
+        closed=length*new Vector3(mid+radius*(MathF.Cos(angle)-MathF.Cos(1.12f))+depth*MathF.Cos(angle),
+            -root-radius*(MathF.Sin(angle)-MathF.Sin(1.12f))+depth*MathF.Sin(angle),z);
+        return digit;
+    }
+
+    static void WriteFinger(Block table,int index,int bone,Vector3 relative,float length)
+    {
+        float sign=bone==9?1:-1;
+        relative.X*=sign;
+        int digit=Finger(relative,length,out var closed);
+        if(digit<0)return;
+        Vector3 delta=16*(closed-relative);
+        table.I(index);table.S(delta.X*sign);table.S(delta.Y);table.S(delta.Z);
+        // SYM's model is already straight, so the open endpoint is neutral.
+        table.S(0);table.S(0);table.S(0);table.U((uint)digit<<24);
+    }
+
     public static Dictionary<string,byte[]> Encode(byte[] source,int slot,IReadOnlyDictionary<int,uint>? attachments=null)
     {
         if(slot is <0 or >13) throw new ArgumentOutOfRangeException(nameof(slot));
@@ -181,18 +223,39 @@ internal static partial class SmoothModel
         // The native HD blender writes each posed point back as a signed short
         // relative to its draw bone. Rounding a shared edge in two different
         // frames of reference opened cracks between otherwise identical vertices.
-        // Keep the entire surface in pelvis space. The native blend table still
+        // Keep the body in pelvis space. The native blend table still
         // moves each point with its own 1-3 bones, including rigid limb points.
         const int surfaceBone=1;
         var keys=SkinKeys(scene);
         var skin=new Dictionary<Vector3,(Vector3 Point,Influence[] Weights)>();
-        var passes=scene.Triangles.GroupBy(t=>t.Material).ToArray();
+        foreach(var v in scene.Vertices){
+            var key=keys[v.Position];
+            if(!skin.ContainsKey(key))skin.Add(key,rig.Skin(v));
+        }
+        using var hands=new Block();
+        int right=0;
+        var length=new float[20];
+        foreach(var (point,w) in skin.Values)
+            if(w.Length==1 && w[0].Bone is 9 or 17){
+                int h=w[0].Bone;
+                length[h]=Math.Max(length[h],rig.rest[h].Y-point.Y);
+            }
+        int DrawBone(Triangle triangle){
+            foreach(int i in Corners(triangle)){
+                var (x,w)=skin[keys[scene.Vertices[i].Position]];
+                if(w.Length!=1 || w[0].Bone is not (9 or 17))continue;
+                int h=w[0].Bone;
+                if(length[h]>0 && rig.rest[h].Y-x.Y>.25f*length[h])return h;
+            }
+            return surfaceBone;
+        }
+        var passes=scene.Triangles.ToLookup(DrawBone);
         if(attachments!=null && attachments.Keys.Any(k=>!rig.order.Contains(k) || k==4))
             throw new InvalidDataException("Entrance accessory refers to a missing body part.");
         // Other bones can still own an independent entrance-only command.
-        foreach(int k in (attachments?.Keys??[]).Append(surfaceBone).Distinct().Order()){
+        foreach(int k in (attachments?.Keys??[]).Concat(passes.Select(g=>g.Key)).Distinct().Order()){
             var row=bones[k];row[0]=dl.At;row[2]=vb.At;row[4]=bl.At;
-            if(k==surfaceBone)foreach(var mat in passes){
+            foreach(var mat in passes[k].GroupBy(t=>t.Material)){
                 int start=vb.At,first=ix.At;
                 var seen=new Dictionary<int,int>();
                 foreach(int i in mat.SelectMany(Corners)){
@@ -201,16 +264,14 @@ internal static partial class SmoothModel
                         // UV seams must keep both texture coordinates, but exactly
                         // coincident points must deform identically across passes.
                         var key=keys[v.Position];
-                        if(!skin.TryGetValue(key,out var joint)){
-                            joint=rig.Skin(v);
-                            skin.Add(key,joint);
-                        }
-                        var (x,weights)=joint;
+                        var (x,weights)=skin[key];
                         if(weights.Length>1||weights[0].Bone!=k){
                             bl.I((vb.At-row[2])/16);bl.F(x.X);bl.F(x.Y);bl.F(x.Z);
                             for(int q=0;q<4;q++)bl.WriteByte((byte)(q<weights.Length?weights[q].Bone:k));
                             bl.F(weights[0].Weight);bl.F(weights.Length>1?weights[1].Weight:0);
                         }
+                        else if(k is 9 or 17)
+                            WriteFinger(hands,(vb.At-row[2])/16,k,x-rig.rest[k],length[k]);
                         vb.S(x.X*16);vb.S(x.Y*16);vb.S(x.Z*16);vb.S(0);
                         vb.S(v.UV.X*32768);vb.S(v.UV.Y*32768);vb.U(uint.MaxValue);
                     }
@@ -225,6 +286,7 @@ internal static partial class SmoothModel
                 dl.Cmd(0x64000034,(uint)desc.At);dl.Cmd(0xD7000002,0xffffffff);
                 desc.I(start);desc.I(seen.Count);desc.I(first);desc.I((ix.At-first)/12);
             }
+            if(k==9)right=hands.At/20;
             // The game selects the entrance stream only during a walkout. The match
             // stream has no geometry. In both cases the body stays in the HD pass.
             if(attachments!=null && attachments.TryGetValue(k,out var payload))
@@ -234,7 +296,7 @@ internal static partial class SmoothModel
         pack.Write(new byte[6*4096]);
         int Add(Block data){while(pack.At%16!=0)pack.WriteByte(0);int off=pack.At;pack.Write(data.ToArray());return off;}
         var joints=rig.order.Where(b=>b!=1&&b!=4).Select(b=>new object[]{b,b==5?3:rig.parents[b],rig.rest[b].X,rig.rest[b].Y,rig.rest[b].Z}).ToArray();
-        var meta=new {vtx_off=Add(vb),vtx_bytes=vb.At,dl_off=Add(dl),dl_bytes=dl.At,bl_off=Add(bl),ha_off=0,hand_r_n=0,hand_l_n=0,desc_off=Add(desc),desc_bytes=desc.At,idx_off=Add(ix),bones,joints,helpers=rig.Helpers()};
+        var meta=new {vtx_off=Add(vb),vtx_bytes=vb.At,dl_off=Add(dl),dl_bytes=dl.At,bl_off=Add(bl),ha_off=Add(hands),hand_r_n=right,hand_l_n=hands.At/20-right,desc_off=Add(desc),desc_bytes=desc.At,idx_off=Add(ix),bones,joints,helpers=rig.Helpers()};
         using var pictures=new MemoryStream();using var writer=new BinaryWriter(pictures);
         writer.Write("NMT1"u8);writer.Write(6);
         for(int i=0;i<6;i++){

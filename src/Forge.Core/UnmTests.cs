@@ -47,6 +47,42 @@ public static class UnmTests
         return (Unm.Model(scene,[a,b],90),Unm.Model(coat,[a,b],90));
     }
 
+    static void CheckHands(Scene scene, Surface a, Surface b)
+    {
+        var points=new List<Vertex>(scene.Vertices);
+        var faces=new List<Triangle>(scene.Triangles);
+        foreach(int sign in new[]{1,-1}){
+            int hand=sign==1?7:13;
+            int first=points.Count;
+            foreach(var (reach,height,z) in new[]{(.56f,-.21f,.36f),(.95f,.06f,.18f),(1f,.07f,0f),(.93f,.04f,-.15f),(.8f,.01f,-.28f)})
+                points.Add(new(new(sign*(3+reach),2+height,z),Vector3.UnitZ,Vector2.Zero,Vector4.One,[new(hand,1)]));
+            points.Add(points[first] with{UV=Vector2.One});
+            faces.Add(new(first,first+1,first+2,0,2));
+            faces.Add(new(first+3,first+4,first+5,1,3));
+        }
+        var input=scene with{Vertices=points.ToArray(),Triangles=faces.ToArray()};
+        var hd=SmoothModel.Encode(Unm.Model(input,[a,b],90),0);
+        using var doc=JsonDocument.Parse(hd["hd.json"]);
+        var m=doc.RootElement;
+        var pack=hd["hd.bin"];
+        int pos=m.GetProperty("ha_off").GetInt32();
+        foreach(int bone in new[]{9,17}){
+            var row=m.GetProperty("bones")[bone];
+            int count=m.GetProperty(bone==9?"hand_r_n":"hand_l_n").GetInt32();
+            Check(count==6 && row[3].GetInt32()==6 && row[5].GetInt32()==0,"independent hand pose stream");
+            int mask=0;
+            for(int i=0;i<count;i++){
+                var record=pack.AsSpan(pos+20*i,20);
+                Check(BinaryPrimitives.ReadInt32BigEndian(record)==i && record[16]<5 &&
+                    record.Slice(4,6).IndexOfAnyExcept((byte)0)>=0 && record.Slice(10,6).IndexOfAnyExcept((byte)0)<0,
+                    "hand point and closed/open offsets");
+                mask|=1<<record[16];
+            }
+            Check(mask==31 && pack.AsSpan(pos+4,16).SequenceEqual(pack.AsSpan(pos+104,16)),"five digits and shared thumb seam");
+            pos+=20*count;
+        }
+    }
+
     static void CheckShoulder(Scene scene,Surface a,Surface b)
     {
         // Distinct UV islands in two materials, with fractional disagreement
@@ -129,6 +165,9 @@ public static class UnmTests
         }
         Reject(()=>CpuLogic.FromValues(6,0,1,70,1,0,0,2,1,1,1,1,0));
         Reject(()=>CpuLogic.FromValues(0,0,1,511,1,0,0,2,1,1,1,1,0));
+        var cpu=CpuLogic.Read(CpuLogic.HoganWhip.Apply(stock,true));
+        Check(cpu==CpuLogic.HoganWhip && cpu.FirstChoice==94 && cpu.LateGround==3 && cpu.SecondChoice==0,
+            "CPU rebound preference with late pickups");
         Reject(()=>CpuLogic.Hogan.Apply(new byte[215],false));
         Check(HoganChain.Expand([0,0,0,6,3,65,66,0xee,0xf1],6).AsSpan().SequenceEqual("ABABAB"u8),
             "Rev 1 overlapping copy");
@@ -221,6 +260,7 @@ public static class UnmTests
         CheckStockMotion();
         var (scene,a,b)=Sample();
         CheckShoulder(scene,a,b);
+        CheckHands(scene,a,b);
         CheckMoves();
         var joints=scene.Joints;
         var vertices=scene.Vertices;

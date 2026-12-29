@@ -33,6 +33,10 @@ public sealed record CpuLogic(int Style,int EarlyStanding,int EarlyGround,int Fi
     // strike plan. The native legdrop extra handles SPECIAL at the head.
     public static CpuLogic Hogan {get;}=new(0,0,1,209,1,0,0,2,1,1,1,1,0);
 
+    // Single-minded CPU plan. Prefer the rebound special, then let the
+    // stock AI choose whether to whip, counter a whip or grapple directly.
+    public static CpuLogic HoganWhip {get;}=new(4,0,0,94,0,3,0,0,1,1,0,0,0);
+
     internal static CpuLogic Read(ReadOnlySpan<byte> moveset)
     {
         Require(moveset.Length==216,"Expected a 216-byte moveset.");

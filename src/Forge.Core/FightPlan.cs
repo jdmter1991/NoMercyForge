@@ -23,7 +23,7 @@ public sealed record FightPlan(string Base,string? SourceCpu,CpuLogic? Stock,Cpu
         bool chain=hogan && options.SourceMoves && options.BootLegDrop!=false && c.Records!=null;
         if(chain)moves=HoganChain.Link(moves);
         int route=options.SourceMoves?Signature(e,moves):0;
-        var suggested=chain?CpuLogic.Hogan with{FirstChoice=70}:
+        var suggested=chain?CpuLogic.HoganWhip:
             hogan && options.SourceMoves?CpuLogic.Hogan:
             stock==null?null:Estimate(e,source,stock,route);
         bool write=options.SourceLogic && row!=null;
@@ -32,7 +32,7 @@ public sealed record FightPlan(string Base,string? SourceCpu,CpuLogic? Stock,Cpu
             !write?c.LogicRom==null?"Select your USA Rev 1 ROM for CPU settings. Moves still work without it.":
                 "This custom base has no matching Rev 1 record. Its CPU settings are inherited.":
             options.Custom!=null?"Your CPU choices apply to all outfits.":
-            chain?"Power style, frequent taunts and a preference for the front SPECIAL combo.":
+            chain?"Frequent taunts and aggressive strikes. Hogan favors the Irish whip SPECIAL and picks up grounded opponents late in the match.":
             hogan && options.SourceMoves?"Power style, frequent taunts and a preference for the Leg Drop at the head.":
             e.ReplacementName!=null?"Uses the corrected wrestler’s base and reviewed moves. The original slot's behavior is ignored.":
             source==null?"Inherits the selected base, with a preferred move when mapped.":

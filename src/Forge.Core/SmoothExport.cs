@@ -1,0 +1,131 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using static Forge.Core.Formats;
+namespace Forge.Core;
+
+public sealed record SmoothEntry(string Id,string Name,int FirstSlot,string[] Outfits,int[] EntrancePieces,bool HasTheme,bool HasVideo);
+
+internal sealed class SmoothExport
+{
+    internal const string Root="Smooth Play";
+    readonly string stage;
+    readonly HashSet<string> ids=new(StringComparer.OrdinalIgnoreCase);
+    readonly List<string> hidden=[];
+    readonly List<string> contents=[];
+    SmoothWardrobe wardrobe=new();
+    int slot,pack;
+    public List<string> Packs{get;}=[];
+    readonly List<SmoothEntry> entries=[];
+    public SmoothExport(string stage,int startingPack){this.stage=stage;pack=startingPack;}
+    string Folder=>Path.Combine(stage,Root,$"Roster {pack:D2}");
+    string Roster=>Path.Combine(Folder,"wrestlers");
+    internal static void Write(string dir,string name,byte[] data){
+        string path=Path.Combine(dir,name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var stream=new FileStream(path,FileMode.CreateNew);
+        stream.Write(data);
+    }
+    public void Add(Package p,CancellationToken cancel,string? firstOutfit=null){
+        var profile=JsonNode.Parse(p.Files["wrestler.json"])!.AsObject();
+        var models=profile["wwe13_models"]!.AsArray().Select(v=>v!.GetValue<string>()).ToArray();
+        Require(models.Length is >=1 and <=4,"Expected one to four outfits.");
+        Require(models.All(m=>p.Files.ContainsKey(m) && m.EndsWith(".w13w",StringComparison.OrdinalIgnoreCase)) && models.Distinct().Count()==models.Length,"Invalid model list.");
+        Require(p.Files.GetValueOrDefault("photo.bin")?.Length==2080,"Invalid wrestler portrait.");
+        if(firstOutfit!=null){
+            int index=Array.FindIndex(models,m=>Path.GetFileNameWithoutExtension(m).Split('_').Last()==firstOutfit);
+            Require(index>=0,"The selected outfit is missing from this wrestler.");
+            (models[0],models[index])=(models[index],models[0]);
+        }
+        var looks=new SmoothModel.Layer[models.Length][];
+        for(int i=0;i<models.Length;i++){
+            cancel.ThrowIfCancellationRequested();
+            var entrance=p.FolderLooks?.Single(x=>x.Model==models[i]).Entrance;
+            if(models.Length==1)entrance=p.Files.GetValueOrDefault("entrance.w13w");
+            looks[i]=SmoothModel.Layers(p.Files[models[i]],entrance);
+        }
+        if(slot+models.Length>14 || wardrobe.Count+looks.Sum(x=>x.Length)>SmoothWardrobe.Capacity)Finish();
+        if(slot==0)pack++;
+        ids.Add(p.Identity);
+        string[] outfits=models.Select(m=>Path.GetFileNameWithoutExtension(m).Split('_').Last()).ToArray();
+        int[] pieces=looks.Select(l=>l.Length).ToArray();
+        string label=profile["name"]?.GetValue<string>()??p.Identity.Replace('_',' ').ToUpperInvariant();
+        entries.Add(new(p.Identity,label,slot,outfits,pieces,p.Files.ContainsKey("theme.wav"),p.Files.ContainsKey("titantron.m2v")));
+        contents.Add(label+"   |   "+string.Join("   /   ",outfits.Select((m,i)=>$"Type {i+1}  {m}"+(pieces[i]>0?" + entrance":""))));
+        profile.Remove("wwe13_models");profile.Remove("entrance_model");
+        var files=new Dictionary<string,byte[]>();
+        files["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(profile);
+        files["photo.bin"]=p.Files["photo.bin"];
+        if(p.Files.TryGetValue("moves.json",out var moves))files["moves.json"]=moves;
+        // One source-quality copy per wrestler for the optional companion. Play.cmd
+        // can still run the stock client alone using its own encoded tracks.
+        var media=Path.Combine(Folder,"Media",p.Identity);
+        if(p.Files.TryGetValue("theme.wav",out var theme)){
+            Write(media,"theme.wav",theme);
+            NativeMedia.Theme(theme,files,cancel);
+        }
+        if(p.Files.TryGetValue("titantron.m2v",out var video)){
+            Write(media,"titantron.m2v",video);
+            files["video.bin"]=NativeMedia.Video(video,cancel);
+        }
+        string Main(int n)=>Path.Combine(Roster,"Forge",$"model_{n:D2}");
+        string root=Main(slot);
+        var costumes=new List<object>();
+        // Pack numbers follow the game's path sort. Extra folders hold only the alternate
+        // full meshes, with the primary profile's costume descriptors selecting the packs.
+        for(int i=0;i<models.Length;i++,slot++){
+            cancel.ThrowIfCancellationRequested();
+            string dir=Main(slot);
+            var layers=wardrobe.Register(Roster,hidden,looks[i]);
+            var hd=SmoothModel.Encode(p.Files[models[i]],slot,layers);
+            foreach(string k in new[]{"hd.bin","hd.json","pictures.pak"})Write(dir,k,hd[k]);
+            if(i==0)Write(root,"model/part.bin",hd["model/part.bin"]);
+            else{
+                string id=$"forge_costume_{slot:D2}";
+                hidden.Add(id);
+                Write(dir,"wrestler.json",JsonSerializer.SerializeToUtf8Bytes(new{id,name="FORGE",short_name="FORGE",based_on=p.Donor,@class="wrestler"}));
+                Write(dir,"photo.bin",p.Files["photo.bin"]);
+            }
+            string descriptor=$"c{i}.bin";
+            Write(root,"model/"+descriptor,hd["model/smooth.bin"]);
+            var c=JsonNode.Parse(hd["model/model.json"])!["costumes"]![0]!.DeepClone();
+            c["descriptor"]=descriptor;costumes.Add(c);
+        }
+        while(costumes.Count<4)costumes.Add(costumes[0]);
+        files["model/model.json"]=JsonSerializer.SerializeToUtf8Bytes(new{files=new[]{"part.bin"},costumes});
+        foreach(var (name,data) in files)Write(root,name,data);
+    }
+    public bool Finish(){
+        if(slot==0)return false;
+        foreach(string id in Install.StockIds.Except(ids)){
+            Write(Path.Combine(Roster,"No Mercy",id),"wrestler.json",JsonSerializer.SerializeToUtf8Bytes(new{id,builtin=id}));
+        }
+        Write(Roster,"families.json",JsonSerializer.SerializeToUtf8Bytes(new{hidden=hidden.Select(wrestler=>new{wrestler})}));
+        string script="""
+@echo off
+setlocal DisableDelayedExpansion
+pushd "%~dp0..\.."
+if not exist "Ultimate No Mercy.exe" (
+  echo Copy the Smooth Play folder beside Ultimate No Mercy.exe first.
+  pause
+  popd
+  exit /b 1
+)
+if exist "NoMercyForge\NoMercyForge.exe" (
+  "NoMercyForge\NoMercyForge.exe" --play "%CD%" "%~dp0."
+  popd
+  exit /b
+)
+set "WCW_CONTENT_DIR=%CD%\content"
+set "WCW_WRESTLERS_DIR=%~dp0wrestlers"
+set "WCW_MEDIA=0"
+"Ultimate No Mercy.exe"
+popd
+""";
+        Write(Folder,"Play.cmd",Encoding.ASCII.GetBytes(script.ReplaceLineEndings("\r\n")+"\r\n"));
+        Write(Folder,"Roster.txt",Encoding.UTF8.GetBytes(string.Join(Environment.NewLine,contents)));
+        Write(Folder,"Roster.json",JsonSerializer.SerializeToUtf8Bytes(entries,new JsonSerializerOptions{WriteIndented=true}));
+        Packs.Add(Path.GetFileName(Folder));
+        ids.Clear();hidden.Clear();contents.Clear();entries.Clear();wardrobe=new();slot=0;return true;
+    }
+}

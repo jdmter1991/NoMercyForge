@@ -68,7 +68,7 @@ public partial class TexturePicker:Window
             }
         }
         Add(entry);
-        if(source.Reviewed && !source.Pal && !source.Hctp && Package.EntranceLayer(entry) is string id)Add(source.Find(id));
+        if(source.Reviewed && !source.Hctp && Package.EntranceLayer(entry) is string id)Add(source.Find(id));
         Maps.ItemsSource=rows;
         Actions.IsEnabled=rows.Count>0;
         if(rows.Count>0)Maps.SelectedIndex=Math.Min(index,rows.Count-1);

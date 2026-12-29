@@ -5,28 +5,28 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 ## Start here
 
 1. Extract the entire portable ZIP to a new folder. Keep the executable beside its DLLs. Use an initialized, separate portable copy of Ultimate No Mercy. Let it import your WWF No Mercy (USA) (Rev 1) ROM once and close it.
-2. Run `NoMercyForge.exe`. Select a supported ISO and the folder containing `Ultimate No Mercy.exe`, `portable.txt`, and `wrestlers`. Click **Load** if you typed a path. You can also pass the two paths as arguments.
-3. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI. Restore an older managed export before reinstalling with media. Repeating the operation skips managed matches. Custom folders are protected.
-4. **Export to No Mercy** on the right handles a single selection. A match defaults to replacement. For a new wrestler review the suggested base, **Moveset**, optional entrance media and height. The file review shows the exact destination. Choose Yes to apply. Switch outfit thumbnails freely. All distinct outfits export in a fixed order by default. The first is also the fallback when the game requests an unused slot.
-5. Open **Title belts** for the five mapped championship previews. **Export and Sync 5 Titles** installs the stock texture replacements and fits a separate 3D entrance belt to each supported, currently recorded champion. Run this again after changing champions, importing a holder or playing for the first time if no active reign has been recorded. Close the game before syncing.
-6. Start the game normally. Find additions on the Shut Your Mouth page. File verification checks bytes. Inspect entrances, attire changes and grapples in the game to assess the fit.
+2. Open `NoMercyForge.exe`, select the ISO and choose **Export folder** for a portable pack or **Game folder** to add a separate roster to an initialized install. Use **Load** if you typed a path.
+3. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI.
+4. Use **Export Smooth Play** for a single wrestler. Pick **This outfit only** to keep just the selected look. Every mapped outfit receives its own entrance gear. The full-detail body stays active for the whole match.
+5. Open **Title belts** to preview or export championship textures. Title synchronization is a separate operation for installed profiles. It does not update a portable Smooth Play roster.
+6. Turn on **Smooth Motion** and **Full Entrances** in Ultimate No Mercy. Open **Smooth Play…** in Forge, choose your game folder and roster, then select **Launch game** or **Create shortcut…**. The shortcut launches the companion and game together.
 
-## Copy to another Ultimate No Mercy installation
+## One Smooth Play export
 
-Choose **Export to → Export folder** and browse to a parent directory. Load the source, then choose a wrestler, matching roster, arena or title textures. The tool creates **Export** in that directory. Folder mode uses the standard 64 built-in wrestler IDs and needs no installed game. The direct **Ultimate No Mercy** mode still verifies the selected installation and records undo history.
+**Export folder** writes `Export/Smooth Play/Roster 01` under the selected parent. **Game folder** places `Smooth Play/Roster 01` beside the game. Existing rosters stay intact. Subsequent exports get the next available number. Each folder has a readable `Roster.txt` with Type numbers and entrance availability. Keep the whole numbered folder together. Other No Mercy wrestlers use the game’s built-ins.
 
-Close the game. Back up the files you plan to replace. Copy the **contents** of Export beside Ultimate No Mercy.exe in an initialized, compatible installation. Merge the folders and replace matching stock wrestler.json files. Avoid merging onto custom wrestlers or an existing managed installation. Manual copies create no undo records. Champion-specific entrance belts depend on the target save and require direct title sync.
+To play without Forge, copy **Smooth Play** beside `Ultimate No Mercy.exe` and open the chosen roster’s `Play.cmd`. The script selects the roster just for this game process. If the portable tool is at `NoMercyForge/NoMercyForge.exe` beside the game, `Play.cmd` starts it with the game. Opening the game EXE directly uses its regular roster. Nothing is installed at Windows startup.
 
-- Stock upgrades go in `wrestlers/No Mercy/<id>`.
-- Additions go in `wrestlers/Shut Your Mouth/<id>` or `wrestlers/Here Comes the Pain/<id>`.
-- Arena and title data go in `arenas/sym_2002_stage00` and `texturepacks/NoMercyForge_SYM_Titles`.
+- Each roster supports up to 14 custom HD outfits on the tested GitHub build. Larger selections split between wrestlers. One character’s outfits stay together. If a batch needs more than 24 separate entrance pieces it also starts another roster.
+- **Source-quality media** starts with Forge by default. Stereo themes play at the disc sample rate. The full-screen TitanTron uses the original 352 × 240, 29.97 fps SYM video in a separate window over the foreground game during the video step. Enable full-screen TitanTrons and use windowed or borderless mode. The moving arena screen stays in the client’s native format.
+- For native playback, turn off the source-media box in **Smooth Play…**. Forge supplies 10,787 Hz mono VADPCM and 64 × 64 indexed video at 7.5 fps. The stock client can show an original video for a replacement or a black full-screen segment for a new wrestler. Keep Forge playback enabled for disc media. If playing without Forge, you can turn off Full Screen TitanTrons while keeping the arena screen on. Arena and title data still go under `arenas` and `texturepacks`.
 
-The same parent can collect distinct exports. Choose another parent when replacing a previously exported item. The CLI supports the same layout.
+To test the two wrestlers together, create the parent folder and run the first export below. `--first-outfit 0320` makes the yellow-bandanna Hogan Type 1 and retains the other outfits. Leave it out to keep the default Hollywood order.
 
 ```powershell
-New-Item -ItemType Directory -Force ./Mod
-./forge.exe export-folder --source game.iso --out ./Mod --matches
-./forge.exe export-folder --source game.iso --out ./Mod --entry 0322
+New-Item -ItemType Directory -Force ./Mod | Out-Null
+./forge.exe export-folder --source game.iso --out ./Mod --matches --select 0322,0000 --first-outfit 0320
+./forge.exe smooth-play --source ./Mod/Export --game "path to Ultimate No Mercy" --companion
 ./forge.exe export-folder --source game.iso --out ./Mod --titles
 ```
 
@@ -36,7 +36,7 @@ For a single stock replacement use `--entry 0070 --upgrade` instead of `--matche
 
 ## Disc profiles and PAC Editor
 
-Use the reviewed NTSC SYM disc for the full workflow. PAL SYM (SLES_512.83, fingerprint prefix `030180b13b59`) and NTSC HCTP (SLUS_207.87, `729a0ede8dba`) support wrestler models, previews, portraits and outfit export. Their media, entrance overlays and championship sync are unmapped. HCTP additions inherit donor moves. The first four full outfits fill the four slots. Use the CLI with --one-outfit for extra variants. Restore an existing upgrade before switching discs.
+Use the reviewed NTSC SYM disc for the full workflow. PAL SYM (SLES_512.83, fingerprint prefix `030180b13b59`) supports models and mapped entrance pieces, including region-specific Rock, Undertaker and Dudley slots. NTSC HCTP (SLUS_207.87, `729a0ede8dba`) supports wrestler models, previews, portraits and outfit export. HCTP entrance gear is unmapped. Both additional discs lack mapped theme, TitanTron and championship sync. HCTP additions inherit donor moves. The first four full outfits fill the four slots.
 
 The default fit estimates standing height from the primary mesh and uses the No Mercy height code in inches for normal presets. The 2002 Hogan addition uses 6′6″ (code 18) across all outfits and entrances. Special body presets use source proportions. All outfits share the same scale correction. Stances, footwear, hair and camera perspective can change the visible height.
 
@@ -59,7 +59,7 @@ Use the exact names returned by the listing. Add `--unpack` to pac-extract to ex
 | Source build | SLUS_204.83 NTSC. The reviewed five-archive fingerprint begins `c929cc0bccf7`. The loader accepts an ISO, a matching extracted tree, or supported individual PACs for inspection. Different builds are blocked for game export. |
 | Target | Portable No Mercy-only import with USA Rev 1. Reference [Ultimate No Mercy source revision](https://github.com/shadynightinteractive/ultimate-no-mercy/tree/1395b1f870ecca243295d6d087576158ff348bf1). The tested standalone binary's exact source revision is unknown. No engine patch is required. |
 | Roster | 37 matching identities and 82 distinct outfit slots on the local import. 24 unmatched entries and 9 requiring review excluded from batch. Counts vary with the installed roster. Reviewed aliases include Billy Gunn/Mr. Ass and The Big Valbowski/Val Venis. |
-| Hogan | `CH2/EMD2/0322` black nWo, `0320` yellow bandanna, `0324` red bandanna. Single-outfit entrance layers are `0327` for Hollywood and `0326` for both red and yellow looks. New folder `sym_hollywood_hogan_2002` inherits from Kane and uses a native move preset. |
+| Hogan | `CH2/EMD2/0322` black nWo, `0320` yellow bandanna, `0324` red bandanna. Entrance layers are `0327` for Hollywood and `0326` for both red and yellow looks. New wrestler `sym_hollywood_hogan_2002` inherits from Kane and uses a native move preset. |
 | Height | Default sizing follows the No Mercy height code or body preset, including the native stance scale. New wrestlers get the nearest native setting from their nominal disc size. Optional SYM sizing in single export uses the disc multiplier and a pelvis adjustment. Foot contact and paired animations vary with pose. |
 | Moves and media | New wrestlers use source-informed No Mercy moves and donor fallbacks. Original PS2 animation clips are not retargeted. Some moves are approximations. A reviewed local media mapping produces PCM WAV and silent MPEG-2 video. The game plays the theme separately. |
 | Championships | Undisputed → World, Tag → Tag, Intercontinental → IC, European → European and Hardcore → Hardcore. The alternate World Heavyweight model remains a preview. Women's and Light Heavyweight stay original. |
@@ -81,7 +81,7 @@ Entrance layers have separate IDs. Selecting a layer texture for a wrestler enab
 
 ### Entrance outfits
 
-The standard game supports one entrance override per wrestler. Multi-outfit exports leave that field empty so each slot enters in its own ring gear. For extra entrance clothing, click a thumbnail and check **This outfit only** in the individual export panel (CLI `--one-outfit`). **Entrance** previews the selected outfit’s accessory layer. Batch export always includes all slots. Restore old managed exports in Install history before exporting again. For manual copies, use a fresh Export folder and replace the old metadata. The reviewed pairs cover The Rock, Steve Austin, Undertaker, Kurt Angle, both Dudleys, DDP, Trish Stratus, Ric Flair, Hollywood Hogan, Rico, Chuck, The Hurricane, X-Pac, Shawn Michaels and Goldust. Review the fitted entry with **Entrance**. Edge's jackets fail the joint check and Jeff Hardy's cap clips through his hair, so these layers remain available for inspection. Large robes can intersect moving legs. Re-export older models to receive new entrance layers.
+Each outfit uses an HD body on No Mercy’s own rig. Forge separates the extra triangles from the combined entrance mesh and assigns them to the matching head, torso or limb. The game draws those pieces during the walkout and selects empty accessory meshes during the match. The Rock’s trunks (0000) have no entrance gear. His two clothed outfits (0002 and 0004) wear shades during entrances. Hollywood Hogan (0322) gets 0327. Both red-and-yellow outfits (0320 and 0324) get 0326. Unknown pairs keep the ring outfit. Long robes use separate rigid sections and may show seams in extreme poses. Fingers retain a fixed pose.
 
 ### Championship details
 
@@ -95,7 +95,7 @@ Use **Face** to inspect a close-up. Drag to orbit, right-drag to pan, scroll to 
 
 **Roster mapping** opens the per-character comparison. Save or open a version 1 JSON project of the form `{ "Version": 1, "Build": "...", "Decisions": [...] }`. Action values are `Add`, `Upgrade` and `Skip`. Double-click a row to review the selected action in single export. The batch dialog independently checks the installed roster and uses its own selection. Swapped profiles on the modified disc require visual review, especially WSM, Jazz, Molly Holly and Michael Cole. Odd lower-detail variants and duplicate models do not consume additional outfit slots.
 
-**Install history** verifies or undoes a single install. **Undo roster exports** restores stock files and removes additions from all active batches. Individually reinstalled versions have different transaction IDs and remain separate. Use **Restore No Mercy titles** to undo championship art and entrance changes while the source is available. Keep `.NoMercyForge` in the game folder for the journals and backups. If interrupted, restore the pending entry or batch first. On a conflict, preserve any user modifications elsewhere before restoring the recorded bytes. Close the game while making changes. Never delete a stock wrestler folder to remove a replacement.
+**Install history** is for earlier managed installs, arenas and titles. A new Smooth Play roster lives entirely in its numbered folder. Close the game before moving that folder. Existing game saves remain in their normal location.
 
 ## CLI and builds
 
@@ -116,11 +116,11 @@ $rom = "path to USA Rev 1.z64"
 .\forge.exe titles --source $source --game $game --apply
 .\forge.exe verify --game $game --titles
 .\forge.exe titles --source $source --game $game --undo
-.\forge.exe rollback --game $game --matches
+.\forge.exe smooth-play --source $game --roster 1 --game $game --companion
 .\scripts\Hogan.ps1 -Source $source -Game $game
 ```
 
-The smoke script is read-only unless you pass `-Install`. For one wrestler, use `plan` then `install` with `--entry 0322` or `--entry 0070 --upgrade --no-theme --no-video`. Single CLI exports add by default. Use `--upgrade` explicitly to request a replacement. `--sym-size` selects SYM sizing. `--one-outfit` restricts a single CLI export. `--donor ID` overrides the suggested base. Use `verify --game $game --id ID` or `rollback --game $game --id ID`. The arena ID is `sym_2002_stage00`.
+The smoke script is read-only unless you pass `-Install`. For one wrestler, use `plan` then `install` with `--entry 0322` or `--entry 0070 --upgrade --no-theme --no-video`. Single CLI exports add by default. Use `--upgrade` explicitly to request a replacement. `--sym-size` selects SYM sizing. `--one-outfit` restricts a single CLI export. `--donor ID` overrides the suggested base. Use `smooth-play --source PATH` to validate and list the roster. The old verify and rollback commands still apply to earlier managed profiles. The arena ID is `sym_2002_stage00`.
 
 `convert --source $source --entry 0322 --glb --out ".\inspect.glb"` exports a local scene. `extract --source $source --entry 0322 --member 2 --out ".\model.yobj"` extracts a decoded member. Other useful commands include `map` for the whole identity table and `titles` without flags for a title dry run. The CLI writes JSON. Exit codes are 0 for success, 2 for arguments, 3 for validation, 4 for I/O, 130 for cancellation and 1 for other failures.
 
@@ -128,9 +128,19 @@ Build from the repository root in PowerShell with a .NET 10 SDK and Windows x64 
 
 ```powershell
 dotnet run --project tests/Forge.Tests -c Release
-.\build.ps1 -Destination .\publish
+.\build.ps1 -Destination .\publish -FFmpeg C:\tools\ffmpeg.exe
 ```
 
 The build produces both executables in one self-contained directory. CI uses synthetic fixtures. Technical details are in [geometry](docs/Geometry.md), [surfaces](docs/Surfaces.md), [target integration](docs/Target.md) and [move matching](docs/NewMoves.md).
 
 Keep any locally derived assets, saves, screenshots, paths and logs out of version control and distribution. The standalone runtime ships with its license and third-party notices.
+
+## How the companion works
+
+The launcher points the unmodified game at the numbered roster for one session. On v0.88.1, the setting that registers all HD outfits at startup also selects the older media player. Forge includes the fallback media and keeps a single copy of each original theme and video under `Media`. No second wrestler tree is exported.
+
+The optional companion prepares the stereo WAVs and the full-screen video segment before launching. It reads only the client-generated log and entrance state CSV for that session. It uses a private temporary copy of the roster with silent fallback tracks for themes that opened successfully. Match sounds remain under game control. The companion closes and clears its temporary files on normal game exit. A forced shutdown may leave a `ForgePlay-*` directory in the Windows temporary folder. No service or background monitor is installed.
+
+Source-quality playback depends on the walkout cues supplied by the tested client. The standard two-wrestler entrance sequence was tested using the first two entrants in Rumble. Team entrances, skips, special modes and older clients may differ. If media cues fail, use native playback. Exclusive fullscreen can block the video window.
+
+When making a local portable build, pass the path to a compatible ffmpeg.exe or put it on PATH. The tool uses it for native TitanTron conversion and the companion's video decoding. Keep the supplied licenses with redistributed dependencies.

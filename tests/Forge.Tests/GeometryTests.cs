@@ -86,6 +86,31 @@ public static class GeometryTests
         }
 
         List<Surface> surfaces = [new Surface("paint", 1, 1, [80, 110, 150, 255])];
+        // Two opaque materials share a pass. Duplicate strip vertices may be welded,
+        // but coincident vertices with different skin or atlas coordinates must survive.
+        string[] names = ["root","koshi","mune","kubi","atama","l_ninoude","r_ninoude",
+            "l_kote","r_kote","l_te","r_te","l_momo","r_momo","l_sune","r_sune","l_ashi","r_ashi"];
+        var joints = names.Select((name,i) => {
+            Vector3 p = new(name.StartsWith("l_") ? 1 : 0, name == "atama" ? 1 : 0, 0);
+            return new Joint(name, i == 0 ? -1 : 0, Matrix4x4.CreateTranslation(p), Matrix4x4.CreateTranslation(-p));
+        }).ToArray();
+        Vertex V(float x, float y, int bone) => new(new(x,y,0), Vector3.UnitZ, new(x,y+1), Vector4.One, [new(bone,1)]);
+        var rig = new Scene("compact", joints, ["paint","trim"],
+            [V(0,-1,15),V(1,-1,15),V(0,0,15),V(0,-1,15),V(1,-1,16)],
+            [new(0,1,2,0,0),new(3,4,2,0,1),new(0,1,2,1,2)]);
+        var model = Unm.Model(rig, [surfaces[0], surfaces[0] with { Name="trim" }]);
+        using var data = new BinaryReader(new MemoryStream(model));
+        data.BaseStream.Position = 12;
+        for (int i=0;i<2;i++) data.ReadBytes(data.ReadInt32()*data.ReadInt32()*4);
+        int bones = data.ReadInt32();
+        for (int i=0;i<bones;i++) data.ReadBytes(data.ReadByte()+28);
+        Check(data.ReadInt32()==7, "only exact duplicates welded");
+        data.ReadBytes(7*50);
+        Check(data.ReadInt32()==9, "preserved triangle count");
+        var ix = Enumerable.Range(0,9).Select(_=>data.ReadInt32()).ToArray();
+        Check(ix[0]==ix[3] && ix[1]!=ix[4] && ix[0]!=ix[6], "preserved skin and atlas seams");
+        Check(data.ReadInt32()==1 && data.ReadUInt16()==0 && data.ReadInt32()==0 && data.ReadInt32()==9,
+            "one contiguous opaque pass");
         byte[] glb = Glb.Export(scene, surfaces);
         Check(glb.SequenceEqual(Glb.Export(scene, surfaces)), "deterministic GLB");
         int Word(int i) => BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(i));

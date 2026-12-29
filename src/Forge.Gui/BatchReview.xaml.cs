@@ -30,10 +30,8 @@ public partial class BatchReview:Window
         Resources=Application.Current.MainWindow.Resources;
         InitializeComponent();
         Destination.Text=path;
-        if(copy){
-            Confirm.Content="Create export folder";
-            UndoInfo.Text="Copy the contents into a stock game. Back up files before merging.";
-        }
+        Confirm.Content="Export Smooth Play";
+        UndoInfo.Text=copy?"Open Smooth Play in Forge or copy the Smooth Play folder beside the game.":"Adds a new roster. Existing game files stay in place.";
         Profile.Text=c.Game.ToUpperInvariant()+"     /     ULTIMATE NO MERCY";
         rows=entries.Select(x=>new Row(x,c)).OrderByDescending(x=>x.Ready).ThenBy(x=>x.Value.Name,StringComparer.CurrentCultureIgnoreCase).ToArray();
         Themes.IsChecked=Themes.IsEnabled=rows.Any(x=>x.Music);

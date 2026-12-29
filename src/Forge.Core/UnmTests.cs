@@ -19,7 +19,7 @@ public static class UnmTests
         throw new InvalidDataException("UNM self-test accepted invalid input.");
     }
 
-    public static void Run()
+    static (Scene Scene,Surface A,Surface B) Sample()
     {
         static Joint J(string name, int parent, float x, float y)
             => new(name, parent, Matrix4x4.CreateTranslation(x, y, 0), Matrix4x4.CreateTranslation(-x, -y, 0));
@@ -38,11 +38,63 @@ public static class UnmTests
         var scene = new Scene("rig", joints, ["a", "b"], vertices, [new(0,1,2,0,0), new(2,1,0,1,1)]);
         Surface a = new("a",2,1,[255,0,0,255,0,255,0,255]);
         Surface b = new("b",2,1,[255,0,0,255,0,0,0,0]);
+        return (scene,a,b);
+    }
+
+    public static (byte[] Body,byte[] Entrance) SampleOutfit(){
+        var (scene,a,b)=Sample();
+        var coat=scene with{Triangles=[..scene.Triangles,new Triangle(1,2,0,1,2)]};
+        return (Unm.Model(scene,[a,b],90),Unm.Model(coat,[a,b],90));
+    }
+
+    public static void Run()
+    {
+        var (scene,a,b)=Sample();
+        var joints=scene.Joints;
+        var vertices=scene.Vertices;
         var fit = Unm.Measure(scene,90);
         Check(fit.Scale == 18 && fit.Mapped == 17 && fit.Inherited == 1 && fit.Reduced == 1 &&
               Math.Abs(fit.MaxDroppedWeight-.1f)<1e-5f && fit.MaxBindError < 1e-5f, "bind and weights");
         var data = Unm.Model(scene,[a,b],90);
         var read = Weighted.Read(data,new("","","","",0,data.Length,"rig","",""));
+        var wav=new byte[44+4*480];
+        "RIFF"u8.CopyTo(wav);
+        BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(20),0x20001);
+        BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(24),48000);
+        BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(32),0x100004);
+        var native=new Dictionary<string,byte[]>();
+        NativeMedia.Theme(wav,native,default);
+        var meta=native["theme.meta"];
+        Check(meta.Length==216 && native["theme.bin"].Length==54 && native["theme.bin"].All(b=>b==0) &&
+            BinaryPrimitives.ReadInt32BigEndian(meta.AsSpan(4))==54 &&
+            BinaryPrimitives.ReadInt32BigEndian(meta.AsSpan(164))==96 && meta[209]==1,"native theme framing and loop");
+        Reject(()=>NativeMedia.Theme(new byte[64],native,default));
+        var hd=SmoothModel.Encode(data,3);
+        using var info=JsonDocument.Parse(hd["hd.json"]);
+        var hdRoot=info.RootElement;
+        Check(hdRoot.GetProperty("joints").GetArrayLength()==15 &&
+            hdRoot.GetProperty("bones").GetArrayLength()==28,"HD skeleton dimensions");
+        var carrier=hd["model/smooth.bin"];
+        Check(carrier.Length==0x270 && BinaryPrimitives.ReadUInt32BigEndian(carrier.AsSpan(0x264))==0xe3000000 &&
+            BinaryPrimitives.ReadUInt32BigEndian(carrier.AsSpan(0x268))==0x574d324b,"HD slot");
+        Check(hd["pictures.pak"].AsSpan(0,4).SequenceEqual("NMT1"u8),"HD texture pack");
+        int desc=hdRoot.GetProperty("desc_off").GetInt32();
+        Check(hdRoot.GetProperty("desc_bytes").GetInt32()==32 &&
+            BinaryPrimitives.ReadInt32BigEndian(hd["hd.bin"].AsSpan(desc+12))==1 &&
+            BinaryPrimitives.ReadInt32BigEndian(hd["hd.bin"].AsSpan(desc+28))==1,"HD passes retain all triangles");
+        using var carrierJson=JsonDocument.Parse(hd["model/model.json"]);
+        var hdSlots=carrierJson.RootElement.GetProperty("costumes");
+        Check(hdSlots.GetArrayLength()==4 && hdSlots[0].GetProperty("fields").GetArrayLength()==20 &&
+            hdSlots[0].GetProperty("keep").GetArrayLength()==17,"HD carrier hand references");
+        var outfit=SampleOutfit();
+        var layers=SmoothModel.Layers(outfit.Body,outfit.Entrance);
+        Check(layers.Length==1 && layers[0].Faces==1 &&
+            Weighted.Read(layers[0].Mesh,read.Source).Scene.Triangles.Single().Material==1,"only the entrance accessory survives");
+        Check(SmoothModel.Layers(outfit.Body,null).Length==0,"unmapped outfit stays bare");
+        Reject(()=>SmoothModel.Layers(outfit.Entrance,outfit.Body));
+        var withLayer=SmoothModel.Encode(data,3,new Dictionary<int,uint>{{layers[0].Bone,0x1f010010}});
+        var command=Convert.FromHexString("640001021F010010");
+        Check(withLayer["hd.bin"].AsSpan().IndexOf(command)>=0 && hd["hd.bin"].AsSpan().IndexOf(command)<0,"per-outfit HD attachment");
         var result = read.Scene;
         Check(read.Textures.Count==2 && result.Vertices.Length==6 && result.Triangles.Length==2 &&
               result.Triangles[1].Material==1, "material split");
@@ -52,7 +104,7 @@ public static class UnmTests
         var blended = result.Vertices.First(v=>v.Weights.Length==3);
         Check(blended.Weights[0].Bone==5 && Math.Abs(blended.Weights[0].Weight-4f/9)<1e-5f, "top three");
         Reject(()=>Unm.Model(scene,[a],90));
-        Reject(()=>Unm.Measure(scene with { Joints = [..joints, J("root",-1,0,0)] }));
+        Reject(()=>Unm.Measure(scene with { Joints = [..joints, joints[0]] }));
         Reject(()=>Weighted.Read([..data,0],read.Source));
 
         var ci = Unm.Portrait(b);

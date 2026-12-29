@@ -17,7 +17,8 @@ internal static class Program
             ("Weighted models, moves and video", UnmTests.Run),
             ("Stock height codes and scale", Heights),
             ("Opaque fabric, intentional cutouts and title holders", () => WithFolder(Materials)),
-            ("Portable export folders", () => WithFolder(PortableOverlay)),
+            ("Smooth Play only, slots and entrances", () => WithFolder(PortableOverlay)),
+            ("Entrance telemetry and media cues", EntranceCues),
             ("Nested PAC and BPE", () => WithFolder(Archives)),
             ("PNG and ADS", Media),
             ("Arena and ROM rejection", () => WithFolder(Arena)),
@@ -76,6 +77,14 @@ internal static class Program
         Check(Package.NewId(hogan)==Package.Hollywood,"shared Hogan installation ID");
         Check(Package.EntranceLayer(hogan)=="0327" && Package.EntranceLayer(hogan with {Id="0324"})=="0326","shirt palettes");
         Check(Package.EntranceLayer(hogan with {Id="0030"})=="0036","vest and glasses");
+        Check(Package.EntranceLayer(hogan with {Id="0000"})==null &&
+              Package.EntranceLayer(hogan with {Id="0002"})=="0007" &&
+              Package.EntranceLayer(hogan with {Id="0004"})=="0007","Rock wears shades with shirt and pants only");
+        Check(Package.EntranceLayer(hogan with {Id="0002",Pal=true})=="0008" &&
+              Package.EntranceLayer(hogan with {Id="0030",Pal=true})=="0037" &&
+              Package.EntranceLayer(hogan with {Id="0160",Pal=true})=="0167" &&
+              Package.EntranceLayer(hogan with {Id="0000",Pal=true})==null &&
+              Package.EntranceLayer(hogan with {Id="0002",Hctp=true})==null,"region-specific entrance keys");
         Check(Package.EntranceLayer(hogan with {Id="0100"})==null && Package.EntranceLayer(hogan with {Kind="Stage"})==null,"skip incompatible layers");
         Directory.CreateDirectory(Path.Combine(path,"wrestlers"));
         Directory.CreateDirectory(Path.Combine(path,"saves"));
@@ -125,22 +134,66 @@ internal static class Program
     static void PortableOverlay(string root)
     {
         Check(Install.StockIds.Distinct().Count()==64 && Install.StockIds.All(x=>Unm.StockHeightCode(x)!=null),"stock roster");
-        var stock=new Package("kane","kane","kane",new(){["wrestler.json"]=[1]});
-        var added=new Package(Package.Hollywood,"kane",null,new(){["wrestler.json"]=[2]});
-        using(var export=new CopyExport(root)){export.Add(stock);export.Commit();}
-        using(var export=new CopyExport(root)){export.Add(added);export.Commit();}
-        string path=Path.Combine(root,"Export","wrestlers");
-        Check(File.Exists(Path.Combine(path,"No Mercy","kane","wrestler.json")) &&
-            File.Exists(Path.Combine(path,"Shut Your Mouth",Package.Hollywood,"wrestler.json")),"copy tree");
-        using(var export=new CopyExport(root)){
-            export.Add(stock);
-            Reject<InvalidDataException>(()=>export.Commit(),"duplicate stock folder");
+        var outfit=UnmTests.SampleOutfit();
+        Package Make(string id,int count,bool gear=false){
+            var slots=Enumerable.Range(0,count).Select(n=>$"sym_{n:D4}.w13w").ToArray();
+            var data=slots.ToDictionary(k=>k,_=>outfit.Body);
+            data["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(new{id,name=id,wwe13_models=slots});
+            data["photo.bin"]=new byte[2080];
+            if(gear)data["entrance.w13w"]=outfit.Entrance;
+            return new(id,"kane",id=="kane"?id:null,data);
         }
+        var stock=Make("kane",1,true);
+        var added=Make(Package.Hollywood,3);
+        using(var export=new CopyExport(root)){
+            export.Add(stock);export.Add(added,firstOutfit:"0002");
+            Reject<InvalidDataException>(()=>export.Add(stock),"duplicate ID");
+            export.Commit();
+            Check(export.Count==2 && export.FirstRoster!=null,"export counts");
+        }
+        string path=Path.Combine(root,"Export");
+        Check(!Directory.Exists(Path.Combine(path,"wrestlers")),"no second wrestler tree");
+        var pack=SmoothRoster.Open(SmoothRoster.Folders(root).Single());
+        Check(pack.Entries[1].Outfits.SequenceEqual(new[]{"0002","0001","0000"}),"preferred outfit");
+        Check(pack.Entries[0].EntrancePieces[0]==1 && pack.Entries[1].EntrancePieces.All(n=>n==0),"entrance independence");
+        var dir=Path.Combine(pack.Wrestlers,"Wardrobe","forge_layer_01");
+        Check(File.Exists(Path.Combine(dir,"gear.w13w")) && File.ReadAllBytes(Path.Combine(dir,"off.w13w")).Length==44 &&
+            File.ReadAllText(Path.Combine(pack.Wrestlers,"families.json")).Contains("forge_layer_01"),"hidden accessory and empty match mesh");
+        Check(!Directory.EnumerateFiles(pack.Wrestlers,"sym_*.w13w",SearchOption.AllDirectories).Any(),"no weighted body export");
+        using(var export=new CopyExport(root)){
+            for(int i=0;i<5;i++)export.Add(Make("person_"+i,4));
+            export.Commit();
+        }
+        var all=SmoothRoster.Folders(root).Select(SmoothRoster.Open).ToArray();
+        Check(all.Select(p=>p.Entries.Length).SequenceEqual(new[]{2,3,2}),"append and split without splitting a wrestler");
         using(var export=new CopyExport(root)){
             Reject<InvalidDataException>(()=>export.Add(stock with{Files=new(){["../escape"]=[7]}}),"unsafe file");
+            Reject<InvalidDataException>(()=>export.Add(stock,firstOutfit:"9999"),"invalid type");
+            Reject<OperationCanceledException>(()=>export.Add(stock,new CancellationToken(true)),"cancelled export");
         }
         File.WriteAllBytes(Path.Combine(root,"Ultimate No Mercy.exe"),[]);
         Reject<InvalidDataException>(()=>new CopyExport(root),"export inside game");
+        Directory.CreateDirectory(Path.Combine(root,"content"));
+        using(var game=CopyExport.ForGame(root)){game.Add(stock);game.Commit();}
+        Check(File.Exists(Path.Combine(root,"Smooth Play","Roster 01","Play.cmd")) &&
+            !Directory.Exists(Path.Combine(root,"wrestlers")),"game export is side-by-side");
+    }
+    static void EntranceCues(){
+        var tracker=new EntranceEvents();
+        void Slot(string id,long ms,int slot=0)=>tracker.Log($"[wrestlers] numbers: {id} costume 1 slot {slot}: 1 game file numbers",ms);
+        void State(int step)=>tracker.State($"8715,1,1,0,0,0,42,0,0,{step},1,2");
+        State(4);Slot("the_rock",0);
+        Check(tracker.Poll(1)==null,"no menu media");
+        tracker.Log("[entrance] begin: venue 0",5);State(3);
+        Slot("the_rock",6);State(4);
+        Check(tracker.Poll(7)==new EntranceCue("the_rock",0,true),"video step");
+        State(5);Check(tracker.Poll(15)==new EntranceCue("the_rock",0,false),"theme through walkout");
+        State(9);Slot("the_rock",20,1);State(10);
+        Check(tracker.Poll(21)==null,"no stale audio");
+        Slot("hogan",22);Check(tracker.Poll(23)==new EntranceCue("hogan",1,true),"next entrant");
+        State(12);Check(tracker.Poll(25)==new EntranceCue("hogan",1,false),"exit fullscreen");
+        tracker.Log("[entrance] end: camera",28);
+        Check(tracker.Poll(30)==null,"stop in match");
     }
     static void Archives(string root)
     {

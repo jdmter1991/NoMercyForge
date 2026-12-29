@@ -24,10 +24,28 @@ void Save(string path,byte[] bytes){
 }
 object Run(){
     string op=args.FirstOrDefault()??"help";
+    if(op=="smooth-play"){
+        var folders=SmoothRoster.Folders(Need("source"));
+        int choice=Option("roster") is string n?int.Parse(n):1;
+        if(choice<1 || choice>folders.Length)throw new ArgumentException("Choose a numbered Smooth Play roster exported by Forge.");
+        var pack=SmoothRoster.Open(folders[choice-1]);
+        if(Option("game") is string dir){
+            var launch=SmoothRoster.Game(dir,pack.Wrestlers);
+            if(Flag("companion")){
+                launch=new System.Diagnostics.ProcessStartInfo(Path.Combine(AppContext.BaseDirectory,"NoMercyForge.exe")){UseShellExecute=false};
+                foreach(string arg in new[]{"--play",Path.GetFullPath(dir),pack.Folder})launch.ArgumentList.Add(arg);
+            }
+            using var client=System.Diagnostics.Process.Start(launch)??throw new InvalidOperationException("Could not launch.");
+            return new{pack.Folder,client.Id,sourceMedia=Flag("companion")};
+        }
+        return new{pack.Folder,pack.Entries,rosters=folders};
+    }
     if(op is "help" or "--help" or "-h")return new {
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
         editor="pac-list, pac-extract or pac-inject --source ARCHIVE --out NEW_FILE [--target MEMBER] [--unpack] [--inject FILE] [--editor PATH_TO_pac_CMD.exe for list/extract]",
-        operations="export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
+        play="smooth-play --source EXPORT [--roster 1] [--game PORTABLE] [--companion]",
+        smooth="Wrestlers use Smooth Play. Use --first-outfit 0320 to set a preferred Type 1 in an export.",
+        operations="smooth-play export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
         flags="--stands FILE.w13d --member NUMBER (decimal) --matches [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));
@@ -58,15 +76,15 @@ object Run(){
     }
     if(op=="export-folder"){
         using var export=new CopyExport(Need("out"));
-        if(Flag("matches"))export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"));
+        if(Flag("matches"))export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"));
         else if(Flag("titles"))export.AddTitles(c);
         else{
             var input=c.Find(Need("entry"));
             if(input.Kind=="Stage")export.Add(ArenaExport.Export(c,input,Option("stands")));
             else export.Add(Package.Create(c,input,Option("donor"),Flag("upgrade")?Package.Candidate(input):null,
-                !Flag("one-outfit"),null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size")));
+                !Flag("one-outfit"),null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"),folderLooks:true),stop.Token,Option("first-outfit"));
         }
-        return new{folder=export.Commit(stop.Token),export.Count};
+        return new{folder=export.Commit(stop.Token),export.Count,export.FirstRoster};
     }
     if(op=="titles"){
         var game=Game();
@@ -76,9 +94,13 @@ object Run(){
     }
     if(op=="scan")return new{profile=c.Game,c.Boot,c.Volume,c.Reviewed,c.Build,counts=c.Entries.GroupBy(e=>e.Kind).ToDictionary(g=>g.Key,g=>g.Count()),entries=c.Entries};
     if(Flag("matches") && op is "plan" or "install"){
-        var game=Game();
-        if(op=="plan")return selected==null?game.Matching(c):game.Matching(c).Where(r=>selected.Contains(r.Source)).ToArray();
-        return game.ApplyMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"));
+        if(op=="plan"){
+            var stock=Install.StockMatches(c);
+            return selected==null?stock:stock.Where(r=>selected.Contains(r.Source)).ToArray();
+        }
+        using var export=CopyExport.ForGame(Need("game"));
+        export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"));
+        return new{folder=export.Commit(stop.Token),export.Count,export.FirstRoster};
     }
     if(op=="map" || op=="plan" && Flag("all")){
         var game=Game();var rows=game.Map(c).ToArray();
@@ -157,15 +179,12 @@ object Run(){
         return new{dest,experimental=true,installed=false};
     }
     if(entry.Kind!="Wrestler")throw new InvalidDataException("This asset supports inspection and convert --glb only");
-    var p=Package.Create(c,entry,Option("donor"),Flag("upgrade")?Package.Candidate(entry):null,!Flag("one-outfit"),Option("pelvis") is string height?float.Parse(height):null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"));
-    if(op=="convert"){
-        string folder=Path.Combine(Need("out"),"wrestlers",c.Game,p.Identity);
-        if(p.Replace!=null)throw new ArgumentException("Use plan and install --upgrade for an in-place stock change");
-        if(File.Exists(Path.Combine(Need("out"),"Ultimate No Mercy.exe")))throw new ArgumentException("Use install for a game directory");
-        p.Export(folder);
-        return new{folder,p.Identity,p.Donor,files=p.Files.ToDictionary(k=>k.Key,k=>Formats.Sha(k.Value))};
+    var p=Package.Create(c,entry,Option("donor"),Flag("upgrade")?Package.Candidate(entry):null,!Flag("one-outfit"),Option("pelvis") is string height?float.Parse(height):null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"),folderLooks:true);
+    if(op=="plan")return new{action="Create Smooth Play roster",p.Identity,p.Donor,destination=Path.Combine(Need("game"),"Smooth Play"),existingWrestlersUntouched=true};
+    using(var output=op=="install"?CopyExport.ForGame(Need("game")):new CopyExport(Need("out"))){
+        output.Add(p,stop.Token,Option("first-outfit"));
+        return new{folder=output.Commit(stop.Token),p.Identity,p.Donor,output.FirstRoster};
     }
-    return op=="plan"?Game().Plan(p):Game().Apply(p);
 }
 try{Print(Run());}
 catch(Exception ex){

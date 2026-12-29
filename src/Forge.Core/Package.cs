@@ -9,6 +9,8 @@ namespace Forge.Core;
 
 public sealed record Package(string Identity, string Donor, string? Replace, Dictionary<string,byte[]> Files)
 {
+    internal sealed record FolderLook(string Model,string Name,string ShortName,int Height,byte[]? Entrance);
+    internal FolderLook[]? FolderLooks {get;init;}
     public const string Hollywood="sym_hollywood_hogan_2002";
     public static string SafeId(string name)=>Regex.Replace(name.ToLowerInvariant(),"[^a-z0-9]+","_").Trim('_');
     public static string NewId(Entry e)=>e.Hctp?"hcp_"+SafeId(e.Name)+"_2003":!e.Hctp && e.Id.StartsWith("032")?Hollywood:"sym_"+SafeId(e.Name)+"_2002";
@@ -30,15 +32,18 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
     // A shared override hides every costume except the first one.
     internal static bool UseEntranceOverride(int count)=>count==1;
     // Edge's coat has different arm landmarks and Jeff's cap intersects his hair.
-    public static string? EntranceLayer(Entry body)=>body.Kind!="Wrestler"?null:body.Id switch{
-        "0000"=>"0007","0010"=>"0016","0030"=>"0036","0050"=>"0056",
+    public static string? EntranceLayer(Entry body)=>body.Kind!="Wrestler" || body.Hctp?null:body.Id switch{
+        // PAL moves these pieces. Match the same geometry and texture sets.
+        "0002" or "0004" when body.Pal=>"0008","0030" when body.Pal=>"0037",
+        "0150" when body.Pal=>"0157","0160" when body.Pal=>"0167",
+        "0002" or "0004"=>"0007","0010"=>"0016","0030"=>"0036","0050"=>"0056",
         "0150"=>"0156","0160"=>"0166","0190"=>"0196","0270"=>"0276",
         "0300"=>"0306","0322"=>"0327","0320" or "0324"=>"0326","0340"=>"0346",
         "0350"=>"0356","0400"=>"0406","0480"=>"0486","0650"=>"0656","0660"=>"0666",
         _=>null
     };
     public static Asset? Entrance(Catalog c,Entry body){
-        if(!c.Reviewed || c.Hctp || c.Pal || EntranceLayer(body) is not string layer)return null;
+        if(!c.Reviewed || c.Hctp || EntranceLayer(body) is not string layer)return null;
         return Unm.WithAccessories(c.Decode(body),c.Decode(c.Find(layer)));
     }
     public static int? Video(Catalog c,Entry e){
@@ -48,7 +53,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         int video=record[318];
         return video<120 && video!=64?video:null;
     }
-    public static Package Create(Catalog c,Entry e,string? donor=null,string? replace=null,bool alternatives=true,float? pelvis=null,bool theme=true,bool video=true,CancellationToken cancel=default,string? belt=null,bool useSymSize=false)
+    public static Package Create(Catalog c,Entry e,string? donor=null,string? replace=null,bool alternatives=true,float? pelvis=null,bool theme=true,bool video=true,CancellationToken cancel=default,string? belt=null,bool useSymSize=false,bool folderLooks=false)
     {
         Require(c.Reviewed && e.Kind=="Wrestler" && e.Length>0,"Only verified disc wrestlers can target UNM");
         bool hogan=!e.Hctp && e.Id.StartsWith("032");
@@ -105,7 +110,16 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(video && Video(c,e) is int clip)
             files.Add("titantron.m2v",TitanTron.Convert(c.Media(FormattableString.Invariant($"MOVIE/TT{clip/30}/{clip:000}.IPU")),cancel));
         files.Add("wrestler.json",Encoding.UTF8.GetBytes(meta.ToJsonString(new JsonSerializerOptions{WriteIndented=true})));
-        return new(replace??id,donor,replace,files);
+        FolderLook[]? looks=null;
+        if(folderLooks && !single && !c.Hctp && entries.Any(x=>EntranceLayer(x)!=null)){
+            looks=entries.Select((entry,i)=>{
+                cancel.ThrowIfCancellationRequested();
+                byte[]? extra=Entrance(c,entry) is Asset gear?size.Encode(gear,pelvis):null;
+                if(extra!=null)Weighted.Read(extra,entry);
+                return new FolderLook(models[i],full,shortName,size.HeightCode,extra);
+            }).ToArray();
+        }
+        return new(replace??id,donor,replace,files){FolderLooks=looks};
     }
     public void Export(string path){
         Directory.CreateDirectory(path);

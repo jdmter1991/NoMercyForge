@@ -125,8 +125,15 @@ public static partial class Unm
 
     public static byte[] Model(Scene scene, List<Surface> textures, float pelvisHeight)
     {
-        Fit fit = Measure(scene, pelvisHeight);
-        var pieces = Layout(scene, textures);
+        return WriteMesh(scene,textures,Measure(scene,pelvisHeight),false);
+    }
+
+    internal static byte[] RigidLayer(Scene scene,List<Surface> textures) =>
+        WriteMesh(scene,textures,new Fit(1,1,0,0,0,0,0,["Bip Pelvis"]),true);
+
+    static byte[] WriteMesh(Scene scene,List<Surface> textures,Fit fit,bool packed)
+    {
+        var pieces = Layout(scene, textures, packed);
         using var buffer = new MemoryStream();
         using var writer = new BinaryWriter(buffer, Encoding.UTF8, true);
         writer.Write(0x57313357u);
@@ -152,8 +159,10 @@ public static partial class Unm
             V3(Vector3.Zero);
         }
 
-        // Splitting on material as well as vertex protects seams at an atlas boundary.
-        var verts = new List<(int Source, Vector2 Uv)>();
+        // Compare final attributes, including atlas coordinates and the normalized skin.
+        // PS2 strip boundaries can duplicate vertices even within a single material.
+        var verts = new List<SkinVertex>();
+        var unique = new Dictionary<(int Slot, SkinVertex Vertex), int>();
         var indices = new List<int>();
         var draws = new List<(int Slot,int First,int Count)>();
         foreach (var piece in pieces.OrderBy(p => p.Slot).ThenBy(p => p.Material))
@@ -164,25 +173,41 @@ public static partial class Unm
             {
                 if (!shared.TryGetValue(vertex, out int index))
                 {
-                    index = verts.Count;
+                    Vertex v = scene.Vertices[vertex];
+                    var skin = Top3(v, scene.Joints.Length, out _);
+                    var key = new SkinVertex(v.Position * fit.Scale, Vector3.Normalize(v.Normal),
+                        piece.Map(v.UV), skin[0], skin.ElementAtOrDefault(1), skin.ElementAtOrDefault(2));
+                    if (!unique.TryGetValue((piece.Slot, key), out index))
+                    {
+                        index = verts.Count;
+                        unique.Add((piece.Slot, key), index);
+                        verts.Add(key);
+                    }
                     shared.Add(vertex, index);
-                    verts.Add((vertex, piece.Map(scene.Vertices[vertex].UV)));
                 }
                 indices.Add(index);
             }
-            draws.Add((piece.Slot, start, indices.Count - start));
+            // Runtime state varies only by atlas slot. Preserve triangle order within each pass.
+            if (draws.Count > 0 && draws[^1].Slot == piece.Slot)
+            {
+                int first = draws[^1].First;
+                draws[^1] = (piece.Slot, first, indices.Count - first);
+            }
+            else draws.Add((piece.Slot, start, indices.Count - start));
         }
         writer.Write(verts.Count);
         foreach (var item in verts)
         {
-            Vertex v = scene.Vertices[item.Source];
-            V3(v.Position * fit.Scale);
-            V3(Vector3.Normalize(v.Normal));
+            V3(item.Position);
+            V3(item.Normal);
             writer.Write(item.Uv.X);
             writer.Write(item.Uv.Y);
-            var weights = Top3(v, scene.Joints.Length, out _);
-            for (int i = 0; i < 3; ++i) writer.Write((ushort)(i < weights.Length ? weights[i].Bone : 0));
-            for (int i = 0; i < 3; ++i) writer.Write(i < weights.Length ? weights[i].Weight : 0f);
+            writer.Write((ushort)item.A.Bone);
+            writer.Write((ushort)(item.B?.Bone ?? 0));
+            writer.Write((ushort)(item.C?.Bone ?? 0));
+            writer.Write(item.A.Weight);
+            writer.Write(item.B?.Weight ?? 0f);
+            writer.Write(item.C?.Weight ?? 0f);
         }
         writer.Write(indices.Count);
         foreach (var ix in indices) writer.Write(ix);
@@ -196,6 +221,9 @@ public static partial class Unm
         }
         return buffer.ToArray();
     }
+
+    readonly record struct SkinVertex(Vector3 Position, Vector3 Normal, Vector2 Uv,
+        Influence A, Influence? B, Influence? C);
 
     const int Padding = 4;
     sealed class Piece(int material, int[] corners, Surface src, int slot, int u, int v, int w, int h)
@@ -225,7 +253,7 @@ public static partial class Unm
         Check(s.Width is > 0 and <= 4096 && s.Height is > 0 and <= 4096 &&
             s.Rgba.Length == 4 * s.Width * s.Height, "Bad RGBA surface " + s.Name);
 
-    static Piece[] Layout(Scene scene, List<Surface> textures)
+    static Piece[] Layout(Scene scene, List<Surface> textures,bool packed)
     {
         var result = new List<Piece>();
         foreach (var group in scene.Triangles.GroupBy(t => t.Material))
@@ -253,9 +281,11 @@ public static partial class Unm
             int w = Math.Max(1, (int)MathF.Ceiling(max.X * src.Width) - u);
             int h = Math.Max(1, (int)MathF.Ceiling(max.Y * src.Height) - v);
             Check(w <= 4096 - 2*Padding && h <= 4096 - 2*Padding, "Material UV span exceeds 4K atlas.");
-            int slot = 0;
-            for (int i = 3; i < src.Rgba.Length; i += 4)
-                if (src.Rgba[i] < 255) { slot = 1; break; }
+            // The empty border of a previously packed opaque atlas may contain zero alpha.
+            int slot = packed ? group.Key : 0;
+            if (!packed)
+                for (int i = 3; i < src.Rgba.Length; i += 4)
+                    if (src.Rgba[i] < 255) { slot = 1; break; }
             result.Add(new(group.Key, corners, src, slot, u, v, w, h));
         }
         return result.ToArray();

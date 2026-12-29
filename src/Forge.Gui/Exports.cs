@@ -56,7 +56,7 @@ public partial class MainWindow
         MoveButton.Visibility=upgrade || skip?Visibility.Collapsed:Visibility.Visible;
         MoveButton.Content="Moveset";
         FolderButton.IsEnabled=item.Kind=="Belt" || item.Kind=="Stage" && item.Id=="0000" || item.Kind=="Wrestler" && !upgrade && !skip && catalog.Reviewed;
-        ExportButton.Content=item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
+        ExportButton.Content=item.Kind=="Wrestler"?"Export Smooth Play":item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
         ExportButton.IsEnabled=catalog.Reviewed && (item.Kind=="Belt" || item.Kind=="Wrestler" && !skip && (!upgrade || match?.Status is "Ready" or "Installed") || item.Kind=="Stage" && item.Id=="0000");
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
         vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
@@ -68,7 +68,7 @@ public partial class MainWindow
         var identity=upgrade?match?.Target:Package.NewId(item);
         if(item.Kind=="Wrestler" && !skip && identity!=null && active.Contains(identity)){
             TargetLabel.Text="INSTALLED    /    "+item.Name.ToUpperInvariant();
-            vm.Advice="Installed. Verify files below or undo this export before changing its settings.";
+            vm.Advice="Your previous installation stays in place. Smooth Play creates a separate roster.";
             History.SelectedItem=identity;
         }
         if(SizeOf(item) is {} fit){
@@ -95,77 +95,61 @@ public partial class MainWindow
     async void PrepareExport()=>await Work("Preparing your No Mercy export…",async token=>{
         CheckSource();
         if(asset==null || catalog==null)throw new InvalidOperationException("Select a model first.");
-        if(FolderMode){
+        var entry=asset.Source;
+        if(FolderMode || entry.Kind=="Wrestler"){
             if(ChooseOutput() is not string parent)return;
-            using var output=new CopyExport(parent);
-            var entry=asset.Source;
-            if(MessageBox.Show(this,$"Export {(catalog.Edits.Name(entry) is {Length:>0} label?label:entry.Name)} to {output.Destination}?\n\nNo game files will be changed.","Create export folder",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+            using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
+            string label=catalog.Edits.Name(entry) is {Length:>0} name?name:entry.Name;
+            string detail=entry.Kind=="Wrestler"?"A new Smooth Play roster will keep all existing wrestlers and saves untouched.":"The game folder will stay untouched.";
+            if(MessageBox.Show(this,$"Export {label} to {output.Destination}?\n\n{detail}","Review export",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             if(entry.Kind=="Stage"){
                 var stands=CrowdPath();
                 await Task.Run(()=>output.Add(ArenaExport.Export(catalog,entry,stands)),token);
-            }
-            else{
+            }else{
                 var pack=await Make(token);
-                await Task.Run(()=>output.Add(pack),token);
+                await Task.Run(()=>output.Add(pack,token),token);
             }
-            vm.Status="Ready to copy   /   "+output.Commit(token);
+            string destination=output.Commit(token);
+            if(output.FirstRoster!=null)lastRoster=output.FirstRoster;
+            vm.Status=output.FirstRoster!=null?"Smooth Play ready   /   "+output.FirstRoster:"Ready to copy   /   "+destination;
             return;
         }
         if(game!=GamePath.Text || game.Length==0)throw new InvalidOperationException("Choose the Ultimate No Mercy folder and click Load.");
-        var selected=asset.Source;
-        string path=game;
-        var i=new Install(path);
-        ArenaPackage? arena=null;Package? wrestler=null;InstallPlan review;
-        if(selected.Kind=="Stage"){
-            var stands=CrowdPath();
-            arena=await Task.Run(()=>ArenaExport.Export(catalog,selected,stands),token);
-            review=new ArenaInstall(path).Plan(arena);
-        }else{
-            wrestler=await Make(token);
-            review=await Task.Run(()=>i.Plan(wrestler),token);
-        }
+        if(entry.Kind!="Stage")throw new InvalidOperationException("Select a supported arena or wrestler.");
+        var install=new ArenaInstall(game);
+        var crowd=CrowdPath();
+        var arena=await Task.Run(()=>ArenaExport.Export(catalog,entry,crowd),token);
+        var review=await Task.Run(()=>install.Plan(arena),token);
         token.ThrowIfCancellationRequested();
         string details=$"{review.Action}   {review.Identity}   /   {review.Bytes/1048576d:N1} MiB\n{review.Folder}\n\n"+string.Join("\n",review.Files);
         vm.Notes=details;
         if(review.Action=="Unchanged"){vm.Status="Already exported. File hashes verified. No changes needed.";return;}
-        string summary=wrestler==null?"Selectable arena · stock ring":wrestler.Replace==null?
-            $"{(OnlySelected.IsChecked==true?1:Attire.Items.Count)} outfit(s) · base {review.Donor} · {NewMoves.Suggest(selected,SymMoveProfile.Read(catalog,selected)).Overrides} native move overrides":
-            $"{(OnlySelected.IsChecked==true?1:Attire.Items.Count)} outfit(s) · preserves existing stats and moves";
-        if(wrestler!=null)summary+="\n"+SizeNote.Text;
-        if(MessageBox.Show(this,$"{selected.Name}\n{summary}\n\n{details}\n\nExport to this No Mercy folder?",
+        if(MessageBox.Show(this,$"{entry.Name}\nSelectable arena · stock ring\n\n{details}\n\nExport to this No Mercy folder?",
            "Review No Mercy export",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
             vm.Status="Review closed. No files written.";return;
         }
         vm.Status="Exporting and verifying files…";
-        var done=await Task.Run(()=>arena==null?i.Apply(wrestler!):new ArenaInstall(path).Apply(arena),token);
+        var done=await Task.Run(()=>install.Apply(arena),token);
         await RefreshTarget();History.SelectedItem=done.Identity;
         vm.Status=$"Export complete   •   {done.Identity}   •   File hashes verified";
     });
     async void Batch(object sender,RoutedEventArgs e)=>await Work("Matching models with No Mercy…",async token=>{
         CheckSource();
         var c=catalog!;
-        using var output=FolderMode && ChooseOutput() is string parent?new CopyExport(parent):null;
-        if(FolderMode && output==null)return;
-        var path=output?.Destination??GamePath.Text;
-        var i=output==null?new Install(path):null;
-        var list=await Task.Run(()=>i==null?Install.StockMatches(c):i.Matching(c),token);
+        if(ChooseOutput() is not string parent)return;
+        using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
+        var list=await Task.Run(()=>Install.StockMatches(c),token);
         token.ThrowIfCancellationRequested();
-        var dlg=new BatchReview(list,path,c,FolderMode){Owner=this};
+        var dlg=new BatchReview(list,output.Destination,c,FolderMode){Owner=this};
         if(dlg.ShowDialog()!=true){vm.Status="Roster review closed. No files written.";return;}
         if(editing!=null)ExportName.Text=c.Edits.Name(editing);
         var picked=dlg.Selection();
         bool theme=dlg.Themes.IsChecked==true,video=dlg.Trons.IsChecked==true;
         var tracker=new Progress<string>(text=>{if(busy)vm.Status=text;});
-        if(output!=null){
-            await Task.Run(()=>output.AddMatches(c,picked,token,tracker,theme,video),token);
-            vm.Status=$"{output.Count} wrestlers ready to copy   /   "+output.Commit(token);
-            return;
-        }
-        try{
-            var result=await Task.Run(()=>i!.ApplyMatches(c,picked,token,tracker,theme,video),token);
-            vm.Notes=$"{result.Changed} wrestlers exported with {result.Outfits} outfit slots. {result.Unchanged} already installed.\n"+string.Join("   •   ",result.Rows.Where(r=>r.Status=="Exported").Select(r=>r.Name));
-            vm.Status="Roster exported. Existing wrestlers keep their stats and moves.";
-        }finally{await RefreshTarget();}
+        await Task.Run(()=>output.AddMatches(c,picked,token,tracker,theme,video),token);
+        var dest=output.Commit(token);
+        lastRoster=output.FirstRoster;
+        vm.Status=$"{output.Count} wrestlers ready   /   "+Path.Combine(dest,"Smooth Play");
     });
     async void UndoBatch(object sender,RoutedEventArgs e)=>await Work("Checking the roster backup…",async token=>{
         var path=GamePath.Text;

@@ -7,6 +7,7 @@ namespace Forge.Core;
 
 public sealed record Entry(string Key,string Archive,string Group,string Id,long Offset,int Length,string Name,string Kind,string Variant){
     public bool Hctp{get;init;}
+    public bool Pal{get;init;}
     public bool Fixes{get;init;}
     public string? ReplacementName=>Fixes && Kind=="Wrestler"?Family switch{"041"=>"Scott Hall","061"=>"Shane McMahon",_=>null}:null;
     public bool PreferredOutfit=>!Hctp && (Id=="0322" || Fixes && Id=="0052");
@@ -240,7 +241,7 @@ public sealed class Catalog
                     if(int.TryParse(id,out int title) && title is >=172 and <=177){name=Titles[title-172];kind="Belt";}
                     else kind="Prop";
                 }
-                index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp,Fixes=Fixes});
+                index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp,Fixes=Fixes,Pal=Pal});
             }
         }
     }

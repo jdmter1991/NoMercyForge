@@ -33,22 +33,38 @@ public partial class MainWindow:Window
     [STAThread] public static void Main(string[] args){
         var app=new Application();
         app.DispatcherUnhandledException+=(_,e)=>{MessageBox.Show(e.Exception.Message,"No Mercy Forge");e.Handled=true;};
+        if(args.Length>0 && args[0]=="--play"){EntrancePlayer.Run(app,args);return;}
+        if(args.Length==4 && args[0]=="--make-shortcut"){
+            try{Shortcut(args[3],CompanionStart(args[1],SmoothRoster.Open(args[2])));}
+            catch(Exception e){Console.Error.WriteLine(e.Message);Environment.ExitCode=1;}
+            return;
+        }
         app.Run(new MainWindow(args));
     }
     public MainWindow(string[] args){
         this.args=args;InitializeComponent();DataContext=vm;
+        if(args.Length==4 && args[0]=="--capture-play"){
+            ShowActivated=false;ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=Top=-10000;
+        }
         // Splitting the view changes both child aspect ratios without resizing
         // the parent. Keep both cameras at the same scale on the first frame.
         SourceView.SizeChanged+=(_,_)=>Cameras();
         Right.SizeChanged+=(_,_)=>Cameras();
 
         OutputMode.SelectionChanged+=SwitchOutput;
+        OutputMode.SelectedIndex=1;
         GamePath.TextChanged+=(_,_)=>{CrowdStatus();if(FolderMode)return;game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
         SourcePath.TextChanged+=(_,_)=>{ExportButton.IsEnabled=false;BatchLabel.Text="LOAD SOURCE";};
         Closing+=(_,ev)=>{if(busy){job.Cancel();ev.Cancel=true;vm.Status="Finishing the current operation safely…";}else thumbs.Cancel();};
         Loaded+=async (_,_)=>{
             if(args.Length<1)return;
-            if(args.Length==4 && args[2]=="--capture-folder")OutputMode.SelectedIndex=1;
+            if(args.Length==4 && args[0]=="--capture-play"){
+                lastRoster=args[2];installPath=args[1];
+                SmoothPlay(this,new RoutedEventArgs());
+                Close();
+                return;
+            }
+            if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
         };
@@ -60,10 +76,10 @@ public partial class MainWindow:Window
     }
     async Task Work(string label,Func<CancellationToken,Task> run){
         if(busy)return;
-        Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
+        Body.IsEnabled=Paths.IsEnabled=SmoothButton.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
         try{await run(job.Token);if(vm.Status==label)vm.Status="Ready";}
         catch(Exception ex){Error(ex);}
-        finally{Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
+        finally{Body.IsEnabled=Paths.IsEnabled=SmoothButton.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
     }
     void Stop(object sender,RoutedEventArgs e){job.Cancel();thumbs.Cancel();}
     async void BrowsePac(object sender,RoutedEventArgs e){
@@ -125,10 +141,14 @@ public partial class MainWindow:Window
         if(picker.ShowDialog()!=true)return;
         SourcePath.Text=picker.FileName;await LoadCatalog();
     }
-    bool FolderMode=>OutputMode.SelectedIndex==1;
+    bool FolderMode=>OutputMode.SelectedIndex>=1;
+    string? lastRoster;
+    bool previousFolderMode;
     string installPath="",folderPath="";
     async void SwitchOutput(object sender,SelectionChangedEventArgs e){
-        if(FolderMode)installPath=GamePath.Text;else folderPath=GamePath.Text;
+        if(previousFolderMode)folderPath=GamePath.Text;else installPath=GamePath.Text;
+        previousFolderMode=FolderMode;
+        CopyHint.Text="Wrestlers use Smooth Play. Copy the Smooth Play folder beside the game or launch here. Each roster holds up to 14 outfits with matching entrance gear where available.";
         GamePath.Text=FolderMode?folderPath:installPath;
         GamePath.ToolTip=FolderMode?"Choose a parent directory for Export":"Ultimate No Mercy portable folder";
         PathLabel.Text=FolderMode?"PARENT FOLDER":"GAME FOLDER";
@@ -140,7 +160,7 @@ public partial class MainWindow:Window
     }
     string? ChooseOutput(){
         if(string.IsNullOrWhiteSpace(GamePath.Text)){
-            var picker=new OpenFolderDialog{Title="Choose a parent folder for Export"};
+            var picker=new OpenFolderDialog{Title=FolderMode?"Choose a parent folder for Export":"Choose an initialized Ultimate No Mercy folder"};
             if(picker.ShowDialog(this)!=true)return null;
             GamePath.Text=picker.FolderName;
         }
@@ -162,8 +182,8 @@ public partial class MainWindow:Window
             var c=catalog;
             var result=await Task.Run(()=>{
                 var install=new Install(path);
-                var bases=install.Donors();
-                Upgrade[] matches=c?.Reviewed==true?install.Matching(c):[];
+                var bases=Install.StockIds;
+                Upgrade[] matches=c?.Reviewed==true?Install.StockMatches(c):[];
                 string h=Path.Combine(path,".NoMercyForge");
                 string[] ids=[];
                 HashSet<string> current=[];
@@ -237,7 +257,7 @@ public partial class MainWindow:Window
         SlotSummary.Text=slots.Length+" OUTFIT SLOT"+(slots.Length==1?"":"S");
         OnlySelected.IsChecked=false;
         OnlySelected.Visibility=slots.Length>1?Visibility.Visible:Visibility.Collapsed;
-        SlotNote.Text=slots.Length>1?"All slots enter in their own ring gear. Choose This outfit only for matching entrance accessories where available.":"";
+        SlotNote.Text="Smooth Play pairs each outfit with its mapped entrance accessories. Unmapped outfits use their ring gear.";
         if(item.Kind=="Wrestler")OutfitThumbs(c,slots);
     }
     async void Outfit(object sender,SelectionChangedEventArgs e){
@@ -388,7 +408,8 @@ public partial class MainWindow:Window
         var donor=replace??Donor.Text;
         bool useSymSize=HeightMode.SelectedIndex==1;
         bool outfits=OnlySelected.IsChecked!=true,music=ThemeBox.IsEnabled && ThemeBox.IsChecked==true,video=VideoBox.IsEnabled && VideoBox.IsChecked==true;
-        return Task.Run(()=>Package.Create(c,a.Source,donor,replace,outfits,null,music,video,token,null,useSymSize),token);
+        const bool folder=true;
+        return Task.Run(()=>Package.Create(c,a.Source,donor,replace,outfits,null,music,video,token,null,useSymSize,folder),token);
     }
     async void Verify(object sender,RoutedEventArgs e)=>await HistoryAction(false);
     async void Restore(object sender,RoutedEventArgs e)=>await HistoryAction(true);
@@ -435,8 +456,10 @@ public partial class MainWindow:Window
                 foreach(var (label,img) in frames)Save(folder,a.Source.Id+"-"+label+".png",Png.Encode(img));
             }else{
                 var pack=await Make(token);
-                if(pack.Replace!=null)throw new InvalidOperationException("Use Export to No Mercy for an in-place upgrade or choose Add separate wrestler.");
-                await Task.Run(()=>pack.Export(Path.Combine(folder,"wrestlers",c.Game,pack.Identity)),token);
+                using var output=new CopyExport(folder);
+                await Task.Run(()=>output.Add(pack,token),token);
+                output.Commit(token);
+                lastRoster=output.FirstRoster;
             }
             vm.Status="Exported to "+folder;
         });

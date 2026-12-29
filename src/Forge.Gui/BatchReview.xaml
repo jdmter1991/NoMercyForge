@@ -6,7 +6,7 @@
     <StackPanel>
       <TextBlock Name="Profile" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
       <TextBlock Text="Export wrestlers" FontWeight="Bold" FontSize="26" Margin="0,3"/>
-      <TextBlock Text="All outfits included. Wrestlers with multiple slots enter in their selected ring gear." Foreground="#C5D5E6"/>
+      <TextBlock Text="Smooth Play includes all outfits and their mapped entrance gear. Each roster holds up to 14 outfits." Foreground="#C5D5E6"/>
       <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
         <CheckBox Name="Themes" Click="Update">Theme music</CheckBox>
         <CheckBox Name="Trons" Click="Update" Margin="18,0">TitanTron</CheckBox>

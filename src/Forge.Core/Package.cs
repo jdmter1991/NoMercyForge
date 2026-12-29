@@ -37,7 +37,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
     public static bool IsHogan(Entry e)=>e.Hctp?e.Name is "Hulk Hogan" or "Hollywood Hulk Hogan":e.Family=="032";
     public static string SafeId(string name)=>Regex.Replace(name.ToLowerInvariant(),"[^a-z0-9]+","_").Trim('_');
     public static string NewId(Entry e)=>e.Hctp?"hcp_"+SafeId(e.Name)+"_2003":!e.Hctp && e.Id.StartsWith("032")?Hollywood:"sym_"+SafeId(e.Name)+"_2002";
-    public static string Candidate(Entry e)=>!e.Hctp && e.Id.StartsWith("032")?"hollywood_hogan":SafeId(e.Name) switch{
+    public static string Candidate(Entry e)=>!e.Hctp && e.Id.StartsWith("032")?"hollywood_hogan":SafeId(e.ReplacementName??e.Name) switch{
         "d_von"=>"d_von_dudley","billy"=>"mr_ass","the_big_valbowski"=>"val_venis","bubba_ray_dudley"=>"buh_buh_ray_dudley","scotty_2_hotty"=>"scotty_too_hotty",var id=>id};
     public static Entry[] Slots(Catalog c,Entry e){
         Require(e.Kind=="Wrestler","Select a wrestler to resolve outfit slots");

@@ -163,7 +163,7 @@ public sealed partial class Install
                     :new Upgrade(m.Key,m.Name,null,slots,"Review",m.Reason);
             }
             bool unique=matches.Count(r=>r.Target==m.Target)==1;
-            return new Upgrade(m.Key,m.Name,m.Target,slots,unique?"Ready":"Review",unique?"Stock No Mercy folder":"Ambiguous identity");
+            return new Upgrade(m.Key,c.Find(m.Key).ReplacementName??m.Name,m.Target,slots,unique?"Ready":"Review",unique?"Stock No Mercy folder":"Ambiguous identity");
         }).OrderBy(x=>x.Status=="Ready"?0:1).ThenBy(x=>x.Name,StringComparer.Ordinal).ToArray();
     }
     static IEnumerable<MatchRow> Map(Catalog c,List<TargetRow> rows,bool stockOnly=false){

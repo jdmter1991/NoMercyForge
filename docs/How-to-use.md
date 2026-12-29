@@ -113,3 +113,12 @@ Use **--matches** instead of **--source-game** for the mixed workflow. With no s
 | Export failed | Read the entry ID and message. Check the source profile, available space, destination permissions and supported donor. Retry a small selection in a new folder. |
 
 For a bug report include the Forge version, client build, disc profile, model ID, outfit Type and the exact message. Keep disc images, ROMs and personal game data out of reports.
+
+## Championship story replacements
+
+1. Open a reviewed Shut Your Mouth or Here Comes the Pain ISO. For the unmodified GitHub game, choose **Game folder** and select its initialized folder.
+2. In **No Mercy export**, choose **Championship stories…**. Forge also checks sibling files named `SYM 2024 FIXES.iso`, `WWE Smackdown Shut Your Mouth.iso` and `WWE Smackdown Here Comes The Pain.iso`. Use **+ Add ISO** for other locations before choosing roles.
+3. Pick one championship. **Include alternates** expands the list to possible substitutes. Changing paths or adding discs resets the selection. These are [community-documented branches](https://gamefaqs.gamespot.com/boards/914112-wwf-no-mercy/60178963), independent of your save. Random opponents, shared attires and custom stories may differ. No script is changed.
+4. Choose a preferred disc. Other discs fill missing matches. Check individual roles or **Select matched** and review each source dropdown. Unmatched roles stay original. The FIXES disc uses Shane McMahon for the Orton slot. The original slot's media can differ on modified discs.
+5. Keep themes and TitanTrons enabled if wanted. **Export replacements** writes every outfit to the corresponding stock ID in numbered Smooth Play rosters. It does not create separate wrestlers.
+6. On the official game use **Stock client… → Numbered rosters & shortcuts…** and launch the desired roster. Enable Smooth Motion and Full Entrances. Only the launched roster is active. If you need specific opponents together, export just those roles within the 14-outfit and 24-entrance-piece limits. Restart with another lineup to switch.

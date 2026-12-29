@@ -12,7 +12,7 @@ internal static class Program
         (string Name, Action Run)[] suites =
         [
             ("Export names and isolated texture edits", CustomExports),
-            ("YOBJ and GLB", GeometryTests.Run),
+            ("Championship casts", ChampionshipCasts),("YOBJ and GLB", GeometryTests.Run),
             ("Textures and portraits", TextureTests.Run),
             ("Weighted models, moves and video", UnmTests.Run),
             ("Stock height codes and scale", Heights),
@@ -35,6 +35,16 @@ internal static class Program
         return failed == 0 ? 0 : 1;
     }
 
+    static void ChampionshipCasts(){
+        Check(Championship.Paths.Length==7,"seven championship paths");
+        foreach(var story in Championship.Paths){
+            var extended=story.Targets(true);
+            Check(story.Targets(false).All(extended.Contains) && extended.Length==extended.Distinct().Count(),"cast union");
+        }
+        Check(Championship.Paths[0].Targets(false).Contains("the_rock"),"world championship");
+        var orton=new Entry("CH2/EMD2/0610","CH2","EMD2","0610",0,1,"Randy Orton","Wrestler","");
+        Check(Package.Candidate(orton)=="randy_orton" && Package.Candidate(orton with{Fixes=true})=="shane_mcmahon","FIXES stock identity");
+    }
     static void CustomExports(){
         var e=new Entry("CH2/EMD2/0610","CH2","EMD2","0610",0,1,"Randy Orton","Wrestler","");
         var hall=e with{Id="0410",Fixes=true};

@@ -42,10 +42,10 @@ The tool looks for a verified WWF No Mercy (USA) (Rev 1) ROM beside the source o
 
 ### Hollywood Hulk Hogan
 
-1. Choose Hogan and keep **Use mapped No Mercy moves and taunts** checked. With a verified ROM the front special defaults to **Big Boot → Ear Cup → Leg Drop**. The other choice is **Strong Lariat**, also the fallback when the ROM is unavailable.
-2. Fill the spirit meter and taunt to activate SPECIAL. Hold **A** to take a strong front grapple. Once locked up, flick the N64 analog stick once. The default PC controller layout maps this stick to the right stick. Hogan throws the Big Boot, cups his ear and drops his right leg across the opponent’s neck. The opponent reacts on impact. To try a pin, move close and tap **L** once Hogan recovers.
+1. Choose Hogan and keep **Use mapped No Mercy moves and taunts** checked. With a verified ROM the front special defaults to **Big Boot → Ear Cup → Running Leg Drop**. The other choice is **Strong Lariat**, also the fallback when the ROM is unavailable.
+2. Fill the spirit meter and taunt to activate SPECIAL. Hold **A** to grapple, then press **C-Down** to Irish whip. Flick the analog stick as the opponent rebounds. On the default PC gamepad use **A**, **B**, then the **right stick**. If the catch connects, Hogan delivers the Big Boot, cups his ear and runs into the leg drop. The direct strong front SPECIAL still works. Move close and tap **L** to try a cover.
 3. The boot deals 5 base damage and the drop deals 40, in the S range. The setup and ear cup deal zero. The game applies its own modifiers and updates stamina at the end of each attack. A standalone Leg Drop remains available during SPECIAL by pressing **B** at the downed opponent’s head.
-4. Keep Hogan’s entire exported wrestler folder together. Forge selects the existing poses from your verified ROM and lines up both wrestlers for each stage. The timing and placement are fixed, so contact can vary by opponent. To use the ear cup and impact reaction with an existing roster, export Hogan again.
+4. Keep Hogan’s entire exported wrestler folder together. Forge selects the existing poses from your verified ROM and lines up both wrestlers for each stage. The timing and placement are fixed, so contact can vary by opponent. To use the Irish whip special and running drop with an existing roster, export Hogan again.
 
 **Suggested tendencies** estimates a native style from the source CPU profile, ratings and mapped moves. Change any field for a custom setup. The game still chooses actions, including counters, according to match state, difficulty and chance. [Move selection details](docs/NewMoves.md) cover the 13 fields, the CLI and the limits of the mapping.
 

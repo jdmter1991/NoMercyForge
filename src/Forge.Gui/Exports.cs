@@ -66,7 +66,7 @@ public partial class MainWindow
         vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
             (match?.Status=="Installed"?"Already installed. Undo before changing options.":style.SourceMoves || style.SourceLogic?"Keeps the original ID and applies your moves and CPU choices.":"Keeps the original ID, stats and moves. Open Moves + CPU to change the setup.") :
             Package.IsHogan(item)?(!style.SourceMoves?"Hogan will inherit the base moves.":
-                style.BootLegDrop!=false && catalog.LogicRom!=null?"Front SPECIAL   •   Big Boot → Ear Cup → Leg Drop   /   S damage. All outfits.":
+                style.BootLegDrop!=false && catalog.LogicRom!=null?"Front SPECIAL   •   Big Boot → Ear Cup → Running Leg Drop   /   S damage. All outfits.":
                 style.BootLegDrop==false?"Front SPECIAL   •   Strong Lariat   /   S damage.":"Open Moves + CPU to select your ROM for Big Boot → Leg Drop. Strong Lariat is ready."):
             item.ReplacementName!=null?"Modified model. The theme and TitanTron still come from the original profile.":
             item.Family is "091" or "092"?"This disc contains a single-color placeholder for this profile.":

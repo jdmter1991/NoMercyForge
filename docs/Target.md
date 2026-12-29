@@ -102,23 +102,23 @@ SYM profile `0032` selects Atomic Leg Drop 1 and 2, Axe Bomber and Big Boot. For
 
 ### One-input follow-up
 
-With a verified ROM, the default front SPECIAL runs five wrestler-local pairs in `moves/movex.json`. Forge reads eight animations from the user’s ROM. It selects and sequences stock keys, adjusts the absolute pelvis position and transition facing, and times the reaction to the strike. None of the underlying joint rotations or relative translations are changed. This is a fixed pairing with no live inverse kinematics.
+With a verified ROM, the default front SPECIAL runs five wrestler-local pairs in `moves/movex.json`. Hogan’s Irish whip SPECIAL in slot 94 uses native 3510 to route a successful rebound catch to his front SPECIAL. The player controls the whip and timing of the catch. Forge reads nine animations from the user’s ROM. It selects and sequences stock keys, adjusts the absolute pelvis position and transition facing, and times the reaction to the strike. None of the underlying joint rotations or relative translations are changed. This is a fixed pairing with no live inverse kinematics.
 
 | Slot | Attacker | Receiver | Next slot | Base damage |
 | --- | --- | --- | --- | --- |
 | 70 and 72 | Big Boot | Falling reaction | 65 | 5 |
 | 65 | Turn (12 frames) | On the mat | 67 | 0 |
-| 67 | Two steps (29 frames) | On the mat | 68 | 0 |
+| 67 | Four steps (57 frames) | On the mat | 68 | 0 |
 | 68 | Ear cup (79 frames) | Remains face up for 79 frames | 66 | 0 |
-| 66 | Right leg drop and recovery (47 frames) | Recoils at frame 30 | End | 40 |
+| 66 | Running leg drop and recovery (71 frames) | Recoils at frame 34 | End | 40 |
 
-The ear cup uses the existing 15180 taunt. A matched idle clip keeps the opponent down until the drop. The drop uses 7980 with its landing key held for two more frames. The receiver’s first 30 frames are face up. The leg and torso recoil comes from file `0x3266` with its sound offset delayed to match. The last paired attack includes Hogan’s rise to a crouch. No extra move follows it, so No Mercy controls the time available for a cover and the chances of a kick-out. Stamina is charged when the attacking clip finishes.
+The ear cup uses the existing 15180 taunt. A matched idle clip keeps the opponent down until the drop. The running attack uses 8160 with a ten-frame lead-in from the stock run. Its strike and audio cues move with it. The receiver’s first 34 frames are face up. The leg and torso recoil comes from file `0x3266` with its sound offset delayed to match. The last paired attack includes Hogan’s rise to a crouch. No extra move follows it, so No Mercy controls the time available for a cover and the chances of a kick-out. Stamina is charged when the attacking clip finishes.
 
 The `own:` references in `moves.json` and per-slot record edits belong to this wrestler. Bytes 4–5 of the move record choose the continuation in `gce_continue_move`. Slots 65 through 68 are unused in this conventional grapple layout. Using them avoids replacing the ordinary grounded moves. Damage byte 6 reaches the top grade at 36. Strong Lariat (2000) has 45 base damage and is the alternate front SPECIAL. The linked route deals the same total before the game’s damage modifiers. A stock menu may show the underlying move’s original label or grade.
 
 A separate `legdrop` extra redirects the standing strike at the head with SPECIAL to 7980. Running drops use 8160. Clothesline from Hell approximates the running Axe Bomber. Jump Round Dropkick 02 is the enzuigiri substitute. These choices do not move PS2 motion data into AKI animations.
 
-In an isolated GitHub Windows client test using SYM 2024 FIXES Hogan and The Rock, scripted gamepad inputs activated SPECIAL, started a strong front grapple and triggered the chain. No move selection override was enabled. With both starting meters full, the opponent's stamina was 255 before the boot, 248 during the turn and 194 after the drop. A subsequent L input started a cover. With The Rock fresh, he kicked out at one. Results depend on match settings, repetition and individual defense. Poses can overlap near the ropes or with differently proportioned opponents.
+In the stock GitHub client, scripted controller inputs produced the native Irish whip, return catch, Big Boot and running Leg Drop without overriding move selection. Stamina loss depends on the match. The engine can shift both wrestlers away from the ropes to fit the paired movement. Allow room for the run.
 
 The source paths below describe the interfaces used by the exporter. All are relative to `exe/WWFNoMercyRecomp/src/main`.
 

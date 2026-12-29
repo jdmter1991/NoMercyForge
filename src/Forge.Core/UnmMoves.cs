@@ -80,7 +80,7 @@ public static partial class Unm
     public static string MoveReport(bool chain=false) => string.Join(Environment.NewLine,
         $"Hogan has {HoganOverrideCount} No Mercy move and taunt selections. Brisco and Patterson share the Jim Ross roster entry.",
         "With SPECIAL active, stand at the head of a downed opponent and press B for the Leg Drop. Running Leg Drops remain regular attacks.",
-        chain?"Front SPECIAL • Big Boot → Leg Drop   S damage (5 + 40). Hogan cups his ear, then drops his right leg across the neck.":
+        chain?"Front SPECIAL • Big Boot → Leg Drop   S damage (5 + 40). Irish whip SPECIAL also triggers the boot, ear cup and running leg drop.":
             "Front SPECIAL • Strong Lariat. A verified USA Rev 1 ROM enables Big Boot → Leg Drop.",
         "Rear SPECIAL • Big Clothesline.",
         "Axe Bomber approximation — run and press B for Clothesline from Hell. His alternate running attack is a shoulder block.",

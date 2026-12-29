@@ -15,7 +15,7 @@ internal static class HoganChain
     internal const string Title="Big Boot → Leg Drop";
     static readonly (string Name,int File,int Frames)[] Parts=[
         ("boot",0x3ac5,45),("fall",0x3817,56),("turn",0x2e48,12),("step",0x2e67,15),
-        ("cup",0x4341,99),("down",0x325f,45),("leg",0x4091,45),("hit",0x3266,19)];
+        ("cup",0x4341,99),("down",0x325f,45),("run",0x2e77,26),("leg",0x40ac,61),("hit",0x3266,19)];
     static readonly (string Actor,string Receiver)[] Pairs=[
         ("boot","fall"),("turn","down"),("step","down"),("cup","rest"),("leg","hit")];
     // Keep 0.2.4 rosters playable and their install receipts reversible.
@@ -126,12 +126,18 @@ internal static class HoganChain
         Add("boot",Select(clips["boot"],offset:Travel((0,0,0,0),(14,-10,0,41),(18,-10,0,41),(40,61,0,48))));
         Add("fall",Select(clips["fall"],offset:Travel((0,0,0,0),(14,-12,-6,-7),(18,-12,-6,-7),(36,-15,0,-24))));
         Add("turn",Select(clips["turn"],turn:-1232));
-        Add("down",clips["down"]);
-        // The backsteps arc around the head before the ear cup.
+        // Keep the receiver paired while Hogan backs up for the run.
         var step=clips["step"];
-        Add("step",Join(
+        var approach=Join(
             Select(step,offset:Travel((0,0,0,0),(14,9,0,19))),
-            Select(step,offset:Travel((0,9,0,88),(14,82,0,46)),turn:-224),shareEnd:true));
+            Select(step,offset:Travel((0,9,0,88),(14,82,0,46))),shareEnd:true);
+        var retreat=Join(
+            Select(step,offset:Travel((0,82,0,115),(14,88,0,133))),
+            Select(step,offset:Travel((0,88,0,202),(14,94,0,220)),turn:-224),shareEnd:true);
+        var steps=Join(approach,retreat,shareEnd:true);
+        Add("step",steps);
+        int[] Idle(int frames)=>Even(0,frames-1).Select(i=>i%44).ToArray();
+        Add("down",Select(clips["down"],Idle(Frames(steps))),desc["turn"]);
 
         // Use the ear cup from taunt 15180 once. Keep the receiver paired and
         // face up for exactly as long, with an event-free motion descriptor.
@@ -142,22 +148,24 @@ internal static class HoganChain
         int[] wait=Enumerable.Range(0,cup.Length).Select(i=>2*i%44).ToArray();
         Add("rest",Select(clips["down"],wait),desc["turn"]);
 
-        // At frame 30 the right calf lands across the neck. Hold that key
-        // for one more sample and play out the original return to a crouch.
-        const int impact=30;
-        int[] leg=[..Even(0,impact),..Even(impact,44)];
-        Add("leg",Select(clips["leg"],leg,Travel((16,0,0,0),(26,-13,0,-4),
-            (impact,-16,-6,-4),(32,-13,-4,0),(36,-3,0,28),(40,0,0,40))));
-        var prone=Select(clips["down"],Even(0,impact-2));
-        // The solo reaction turns by -4. Keep the paired opponent facing
-        // the same way when control returns to the game.
-        var reaction=Select(clips["hit"],turn:0,end:38);
+        // Native running Leg Drop (8160) lands at frame 24. Prefix a stride
+        // and shift the stock hit window and audio by the same duration.
+        var run=Select(clips["run"],Even(0,8));
+        const int lead=10,impact=lead+24;
+        var drop=Select(clips["leg"],offset:Travel((0,0,0,-94),(18,0,0,-94),
+            (24,0,-5,-94),(28,0,0,-82),(36,0,0,-55),(52,72,0,-55)));
+        var strike=(byte[])desc["leg"].Clone();
+        foreach(int i in new[]{3,4,20,22,24,26})if(strike[i]!=0)strike[i]+=lead;
+        Add("leg",Join(run,drop),strike);
+        var still=Select(clips["down"],Even(0,impact-2));
+        var recoil=Join(still,clips["hit"]);
+        var settle=Select(clips["down"],Even(0,16),turn:0,end:38);
         byte[] sound=(byte[])desc["hit"].Clone();
         sound[20]+=impact;
-        Add("hit",Join(prone,reaction),sound);
+        Add("hit",Join(recoil,settle),sound);
 
         var moves=Pairs.ToDictionary(p=>p.Actor,p=>new{
-            on=p.Actor=="leg"?7980:5690,anims=new[]{p.Actor+".bin",p.Receiver+".bin"},
+            on=p.Actor=="leg"?8160:5690,anims=new[]{p.Actor+".bin",p.Receiver+".bin"},
             records=new[]{events[p.Actor],events[p.Receiver]}
         });
         files[Index]=JsonSerializer.SerializeToUtf8Bytes(new {moves});
@@ -185,6 +193,8 @@ internal static class HoganChain
         // 45 base points across both hits. The footwork deals no damage.
         // Keep the drop last. Another link would reset the recipient's
         // down time before the attacker gets a chance to cover.
+        // Native Irish whip SPECIAL routes the catch to this wrestler’s front special.
+        slots[94]=new JsonArray(3510,1,0,0);
         Set(70,"boot",true,true,TurnSlot,5,-3);
         Set(72,"boot",true,false,TurnSlot,5,-3);
         Set(TurnSlot,"turn",false,false,StepSlot,0,0);

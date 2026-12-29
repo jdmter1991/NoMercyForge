@@ -112,7 +112,7 @@ public partial class MoveReview:Window
             Chain.IsEnabled=ready;
             SpecialCard.Visibility=hogan && mapped?Visibility.Visible:Visibility.Collapsed;
             Hint.Text=plan.ChainActive?
-                "Taunt at full spirit. Hold A for a strong front grapple, then flick the stick once. The boot (5), ear cup and leg drop (40) follow automatically.":
+                "During SPECIAL, grapple with A and press C-Down to whip. Flick the stick as they rebound for the boot, ear cup and running leg drop. A strong front grapple also works.":
                 ready?"Hold A for a strong front grapple during SPECIAL, then flick the stick. Strong Lariat deals 45 base damage.":
                     "Select your No Mercy USA Rev 1 ROM to unlock Big Boot → Leg Drop.";
             Details.Children.Clear();

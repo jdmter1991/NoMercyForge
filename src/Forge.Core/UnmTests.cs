@@ -142,6 +142,7 @@ public static class UnmTests
         var records=doc.RootElement.GetProperty("records");
         int Field(string slot,string offset)=>records.GetProperty(slot).GetProperty(offset).GetInt32();
         Check(slots[70][0].GetString()=="own:boot" && slots[72][0].GetString()=="own:boot" &&
+            slots[94][0].GetInt32()==3510 && slots[94][1].GetInt32()==1 &&
             slots[65][0].GetString()=="own:turn" && slots[66][0].GetString()=="own:leg" &&
             slots[67][0].GetString()=="own:step" && slots[68][0].GetString()=="own:cup" &&
             Field("70","5")==65 && Field("72","5")==65 && Field("65","5")==67 &&
@@ -186,10 +187,11 @@ public static class UnmTests
         Reject(()=>StockMotion.Travel((0,0,0,0),(0,1,1,1)));
         var input=new Dictionary<string,byte[]>{
             ["boot"]=Clip(45,1),["fall"]=Clip(56,2),["turn"]=Clip(12,3),["step"]=Clip(15,4),
-            ["cup"]=Clip(99,5),["down"]=Clip(45,6),["leg"]=Clip(45,7),["hit"]=Clip(19,8)};
+            ["cup"]=Clip(99,5),["down"]=Clip(45,6),["run"]=Clip(26,9),["leg"]=Clip(61,7),["hit"]=Clip(19,8)};
         var desc=input.Keys.ToDictionary(k=>k,_=>new byte[36]);
         BinaryPrimitives.WriteUInt16BigEndian(input["hit"],0x53ff);
         desc["hit"][20]=1;
+        desc["leg"][3]=23;desc["leg"][4]=25;desc["leg"][22]=24;
         var files=HoganChain.Assemble(input,desc);
         byte[] Part(string key)=>files["moves/"+key+".bin"];
         bool At(string key,int time,byte source,byte frame){
@@ -197,18 +199,20 @@ public static class UnmTests
             return Part(key)[pos+1]==source && Part(key)[pos+8]==frame;
         }
         Check(files.Count==10 && files.Keys.All(HoganChain.IsFile) &&
-            StockMotion.Frames(Part("step"))==29 && At("step",14,4,14) && At("step",16,4,2) &&
+            StockMotion.Frames(Part("step"))==57 && At("step",14,4,14) && At("step",16,4,2) &&
             StockMotion.Frames(Part("cup"))==79 && At("cup",14,5,14) && At("cup",16,5,50) &&
             At("cup",24,5,58) && At("cup",40,5,58) && At("cup",56,5,76) &&
             StockMotion.Frames(Part("rest"))==79 && At("rest",78,6,34),"one ear cup with downed opponent");
-        Check(At("leg",30,7,30) && At("leg",32,7,30) && At("leg",46,7,44) &&
-            At("hit",28,6,28) && At("hit",30,8,0) && At("hit",48,8,18) &&
+        Check(At("leg",8,9,8) && At("leg",10,7,0) && At("leg",34,7,24) && At("leg",70,7,60) &&
+            At("hit",32,6,32) && At("hit",34,8,0) && At("hit",52,8,18) && At("hit",70,6,16) &&
             BinaryPrimitives.ReadUInt16BigEndian(Part("hit"))==0x9800,"contact and full recovery");
         using var index=JsonDocument.Parse(files[HoganChain.Index]);
         var moves=index.RootElement.GetProperty("moves");
         var leg=moves.GetProperty("leg");
-        Check(leg.GetProperty("on").GetInt32()==7980 && leg.GetProperty("anims")[1].GetString()=="hit.bin" &&
-            Convert.FromHexString(leg.GetProperty("records")[1].GetString()!)[20]==31 && desc["hit"][20]==1 &&
+        var events=Convert.FromHexString(leg.GetProperty("records")[0].GetString()!);
+        Check(events[3]==33 && events[4]==35 && events[22]==34 && desc["leg"][3]==23,"running strike timing");
+        Check(leg.GetProperty("on").GetInt32()==8160 && leg.GetProperty("anims")[1].GetString()=="hit.bin" &&
+            Convert.FromHexString(leg.GetProperty("records")[1].GetString()!)[20]==35 && desc["hit"][20]==1 &&
             moves.GetProperty("cup").GetProperty("anims")[1].GetString()=="rest.bin","paired reaction timing");
     }
 

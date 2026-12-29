@@ -4,7 +4,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 ## [Step-by-step Windows guide](docs/How-to-use.md)
 
-For a full disc, choose **Export wrestlers… → Separate source-game category → Export source group**. Forge adds independent entries under **SHUT YOUR MOUTH** or **HCTP 2003**, keeping the original No Mercy wrestlers. Check rows marked **Check ID** before exporting. Use **--source-game** in place of **--matches** on the CLI. The stock client's outfit limit still applies per numbered roster.
+For a full disc, choose **Export wrestlers… → Separate source-game category → Export source group**. Forge adds independent entries under **SHUT YOUR MOUTH** or **HCTP 2003**, keeping the original No Mercy wrestlers. Check rows marked **Check ID** before exporting. Use **--source-game** in place of **--matches** on the CLI. Open **Smooth Play… → + Add export** for each game. Choose across game categories and click **Launch lineup**. Forge stages the selected models before startup, with 14 HD outfits and 24 entrance pieces per session. Exit the game to change picks.
 
 ## Start here
 
@@ -13,7 +13,7 @@ For a full disc, choose **Export wrestlers… → Separate source-game category 
 3. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves unless you opt in to changes. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI.
 4. Use **Export Smooth Play** for a single wrestler. Pick **This outfit only** to keep just the selected look. Every mapped outfit receives its own entrance gear. The full-detail body stays active for the whole match.
 5. Open **Title belts** to preview or export championship textures. Title synchronization is a separate operation for installed profiles. It does not update a portable Smooth Play roster.
-6. Turn on **Smooth Motion** and **Full Entrances** in Ultimate No Mercy. Open **Smooth Play…** in Forge, choose your game folder and roster, then select **Launch game** or **Create shortcut…**. The shortcut launches the companion and game together.
+6. Turn on **Smooth Motion** and **Full Entrances** in Ultimate No Mercy. Open **Smooth Play… → Numbered rosters & shortcuts…** in Forge, choose your game folder and roster, then select **Launch game** or **Create shortcut…**. The shortcut launches the companion and game together.
 
 ## One Smooth Play export
 

@@ -100,6 +100,7 @@ internal sealed class SmoothWardrobe
     // Actor poses occupy the first eight of the client's 32 channels. The others
     // stay in the neutral bind pose. Keep each independent piece on its own channel.
     internal const int Capacity=24;
+    internal static uint Payload(int registration)=>(uint)(((32-registration)<<24)|(1<<16)|(registration<<4));
     internal int Count{get;private set;}
     static readonly byte[] Empty=Convert.FromHexString("57333157010000000000803F"+new string('0',64));
 
@@ -118,8 +119,8 @@ internal sealed class SmoothWardrobe
             SmoothExport.Write(dir,"gear.w13w",layer.Mesh);
             SmoothExport.Write(dir,"off.w13w",Empty);
             hidden.Add(id);
-            int channel=32-registration;
-            payloads.Add(layer.Bone,(uint)((channel<<24)|(1<<16)|(registration<<4)));
+
+            payloads.Add(layer.Bone,Payload(registration));
         }
         return payloads;
     }

@@ -159,6 +159,18 @@ internal static class Program
             Check(json.RootElement.GetProperty("group").GetString()=="SHUT YOUR MOUTH" &&
                 !json.RootElement.TryGetProperty("replaces",out _),"separate game category");
         }
+        var secondRoot=Directory.CreateDirectory(Path.Combine(root,"Second")).FullName;
+        using(var export=new CopyExport(secondRoot)){
+            export.Add(pain);
+            export.Add(Make("gear",1,true).AsSourceEntry(sourceEntry with{Id="0190"},"Shut Your Mouth"));
+            export.Commit();
+        }
+        var a=MatchLineup.Library(separateRoot).Single();
+        var b=MatchLineup.Library(secondRoot).ToArray();
+        var mixed=MatchLineup.Build(Path.Combine(root,"Mixed"),[b[1],a,b[0] with{Outfit=1}]);
+        Check(mixed.Entries.Length==3 && mixed.Entries[2].FirstSlot==3 && mixed.Entries[2].Outfits.Single()=="0001","cross-game lineup");
+        Check(File.ReadAllBytes(Path.Combine(mixed.Wrestlers,"Forge","model_03","model","c0.bin"))[0x264]==0xe3,"rebound outfit");
+        Check(MatchLineup.Problem([a,a])!=null && MatchLineup.Problem([a with{Outfit=3}])!=null,"invalid lineup");
         var stock=Make("kane",1,true);
         var added=Make(Package.Hollywood,3);
         static byte[] Index(bool legacy){

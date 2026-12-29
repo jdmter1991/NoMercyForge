@@ -43,7 +43,7 @@ public partial class MainWindow:Window
     }
     public MainWindow(string[] args){
         this.args=args;InitializeComponent();DataContext=vm;
-        if(args.Length==4 && args[0]=="--capture-play"){
+        if(args.Length>=4 && args[0] is "--capture-play" or "--capture-library"){
             ShowActivated=false;ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=Top=-10000;
         }
         // Splitting the view changes both child aspect ratios without resizing
@@ -58,6 +58,11 @@ public partial class MainWindow:Window
         Closing+=(_,ev)=>{if(busy){job.Cancel();ev.Cancel=true;vm.Status="Finishing the current operation safely…";}else thumbs.Cancel();};
         Loaded+=async (_,_)=>{
             if(args.Length<1)return;
+            if(args.Length>=3 && args[0] is "--library" or "--capture-library"){
+                ChooseLineup(this,new RoutedEventArgs());
+                if(args[0]=="--capture-library")Close();
+                return;
+            }
             if(args.Length==4 && args[0]=="--capture-play"){
                 lastRoster=args[2];installPath=args[1];
                 SmoothPlay(this,new RoutedEventArgs());

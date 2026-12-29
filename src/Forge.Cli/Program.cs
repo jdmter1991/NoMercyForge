@@ -24,6 +24,19 @@ void Save(string path,byte[] bytes){
 }
 object Run(){
     string op=args.FirstOrDefault()??"help";
+    if(op=="lineup"){
+        _=Need("source");
+        var library=args.Select((arg,i)=>(arg,i)).Where(x=>x.arg=="--source")
+            .SelectMany(x=>MatchLineup.Library(x.i+1<args.Length?args[x.i+1]:throw new ArgumentException("Expected --source EXPORT"))).GroupBy(p=>p.Entry.Id).Select(g=>g.Last()).ToDictionary(p=>p.Entry.Id);
+        if(Option("pick")==null)return library.Values.Select(p=>new{p.Entry.Id,p.Entry.SourceGame,p.Entry.Outfits});
+        var picks=Need("pick").Split(',',StringSplitOptions.TrimEntries).Select(value=>{
+            var parts=value.Split(':');
+            if(parts.Length>2 || !library.TryGetValue(parts[0],out var p))throw new ArgumentException("Unknown source wrestler "+value);
+            return p with{Outfit=parts.Length==2?int.Parse(parts[1])-1:null};
+        }).ToArray();
+        var built=MatchLineup.Build(Path.GetFullPath(Need("out")),picks,stop.Token);
+        return new{built.Folder,built.Entries};
+    }
     if(op=="smooth-play"){
         var folders=SmoothRoster.Folders(Need("source"));
         int choice=Option("roster") is string n?int.Parse(n):1;
@@ -43,11 +56,12 @@ object Run(){
     if(op is "help" or "--help" or "-h")return new {
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
         editor="pac-list, pac-extract or pac-inject --source ARCHIVE --out NEW_FILE [--target MEMBER] [--unpack] [--inject FILE] [--editor PATH_TO_pac_CMD.exe for list/extract]",
+        lineup="lineup --source EXPORT [--source OTHER] [--pick ID,ID:TYPE --out NEW_FOLDER]",
         play="smooth-play --source EXPORT [--roster 1] [--game PORTABLE] [--companion]",
         hogan="--hogan-special boot-drop|lariat. A verified USA Rev 1 ROM enables Hogan’s Irish whip SPECIAL, Big Boot, ear cup and running Leg Drop. Strong Lariat is the fallback.",
         cpu="New wrestlers use a verified Rev 1 ROM beside the source, in --game/roms or via --rom. Use --source-moves for upgrades, --inherit-cpu to retain stock logic, --cpu v1,...,v13 for one --entry.",
         smooth="Wrestlers use Smooth Play. Use --first-outfit 0320 to set a preferred Type 1 in an export.",
-        operations="smooth-play export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
+        operations="lineup smooth-play export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
         flags="--stands FILE.w13d --member NUMBER (decimal) --matches | --source-game [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));

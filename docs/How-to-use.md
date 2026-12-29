@@ -43,14 +43,25 @@ Use this guide to put PS2 wrestler models into a separate Ultimate No Mercy rost
 3. Review rows marked **Check ID**. These can be duplicate, alternate, placeholder or unverified profiles. Preview the source model, rename it or uncheck it. For example, HCTP 6300 has an uncertain identity and defaults to **UNVERIFIED 6300**. Counts refer to entries, not necessarily different people.
 4. To choose only a few wrestlers, click **Clear all**, search for each name and check its row. **Select all models** selects the entire source list, including entries outside the search. Use **Selected only** to review. Switching the category option off restores the prior mixed selection.
 5. Choose media and move settings. Click **Export source group**. Forge assigns game-specific IDs and labels the in-game group **SHUT YOUR MOUTH** or **HCTP 2003**. Each source family gets its own entry with outfits kept together.
-6. Check the numbered folders. The tested client accepts 14 full-detail outfit slots per active roster. Forge starts another roster before splitting a wrestler or exceeding 24 entrance pieces. **Only one numbered roster is active at a time.** Use Roster.txt to locate a wrestler. To face two particular wrestlers, export just those two together.
-7. For the other game, load its ISO and repeat. Reusing the same parent adds new numbered rosters. Keep the folders separate.
+6. Leave the numbered folders together. They are storage for the library. You can pick across every folder without searching for a roster number.
+7. For the other game, load its ISO and repeat. Reusing the same parent adds numbered folders. If you prefer separate export locations, add both in Smooth Play.
 8. In Ultimate No Mercy, turn off **F2 → Game Settings → Merge Same Wrestlers** and restart the game if matching identities share a box. A custom select_pages.json must allow unlisted entries to be appended or explicitly include the source game. Forge leaves your existing select pages and settings alone.
 
-## 5. Start a match
+### Pick across games in Smooth Play
+
+1. Open **Smooth Play…** and choose **Game folder…**. Select the initialized folder containing Ultimate No Mercy.exe.
+2. Use **+ Add export** for each source-game export. Select its parent, Export folder or Smooth Play folder to include every numbered roster. A single Roster folder limits the import to that folder. Existing 0.2.8 source-group exports work. Mixed and replacement exports use **Numbered rosters & shortcuts…**.
+3. Choose **Shut Your Mouth** or **Here Comes the Pain**. Search and check the wrestlers you want. Switch games to add opponents. **Selected only** shows your picks across games. **Clear picks** resets the lineup. **Clear library** forgets the folders without deleting exports. Forge remembers folders between launches. If the same ID occurs twice, the last imported version wins.
+4. Keep **All outfits** or pick a specific Type. A single chosen outfit becomes Type 1 in the client. Check the counters below the list. The client can register 14 full outfits and 24 entrance pieces at startup. Choose individual outfits to fit a larger match.
+5. Turn on Smooth Motion and Full Entrances in the game. Keep **Source-quality entrance media** checked in Forge when available. Choose **Launch lineup**. Forge creates a temporary roster using your selections and the original No Mercy roster. Each imported wrestler stays under the source game's category. Choose your participants in Superstar Select.
+6. Exit the client to change the lineup. The full catalog is available in Forge before launch. The stock client registers HD slots only at startup. Forge removes the session copy after exit.
+
+For command-line use, run `forge lineup --source "SYM export" --source "HCTP export"` to list IDs. Add `--pick sym_032_hollywood_hulk_hogan,hctp_39_john_cena:1 --out "New match"` to save a standalone lineup with all Hogan outfits and Cena's first Type. Start it with `forge smooth-play --source "New match" --game "B:\Ultimate No Mercy" --companion`. Choose a new output directory each time.
+
+## 5. Start a match from a numbered roster
 
 1. In Ultimate No Mercy, enable **Smooth Motion** and **Full Entrances**. For full-screen video, also enable **Full Screen TitanTrons** and choose windowed or borderless mode. Close the client before switching rosters.
-2. Click **Smooth Play…** in Forge. Use **Game folder** to choose the client. Use **Roster folder** to choose the export parent, Smooth Play folder or one numbered roster.
+2. Click **Smooth Play… → Numbered rosters & shortcuts…** in Forge. Use **Game folder** to choose the client. Use **Roster folder** to choose the export parent, Smooth Play folder or one numbered roster.
 3. Select a roster from the dropdown. Check its wrestler names, Type numbers and gear annotations.
 4. Leave **Play source-quality entrance media with Forge** on if available. Forge handles the stereo theme and full-screen video. The arena screen uses the game's native resolution. Click **Launch game**. **Create shortcut…** is available when source media is enabled and present.
 5. Select the wrestlers and change Type to inspect the outfits. For a source category, browse the added pages at the end of Superstar Select. For a replacement, choose the original stock slot.
@@ -95,7 +106,7 @@ Use **--matches** instead of **--source-game** for the mixed workflow. With no s
 | Symptom | Check |
 | --- | --- |
 | The stock version disappeared | Re-export with Separate source-game category checked. Confirm Merge Same Wrestlers is off. |
-| A wrestler is missing | Open Roster.txt in the other numbered folders. Check the current roster in Smooth Play and any custom page filters. |
+| A wrestler is missing | Add the whole Smooth Play folder and check Selected only. Check the current roster in Smooth Play and any custom page filters. |
 | No combo or CPU fields | Use Choose ROM… to select USA Rev 1 and verify the move profile. |
 | Missing entrance clothing | Check the Type's gear annotation. Only mapped entrance pieces appear. The Rock's default SYM attire intentionally has no shades. |
 | Video looks low resolution | Launch with source-quality media enabled. Native video is 64 × 64. The in-arena screen stays native. |

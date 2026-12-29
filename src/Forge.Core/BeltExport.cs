@@ -44,6 +44,7 @@ public static class BeltExport
 
     public static Asset Fit(Asset belt, Asset wearer, bool hand = false, Vector3 offset = default)
     {
+        belt = TitleModels.ForWaist(belt);
         var fit = Measure(belt, wearer);
         var body = wearer.Scene;
         var prop = belt.Scene;
@@ -81,7 +82,7 @@ public static class BeltExport
 
     public static Dictionary<string, Surface> Previews(Asset belt, Asset wearer, int size = 256)
     {
-        var fit = Measure(belt, wearer);
+        var fit = Measure(TitleModels.ForWaist(belt), wearer);
         var waist = Fit(belt, wearer);
         var held = Fit(belt, wearer, true);
         var wrist = wearer.Scene.Joints[JointIndex(wearer.Scene, "r_te")].Bind.Translation;

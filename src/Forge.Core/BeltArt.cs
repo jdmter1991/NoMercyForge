@@ -15,8 +15,8 @@ public sealed record BeltArt(Surface WaistHD, Surface MenuHD, Surface Waist, Sur
         var scene = belt.Scene;
         Surface Map(int width)
         {
-            var options = belt.Textures.Where(t => t.Width == width && t.Height == 128 &&
-                t.Rgba.Length == width * 128 * 4).ToArray();
+            var options = belt.Textures.Where(t => t.Width == t.Height*(width/128) && t.Height>=128 &&
+                t.Rgba.Length == t.Width * t.Height * 4).ToArray();
             Require(options.Length == 1, "Missing or ambiguous SYM belt map.");
             return options[0];
         }
@@ -46,14 +46,15 @@ public sealed record BeltArt(Surface WaistHD, Surface MenuHD, Surface Waist, Sur
             // Use 4x the stock resolution for texture packs. The native waist
             // model's center seam begins at U=1, side plates near U=18..37.
             // Keep the side artwork upright and preserve the original rivets.
-            int width = half ? 256 : 512;
-            byte[] data = new byte[width * 128 * 4];
+            int factor=plate.Width>128?4:1;
+            int width = (half ? 256 : 512)*factor;
+            byte[] data = new byte[width * 128 * factor * 4];
             float radius = half ? 68 : 59, height = half ? 63 : 55;
             float sideEnd = half ? 196 : 185;
-            for (int y = 0; y < 128; y++)
+            for (int y = 0; y < 128*factor; y++)
             for (int x = 0; x < width; x++)
             {
-                float dx = x + .5f - (half ? 4 : 256), dy = y + .5f - 64;
+                float dx = (x + .5f)/factor - (half ? 4 : 256), dy = (y + .5f)/factor - 64;
                 float r = Math.Abs(dx), h = Math.Abs(dy);
                 float u = .5f + dx / (radius*2), v = .5f + dy / (height*2);
                 Surface source;
@@ -91,7 +92,7 @@ public sealed record BeltArt(Surface WaistHD, Surface MenuHD, Surface Waist, Sur
                 int sy = Math.Clamp((int)(source.Height * v),0,source.Height-1);
                 source.Rgba.AsSpan(4 * (sy * source.Width + sx),4).CopyTo(data.AsSpan(4 * (y * width + x)));
             }
-            return new(half ? "Title waist" : "Title menu",width,128,data);
+            return new(half ? "Title waist" : "Title menu",width,128*factor,data);
         }
 
         Surface waistHD = Flatten(true), menuHD = Flatten(false);
@@ -108,16 +109,17 @@ public sealed record BeltArt(Surface WaistHD, Surface MenuHD, Surface Waist, Sur
 
     private static Surface NativeSize(Surface src)
     {
-        int width = src.Width / 4;
+        int step=src.Height/32;
+        int width = src.Width / step;
         var dst = new byte[width * 32 * 4];
         for (int y = 0; y < 32; y++)
         for (int x = 0; x < width; x++)
         {
             int r = 0, g = 0, b = 0, a = 0;
-            for (int dy = 0; dy < 4; dy++)
-            for (int dx = 0; dx < 4; dx++)
+            for (int dy = 0; dy < step; dy++)
+            for (int dx = 0; dx < step; dx++)
             {
-                int i = 4 * ((4*y+dy) * src.Width + 4*x+dx);
+                int i = 4 * ((step*y+dy) * src.Width + step*x+dx);
                 int weight = src.Rgba[i+3];
                 r += weight * src.Rgba[i];
                 g += weight * src.Rgba[i+1];
@@ -129,7 +131,7 @@ public sealed record BeltArt(Surface WaistHD, Surface MenuHD, Surface Waist, Sur
             dst[at] = (byte)((r + a/2)/a);
             dst[at+1] = (byte)((g + a/2)/a);
             dst[at+2] = (byte)((b + a/2)/a);
-            dst[at+3] = (byte)((a + 8)/16);
+            dst[at+3] = (byte)((a + step*step/2)/(step*step));
         }
         return new(src.Name,width,32,dst);
     }

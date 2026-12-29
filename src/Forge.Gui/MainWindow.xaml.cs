@@ -75,6 +75,10 @@ public partial class MainWindow:Window
             if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
+            if(args.Contains("--belts") && catalog?.Reviewed==true && !catalog.Hctp){
+                Kind.SelectedIndex=2;
+                Titles(this,new RoutedEventArgs());
+            }
         };
     }
     void Error(Exception e){
@@ -218,8 +222,18 @@ public partial class MainWindow:Window
             var source=SourcePath.Text;
             var opened=await Task.Run(()=>new Catalog(source,token),token);
             catalog=opened;
+            TitleTextureTools.Visibility=opened.Pal?Visibility.Visible:Visibility.Collapsed;
+            HdTitles.IsChecked=false;
+            if(opened.Pal && Directory.Exists(TitleTextures.Pack)){
+                try{await Task.Run(()=>TitleTextures.Load(opened,TitleTextures.Pack),token);}
+                catch(Exception ex) when(ex is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException){
+                    MessageBox.Show(this,ex.Message,"Optional HD pack skipped");
+                }
+            }
+            HdTitles.IsEnabled=opened.TitleTextures.Count>0;
+            if(args.Contains("--hd-titles") && HdTitles.IsEnabled){opened.UseHdTitles=true;HdTitles.IsChecked=true;}
             GameLabel.Text=opened.Reviewed?opened.Game.ToUpperInvariant():"PAC INSPECTION";
-            TitleButton.IsEnabled=opened.Reviewed && !opened.Hctp && !opened.Pal;
+            TitleButton.IsEnabled=opened.Reviewed && !opened.Hctp;
 
             vm.Build=opened.Boot+"   /   "+opened.Build[..12].ToUpperInvariant();
             vm.Status=opened.Reviewed?"Reviewed archive set   •   "+opened.Entries.Count+" records":"Partial source   •   Inspection only";
@@ -334,6 +348,12 @@ public partial class MainWindow:Window
                 }else if(args[2]=="--capture-textures"){
                     var dlg=new TexturePicker(c,asset){Owner=this};
                     dlg.Show();await Task.Delay(500);Capture(dlg,args[3]);dlg.Close();
+                }else if(args[2] is "--capture-belt-hd" or "--capture-belt-flat"){
+                    c.UseHdTitles=args[2]=="--capture-belt-hd";
+                    var dlg=new TitleReview(c,game,TitleReview.Prepare(c,game,item),null){Owner=this};
+                    dlg.Show();await Task.Delay(500);
+                    if(!c.UseHdTitles)dlg.ModelChoice.SelectedIndex=5;
+                    await Task.Delay(1500);Capture(dlg,args[3]);dlg.Close();
                 }else if(args[2]=="--capture-titles"){
                     var dlg=new TitleReview(c,game,TitleReview.Prepare(c,game,item),null){Owner=this};
                     dlg.Show();await Task.Delay(1500);Capture(dlg,args[3]);dlg.Close();

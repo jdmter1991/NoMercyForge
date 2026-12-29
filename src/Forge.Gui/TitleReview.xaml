@@ -5,7 +5,7 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel>
       <TextBlock Text="SHUT YOUR MOUTH     /     ULTIMATE NO MERCY" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
-      <TextBlock Text="Replace No Mercy title belts" FontWeight="Bold" FontSize="26" Margin="0,3"/>
+      <TextBlock Text="Assign and preview title belts" FontWeight="Bold" FontSize="26" Margin="0,3"/>
       <TextBlock Text="Keep the existing championship slots and saved reigns. The Light Heavyweight and Women's titles stay unchanged." Foreground="#C5D5E6"/>
       <TextBlock Name="Destination" FontFamily="Consolas" Foreground="#AFC2D9" TextTrimming="CharacterEllipsis" Margin="0,7,0,14"/>
     </StackPanel>
@@ -13,7 +13,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="455"/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <Border Background="#151F2E" CornerRadius="8" Padding="12">
         <DockPanel>
-          <TextBlock Text="NO MERCY CHAMPIONSHIPS    /    5 MATCHES" Style="{StaticResource label}" Margin="5,1,0,11" DockPanel.Dock="Top"/>
+          <TextBlock Text="NO MERCY CHAMPIONSHIPS    /    5 SLOTS" Style="{StaticResource label}" Margin="5,1,0,11" DockPanel.Dock="Top"/>
           <ListBox Name="Belts" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Choose">
             <ListBox.ItemTemplate><DataTemplate>
               <StackPanel Orientation="Horizontal" Height="80">
@@ -30,18 +30,23 @@
       </Border>
       <Border Grid.Column="2" Background="#151F2E" CornerRadius="8" Padding="15">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="124"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="92"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <DockPanel><TextBlock Text="MENU ART" Style="{StaticResource label}"/><TextBlock Name="SelectedTitle" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right"/></DockPanel>
           <Image Grid.Row="1" Name="MenuArt" Stretch="Uniform" Margin="7"/>
-          <DockPanel Grid.Row="2" Margin="0,4,0,10">
-            <TextBlock Text="3D ENTRANCE PREVIEW" Style="{StaticResource label}"/>
-            <ComboBox Name="Angle" SelectedIndex="0" HorizontalAlignment="Right" SelectionChanged="View">
+          <StackPanel Grid.Row="2" Margin="0,3,0,9">
+            <DockPanel><CheckBox DockPanel.Dock="Right" Name="HdPack" Content="HD title textures" Click="ToggleHd"/><TextBlock Text="ASSIGN SOURCE MODEL" Style="{StaticResource label}"/></DockPanel>
+            <ComboBox Name="ModelChoice" SelectionChanged="Reassign" MaxDropDownHeight="460"/>
+            <DockPanel Margin="0,8,0,0">
+            <Button Content="Reset view" Click="ResetView" DockPanel.Dock="Right" FontSize="12" Padding="8,4"/>
+            <ComboBox Name="Angle" SelectedIndex="0" SelectionChanged="View" Margin="0,0,8,0">
+              <ComboBoxItem>3D model · drag to rotate, scroll to zoom</ComboBoxItem>
               <ComboBoxItem>Waist · front</ComboBoxItem><ComboBoxItem>Waist · side</ComboBoxItem>
-              <ComboBoxItem>Belt · front</ComboBoxItem><ComboBoxItem>Belt · back</ComboBoxItem><ComboBoxItem>Belt · side</ComboBoxItem><ComboBoxItem>Hand · preview only</ComboBoxItem>
+              <ComboBoxItem>Belt · front</ComboBoxItem><ComboBoxItem>Belt · back</ComboBoxItem><ComboBoxItem>Belt · side</ComboBoxItem><ComboBoxItem>Hand · preview only</ComboBoxItem><ComboBoxItem Name="PackIcon">HD pack icon · preview only</ComboBoxItem>
             </ComboBox>
-          </DockPanel>
+            </DockPanel>
+          </StackPanel>
           <Border Grid.Row="3" Background="#101926" CornerRadius="7">
-            <Grid><Image Name="Preview" Stretch="Uniform"/><TextBlock Name="Loading" HorizontalAlignment="Center" Foreground="#AFC2D9"/></Grid>
+            <Grid><Border Name="DragArea" Background="Transparent" MouseLeftButtonDown="StartDrag" MouseLeftButtonUp="StopDrag" MouseMove="Drag" MouseWheel="Wheel" Cursor="Hand"><Viewport3D Name="Orbit" IsHitTestVisible="False"/></Border><Image Name="Preview" Stretch="Uniform"/><TextBlock Name="Loading" HorizontalAlignment="Center" Foreground="#AFC2D9"/></Grid>
           </Border>
           <TextBlock Grid.Row="4" Name="Wearer" TextWrapping="Wrap" Foreground="#B4CBE8" Margin="0,10,0,0" FontSize="13"/>
         </Grid>

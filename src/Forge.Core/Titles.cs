@@ -39,17 +39,19 @@ public sealed partial class Install
 
     /// <summary>Refresh the entrance only, using the active reigns last saved by the game.
     /// No save data is written. One entrance is available for each folder.</summary>
-    public TitleResult SyncTitles(Catalog c,bool remove=false){
-        Require(c.Reviewed && !c.Hctp && !c.Pal,"Load the reviewed SYM source before syncing championships");
-        var champions=remove?[]:Champions();
-        string status=remove?TitlePack.Undo(root):TitlePack.Apply(root,c);
+    public TitleResult SyncTitles(Catalog c,bool remove=false,string[]? choices=null){
+        Require(c.Reviewed && !c.Hctp,"Load the reviewed SYM source before syncing championships");
+        var models=Forge.Core.TitleModels.Resolve(c,choices);
+        var champions=remove?[]:Champions().Select(h=>h with {Model=models[Array.IndexOf(Titles,h.Slot)]}).ToArray();
+        string status=remove?TitlePack.Undo(root):TitlePack.Apply(root,c,models);
+        if(c.Pal)return new(status,champions,["PAL title art only. No managed entrance files changed."]);
         return new(status,champions,SyncEntrances(c,champions,remove));
     }
 
     private string[] SyncEntrances(Catalog c,Champion[] champions,bool remove=false){
         Require(c.Reviewed && !c.Hctp && !c.Pal,"Reviewed SYM source required");
         using var held=Lock();
-        if(!remove)Require(Champions().SequenceEqual(champions),"Title holders changed. Refresh championships again.");
+        if(!remove)Require(Champions().Select(h=>(h.Slot,h.Holder,h.Costume)).SequenceEqual(champions.Select(h=>(h.Slot,h.Holder,h.Costume))),"Title holders changed. Refresh championships again.");
         var updates=new List<string>();
         var candidates=Rows();
         var txIds=Directory.GetDirectories(history).Select(d=>Path.GetFileName(d))

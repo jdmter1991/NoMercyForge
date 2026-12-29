@@ -12,6 +12,7 @@ internal static class Program
         (string Name, Action Run)[] suites =
         [
             ("Export names and isolated texture edits", CustomExports),
+            ("SYM title models", TitleCatalog),
             ("Championship casts", ChampionshipCasts),("YOBJ and GLB", GeometryTests.Run),
             ("Textures and portraits", TextureTests.Run),
             ("Weighted models, moves and video", UnmTests.Run),
@@ -35,6 +36,14 @@ internal static class Program
         return failed == 0 ? 0 : 1;
     }
 
+    static void TitleCatalog(){
+        string[] ids=["0070","0071","0072","0073","0075","0077","0078","0172","0173","0174","0175","0176","0177"];
+        foreach(bool fixes in new[]{false,true}){
+            Check(ids.All(i=>TitleModels.Name(i,fixes)!=null) && ids.Count(TitleModels.Flat)==7,"seven props and six waist models");
+            Check(TitleModels.Name("0077",fixes)!.Contains("Big Gold") && TitleModels.Name("0167",fixes)==null,"title vs clothing");
+            Check(TitleModels.Name("0173",fixes)==(fixes?"Big Gold":"Intercontinental"),"disc-specific plate");
+        }
+    }
     static void ChampionshipCasts(){
         Check(Championship.Paths.Length==7,"seven championship paths");
         foreach(var story in Championship.Paths){

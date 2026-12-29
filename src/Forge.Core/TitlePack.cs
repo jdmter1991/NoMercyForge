@@ -23,19 +23,21 @@ public static class TitlePack
     static readonly string[] Names = Titles.SelectMany(t=>new[]{t.Waist+".png",t.Menu+".png"}).ToArray();
     sealed record Receipt(string State,Guid Token,string Build,Dictionary<string,string> Hashes);
 
-    public static string Apply(string game,Catalog c)
+    public static string Apply(string game,Catalog c,string[]? choices=null)
     {
         Require(c.Reviewed,"The complete reviewed SYM source is required for championship art.");
         var target=new Target(game);
         using var held=target.Lock(true);
         target.CheckCompatibility();
-        return target.Install(c.Build,Pictures(c));
+        return target.Install(c.Build,Pictures(c,choices));
     }
-    internal static Dictionary<string,byte[]> Pictures(Catalog c){
-        Require(c.Reviewed && !c.Pal && !c.Hctp,"Title export requires the reviewed NTSC SYM disc.");
+    internal static Dictionary<string,byte[]> Pictures(Catalog c,string[]? choices=null){
+        Require(c.Reviewed && !c.Hctp,"Title export requires a reviewed SYM disc.");
         var files=new Dictionary<string,byte[]>();
-        foreach(var title in Titles){
-            var art=BeltArt.Create(c.Decode(c.Find("BG/SOBJ/"+title.Source)));
+        var selected=TitleModels.Resolve(c,choices);
+        for(int i=0;i<Titles.Length;i++){
+            var title=Titles[i];
+            var art=TitleModels.Pictures(TitleModels.Read(c,selected[i]));
             files.Add(title.Waist+".png",Png.Encode(art.WaistHD));
             files.Add(title.Menu+".png",Png.Encode(art.MenuHD));
         }

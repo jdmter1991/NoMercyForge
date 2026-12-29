@@ -13,7 +13,7 @@ public static class Portraits
     internal static Surface View(Asset asset, int size, bool head, float yaw = 0,
         Vector3? focus = null, float span = 0, bool transparent = false)
     {
-        if (size is < 16 or > 1024) throw new ArgumentOutOfRangeException(nameof(size));
+        if (size < 16 || size > (transparent && asset.Source.Kind=="Belt"?2048:1024)) throw new ArgumentOutOfRangeException(nameof(size));
         var scene = asset.Scene;
         if (scene.Vertices.Length == 0) throw new InvalidDataException("Empty portrait mesh.");
         var materials = scene.TextureNames.Select(n => asset.Textures.FirstOrDefault(
@@ -28,7 +28,7 @@ public static class Portraits
         Array.Fill(pixels, new Vector3(15, 29, 52));
 
         // In the six reviewed belt models the plate faces -Z and its top points along +X.
-        var view = asset.Source.Kind == "Belt"
+        var view = asset.Source.Kind=="Belt" && TitleModels.Flat(asset.Source.Id) && !asset.Source.Hctp ? Matrix4x4.CreateRotationX(MathF.PI/2) : asset.Source.Kind == "Belt"
             ? Matrix4x4.CreateRotationY(MathF.PI) * Matrix4x4.CreateRotationZ(-MathF.PI / 2)
             : Matrix4x4.CreateRotationY(head ? -.16f : 0f);
         view *= Matrix4x4.CreateRotationY(yaw);

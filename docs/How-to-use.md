@@ -28,7 +28,7 @@ Use this guide to put PS2 wrestler models into a separate Ultimate No Mercy rost
 
 ## 3. Try Hogan against The Rock
 
-1. For a small mixed roster, leave **Separate source-game category** off. Use the search field to find Hogan. Check his row. Clear the search, find The Rock and check his row.
+1. For a small mixed roster, turn **Separate source-game category** off. Use the search field to find Hogan. Check his row. Clear the search, find The Rock and check his row.
 2. Choose **Selected only**. You should see Hogan as a new entry and The Rock as a stock replacement. A replacement applies within this numbered roster. To keep both versions of The Rock available in one match, follow section 4 instead.
 3. Review the outfit IDs. A checked wrestler includes their available outfits. The entry uses one selection box and the game's Type choices. SYM FIXES defaults to Kurt Angle with hair at 0052. Hogan's 0322 is Hollywood, 0320 has the yellow bandanna and 0324 the red bandanna.
 4. Use **Export name** to correct a modified disc's label if needed. The limit is 20 printable ASCII characters. The last word supplies the abbreviated name, up to 10 characters. A name edit does not change move or media assignments.
@@ -39,7 +39,7 @@ Use this guide to put PS2 wrestler models into a separate Ultimate No Mercy rost
 ## 4. Export a separate category for a whole game
 
 1. Load a single disc and open **Export wrestlers…**.
-2. Check **Separate source-game category**. This selects the full source list, including wrestlers who have stock counterparts. The stock No Mercy roster remains available. A matching wrestler can inherit from a stock base without replacing it.
+2. **Separate source-game category** is on by default. No rows are selected until you choose them. The stock No Mercy roster remains available. A matching wrestler can inherit from a stock base without replacing it.
 3. Review rows marked **Check ID**. These can be duplicate, alternate, placeholder or unverified profiles. Preview the source model, rename it or uncheck it. For example, HCTP 6300 has an uncertain identity and defaults to **UNVERIFIED 6300**. Counts refer to entries, not necessarily different people.
 4. To choose only a few wrestlers, click **Clear all**, search for each name and check its row. **Select all models** selects the entire source list, including entries outside the search. Use **Selected only** to review. Switching the category option off restores the prior mixed selection.
 5. Choose media and move settings. Click **Export source group**. Forge assigns game-specific IDs and labels the in-game group **SHUT YOUR MOUTH** or **HCTP 2003**. Each source family gets its own entry with outfits kept together.
@@ -81,7 +81,7 @@ Copy the entire Smooth Play folder beside the target executable. If a numbered r
 
 ## 7. Other tools
 
-- **Title belts** opens the belt preview and export workflow. Championship textures and title synchronization are separate from a wrestler roster. Verify the selected installation before applying title changes.
+- **Assign belts** opens the belt preview and export workflow. Championship textures and title synchronization are separate from a wrestler roster. Verify the selected installation before applying title changes.
 - For a supported arena, choose its stage entry and review the crowd setting. **Auto** uses stock stands when available. Choose **3D** to supply a compatible stands.w13d. Export and copy the arena folder with its relative paths intact.
 - **PAC Editor** opens supported archives. Select a member, extract it, or rebuild a new archive with a compatible replacement. Keep the original file. Nested archives must be edited from the inside out.
 
@@ -122,3 +122,18 @@ For a bug report include the Forge version, client build, disc profile, model ID
 4. Choose a preferred disc. Other discs fill missing matches. Check individual roles or **Select matched** and review each source dropdown. Unmatched roles stay original. The FIXES disc uses Shane McMahon for the Orton slot. The original slot's media can differ on modified discs.
 5. Keep themes and TitanTrons enabled if wanted. **Export replacements** writes every outfit to the corresponding stock ID in numbered Smooth Play rosters. It does not create separate wrestlers.
 6. On the official game use **Stock client… → Numbered rosters & shortcuts…** and launch the desired roster. Enable Smooth Motion and Full Entrances. Only the launched roster is active. If you need specific opponents together, export just those roles within the 14-outfit and 24-entrance-piece limits. Restart with another lineup to switch.
+
+## Assign and preview championship models
+
+1. Load a reviewed SYM disc. Choose **Championship belts** in the model browser to see the seven flat props and six waist meshes. Drag to rotate and use the wheel to zoom. The nWo and Hulkster straps are accessories under **Props**.
+2. Click **Assign belts** under No Mercy export. Select one of the five No Mercy championship slots on the left. The slot determines where the art goes.
+3. Pick **Assign source model**. Every reviewed title mesh on the loaded disc is available, even when absent from the default five assignments. Check **0077** for the alternate Big Gold prop. On FIXES, **0071** is another Big Gold prop and **0173** is a Big Gold waist mesh. On original PAL, **0173** is Intercontinental and **0177** is Cruiserweight.
+4. Drag the 3D model, scroll to zoom, or use **Reset view**. Switch to waist or hand views for a sample fit. Flat props are curved for fitting. The model browser shows the original mesh. Choosing a model updates the menu art preview. Changing slots retains your picks in the dialog.
+5. Use **Cancel** to leave the game untouched. Export writes the five selected pairs of menu and waist textures. A game install with another active Forge title pack requires restoring that pack before changing assignments. Enable texture packs in the client. The stock game controls waist geometry and title history. The Women's and Light Heavyweight slots stay unchanged.
+6. PAL disc exports are texture-only. The FIXES game-folder sync can also fit a 3D entrance belt on supported managed single-outfit champions. The static preview does not guarantee fit in motion.
+
+### Optional HD title textures
+
+For the reviewed PAL original, put the matching PCSX2 PNGs in `TexturePacks/SYM-Titles` beside the portable editor, or use **Load PNGs…** in No Mercy export. The editor detects this pack when you open the disc. Use **HD title textures** to compare against disc art in the browser or Assign belts. The selector affects all matching models on that disc. FIXES and Big Gold retain their own textures. Six optional padded icons are available in the preview dropdown. The stock game uses the rendered strap and plate for its full-width menu picture.
+
+The public build includes the loader. Supply your own pack. The plate and strap pairs must use their PCSX2 filenames. The 8-character filename prefixes in `src/Forge.Gui/TitleTextures.cs` identify the supported set.

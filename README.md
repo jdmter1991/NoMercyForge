@@ -8,7 +8,7 @@ Use the Live ZIP for selected-only exports and a compatible modified client. Nat
 
 ## [Classic Windows guide](docs/How-to-use.md)
 
-For a full disc, choose **Export wrestlers… → Separate source-game category → Export source group**. Forge adds independent entries under **SHUT YOUR MOUTH** or **HCTP 2003**, keeping the original No Mercy wrestlers. Check rows marked **Check ID** before exporting. Use **--source-game** in place of **--matches** on the CLI. Open **Smooth Play… → + Add export** for each game. Choose across game categories and click **Launch lineup**. Forge stages the selected models before startup, with 14 HD outfits and 24 entrance pieces per session. Exit the game to change picks.
+For a full disc, choose **Export wrestlers… → Separate source-game category → Select all models → Export source group**. Forge adds independent entries under **SHUT YOUR MOUTH** or **HCTP 2003**, keeping the original No Mercy wrestlers. Check rows marked **Check ID** before exporting. Use **--source-game** in place of **--matches** on the CLI. Open **Smooth Play… → + Add export** for each game. Choose across game categories and click **Launch lineup**. Forge stages the selected models before startup, with 14 HD outfits and 24 entrance pieces per session. Exit the game to change picks.
 
 ## Start here
 

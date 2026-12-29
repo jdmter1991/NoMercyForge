@@ -49,10 +49,9 @@ public partial class BatchReview:Window
         Trons.IsChecked=Trons.IsEnabled=rows.Any(x=>x.Video);
         Totals.Text=$"{rows.Count(x=>x.Add)} new   /   {rows.Count(x=>x.Value.Status=="Ready")} stock";
         SelectAll.IsEnabled=rows.Any(x=>x.Value.Status=="Ready");
+        Separate.IsChecked=true;
+        ChangeMode(this,new RoutedEventArgs());
         if(copy && MainWindow.Integrated){
-            Separate.IsChecked=true;
-            ChangeMode(this,new RoutedEventArgs());
-            foreach(var row in rows)row.Selected=false;
             UndoInfo.Text="Check only the wrestlers you want. Ultimate No Mercy loads your export folder on startup.";
         }
         Refresh();
@@ -65,7 +64,7 @@ public partial class BatchReview:Window
         foreach(var r in rows){
             if(separate && r.Selected)previous.Add(r.Value.Source);
             r.Independent=separate;
-            r.Selected=(separate && !MainWindow.Integrated) || previous.Contains(r.Value.Source);
+            r.Selected=previous.Contains(r.Value.Source);
         }
         Query.Clear();
         Category.SelectedIndex=0;

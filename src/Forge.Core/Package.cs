@@ -102,7 +102,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         Require(fight.Options.Custom==null || fight.Packed!=null,
             "Custom CPU settings require a verified USA Rev 1 ROM and a stock No Mercy base.");
         var accessory=belt==null?null:c.Decode(c.Find("BG/SOBJ/"+belt));
-        Require(accessory==null || accessory.Source.Kind=="Belt","Select one of the reviewed SYM belts (0172–0177)");
+        Require(accessory==null || accessory.Source.Kind=="Belt","Select a reviewed SYM championship belt");
         var size=BodySize.Read(c,e,replace,useSymSize);
         var files=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         var models=new List<string>();

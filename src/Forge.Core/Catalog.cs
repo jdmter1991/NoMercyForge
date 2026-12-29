@@ -19,6 +19,8 @@ public sealed record Asset(Entry Source,int Member,Scene Scene,List<Surface> Tex
 public sealed class Catalog
 {
     public ExportEdits Edits {get;}=new();
+    public IReadOnlyDictionary<string,Surface> TitleTextures {get;set;}=new Dictionary<string,Surface>();
+    public bool UseHdTitles {get;set;}
     const int Sector=2048;
     static readonly string[] Titles=["WWF Undisputed","World Heavyweight","Intercontinental","Hardcore","Tag Team","European"];
     readonly Dictionary<string,(string Path,long Offset,int Size)> archives=new(StringComparer.OrdinalIgnoreCase);
@@ -259,7 +261,11 @@ public sealed class Catalog
                     if(kind=="Wrestler" && id[3]!='9')variant+=(id[3]%2==0?"":" · lower detail");
                 }else if(group=="STG"){kind="Stage";name="Stage "+id;}
                 else if(group=="SOBJ"){
-                    if(int.TryParse(id,out int title) && title is >=172 and <=177){name=Titles[title-172];kind="Belt";}
+                    if(!Hctp && TitleModels.Name(id,Fixes) is string plate){
+                        name=plate;kind="Belt";variant=TitleModels.Flat(id)?"Flat prop":"Waist model";
+                    }else if(!Hctp && id is "0167" or "0168"){
+                        name=id=="0167"?"nWo strap":"Hulkster strap";kind="Prop";variant="Accessory belt";
+                    }else if(int.TryParse(id,out int title) && title is >=172 and <=177){name=Titles[title-172];kind="Belt";}
                     else kind="Prop";
                 }
                 index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp,Fixes=Fixes,Pal=Pal});
@@ -295,6 +301,10 @@ public sealed class Catalog
         if(!Hctp && (entry.Key=="CH/EMD/0029" || Pal && entry.Key is "CH/EMD/0024" or "CH/EMD/0025") && id==2 && scene.TextureNames.Contains("hhh13") &&
             !textures.Any(t=>string.Equals(t.Name,"hhh13",StringComparison.OrdinalIgnoreCase)))
             textures.Add(SymTexture.Decode(Member(Find("CH/EMD/0022"),9)).Single(t=>t.Name=="hhh13"));
+        if(Pal && UseHdTitles && !baseTextures && entry.Kind=="Belt" && entry.Id!="0077"){
+            for(int i=0;i<textures.Count;i++)
+                if(TitleTextures.TryGetValue(textures[i].Name,out var hd))textures[i]=hd with {Rgba=(byte[])hd.Rgba.Clone()};
+        }
         Edits.Apply(entry,id,textures);
         if(!baseTextures && Reviewed && !Hctp && entry.Kind=="Accessory" && entry.Id is "0326" or "0327" or "0328")
             scene=SymMesh.BakeBoa(mesh,scene,textures);

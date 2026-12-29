@@ -59,7 +59,7 @@ public partial class MainWindow
         ExportButton.Content=item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
         ExportButton.IsEnabled=catalog.Reviewed && (item.Kind=="Belt" || item.Kind=="Wrestler" && !skip && (!upgrade || match?.Status is "Ready" or "Installed") || item.Kind=="Stage" && item.Id=="0000");
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
-        vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. Static crowd.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
+        vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
             (match?.Status=="Installed"?"Already installed. Undo before changing options.":"Matched automatically. Keeps the original ID, stats and moves.") :
             item.ReplacementName!=null?"Modified model. The theme and TitanTron still come from the original profile.":
             item.Family is "091" or "092"?"This disc contains a single-color placeholder for this profile.":
@@ -100,7 +100,10 @@ public partial class MainWindow
             using var output=new CopyExport(parent);
             var entry=asset.Source;
             if(MessageBox.Show(this,$"Export {(catalog.Edits.Name(entry) is {Length:>0} label?label:entry.Name)} to {output.Destination}?\n\nNo game files will be changed.","Create export folder",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
-            if(entry.Kind=="Stage")await Task.Run(()=>output.Add(ArenaExport.Export(catalog,entry)),token);
+            if(entry.Kind=="Stage"){
+                var stands=CrowdPath();
+                await Task.Run(()=>output.Add(ArenaExport.Export(catalog,entry,stands)),token);
+            }
             else{
                 var pack=await Make(token);
                 await Task.Run(()=>output.Add(pack),token);
@@ -114,7 +117,8 @@ public partial class MainWindow
         var i=new Install(path);
         ArenaPackage? arena=null;Package? wrestler=null;InstallPlan review;
         if(selected.Kind=="Stage"){
-            arena=await Task.Run(()=>ArenaExport.Export(catalog,selected),token);
+            var stands=CrowdPath();
+            arena=await Task.Run(()=>ArenaExport.Export(catalog,selected,stands),token);
             review=new ArenaInstall(path).Plan(arena);
         }else{
             wrestler=await Make(token);

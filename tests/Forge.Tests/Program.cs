@@ -239,6 +239,9 @@ internal static class Program
     static void Arena(string root)
     {
         Portable(root);
+        Reject<InvalidDataException>(()=>ArenaCrowd.Validate("W13D"u8.ToArray()),"missing crowd version");
+        Reject<InvalidDataException>(()=>ArenaCrowd.Validate([87,49,51,68,3,0,0,0,1]),"bad crowd chunks");
+        Check(ArenaCrowd.Stock(root)==null,"no crowd fallback");
         var target = new ArenaInstall(root);
         // A single structural W13A draw. The reviewed installation hash must still reject it.
         byte[] bytes = new byte[188];

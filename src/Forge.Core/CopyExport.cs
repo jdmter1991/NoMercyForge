@@ -42,7 +42,7 @@ public sealed class CopyExport : IDisposable
         Require(p.Identity==Package.SafeId(p.Identity) && p.Identity.Length>0,"Invalid wrestler ID");
         Add(Path.Combine("wrestlers",group,p.Identity),p.Files);
     }
-    public void Add(ArenaPackage p)=>Add(Path.Combine("arenas",ArenaInstall.Identity),new(){["arena.w13"]=p.Picture,["arena.json"]=p.Metadata});
+    public void Add(ArenaPackage p)=>Add(Path.Combine("arenas",ArenaInstall.Identity),p.Files());
     public void AddTitles(Catalog c)=>Add(Path.Combine("texturepacks",TitlePack.Identity),TitlePack.Pictures(c));
     public void AddMatches(Catalog c,IReadOnlySet<string>? selected,CancellationToken cancel,IProgress<string>? progress=null,bool theme=true,bool video=true){
         var rows=Install.SelectRoster(Install.StockMatches(c),selected);

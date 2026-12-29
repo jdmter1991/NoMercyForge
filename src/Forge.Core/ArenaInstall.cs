@@ -11,7 +11,7 @@ public sealed class ArenaInstall
     public const string Identity = "sym_2002_stage00";
     private const string Picture = "arena.w13", Metadata = "arena.json";
     private readonly string root, arenas, active, history, home, journal;
-    private sealed record Receipt(string State, string PictureHash, string MetadataHash, string Archive);
+    private sealed record Receipt(string State, string PictureHash, string MetadataHash, string Archive, string? StandsHash=null);
 
     public ArenaInstall(string root)
     {
@@ -73,13 +73,15 @@ public sealed class ArenaInstall
     private static void CheckOwned(string path, Receipt receipt)
     {
         NoLink(path);
-        Require(Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Take(3).Count() == 2,
+        Require(Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Take(4).Count() == (receipt.StandsHash==null?2:3),
             "Arena folder missing or changed. Preserving all later edits.");
-        foreach (var pair in new[] {(Picture, receipt.PictureHash), (Metadata, receipt.MetadataHash)})
+        var files=new List<(string,string)>{(Picture, receipt.PictureHash), (Metadata, receipt.MetadataHash)};
+        if(receipt.StandsHash!=null)files.Add((ArenaCrowd.FileName,receipt.StandsHash));
+        foreach (var pair in files)
         {
             string file = Path.Combine(path, pair.Item1);
             NoLink(file);
-            Require(File.Exists(file) && new FileInfo(file).Length <= 32*1024*1024 &&
+            Require(File.Exists(file) && new FileInfo(file).Length <= (pair.Item1==ArenaCrowd.FileName?ArenaCrowd.Limit:32*1024*1024) &&
                     Sha(File.ReadAllBytes(file)) == pair.Item2,
                     "Arena file missing or changed. Preserving all later edits.");
         }
@@ -91,15 +93,20 @@ public sealed class ArenaInstall
     public InstallPlan Plan(ArenaPackage package)
     {
         ArenaExport.Validate(package.Picture);
-        // Accept only the two exact artifacts exercised in the isolated match.
-        Require(Sha(package.Picture) == "9c9a52e37eaad5b8c9682ef8e91ca22e362dd91310eb331e46a77ce8915eb657" &&
+        // Pin both W13A layouts and the corresponding metadata. Crowd data is supplied locally.
+        if(package.Stands!=null){
+            ArenaCrowd.Validate(package.Stands);
+            Require(Sha(package.Picture)=="4c2ad1f798c3a2098b9e63a50395dfda1f2f4bb167b4c2fa9a0eb181f5b71b32" &&
+                Sha(package.Metadata)=="5754cca84916300d434415e0fc17ca19ebf97e69c7305746040214ffdfbb72b2","Unknown 3D crowd arena layout.");
+        }else Require(Sha(package.Picture) == "9c9a52e37eaad5b8c9682ef8e91ca22e362dd91310eb331e46a77ce8915eb657" &&
             Sha(package.Metadata) == "b4123ff58cb7c89758012587e5d214a51383ce88717900d211a5ffc6e109ca24",
             "This arena differs from the tested fit. Use preview export only.");
         var receipt = Load();
         if (Directory.Exists(active))
         {
             Verify();
-            Require(receipt!.PictureHash == Sha(package.Picture) && receipt.MetadataHash == Sha(package.Metadata),
+            Require(receipt!.PictureHash == Sha(package.Picture) && receipt.MetadataHash == Sha(package.Metadata) &&
+                    receipt.StandsHash==(package.Stands==null?null:Sha(package.Stands)),
                 "Another arena version is active");
             return Result("Unchanged");
         }
@@ -111,7 +118,7 @@ public sealed class ArenaInstall
         Require(!Directory.EnumerateDirectories(arenas).Any(dir =>
             !Path.GetFileName(dir).StartsWith('_') && File.Exists(Path.Combine(dir, Metadata))),
             "Existing custom arenas require a selection-order review. Use a separate portable target.");
-        return Result("Add", package.Picture.LongLength + package.Metadata.LongLength);
+        return new(Identity,active,"Add","game_arena 0",package.Files().Keys.ToArray(),package.Files().Values.Sum(x=>x.LongLength));
     }
 
     public InstallPlan Verify()
@@ -131,12 +138,12 @@ public sealed class ArenaInstall
         Require(new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace > plan.Bytes + 1_048_576,
             "Insufficient free space for arena staging");
         string staged = Path.Combine(home, Guid.NewGuid().ToString("N"));
-        var receipt = new Receipt("Pending", Sha(package.Picture), Sha(package.Metadata), "");
+        var receipt = new Receipt("Pending", Sha(package.Picture), Sha(package.Metadata), "",package.Stands==null?null:Sha(package.Stands));
         Directory.CreateDirectory(staged);
-        foreach (var pair in new[] {(Picture, package.Picture), (Metadata, package.Metadata)})
+        foreach (var (name,data) in package.Files())
         {
-            using var file = new FileStream(Path.Combine(staged, pair.Item1), FileMode.CreateNew, FileAccess.Write);
-            file.Write(pair.Item2);
+            using var file = new FileStream(Path.Combine(staged, name), FileMode.CreateNew, FileAccess.Write);
+            file.Write(data);
             file.Flush(true);
         }
         CheckOwned(staged, receipt);

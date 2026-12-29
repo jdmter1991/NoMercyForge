@@ -21,6 +21,42 @@ public static class SymMesh
     }
 
     // All pointers in the file are relative to the byte following the chunk size.
+    // Each group has a 208-byte material record. FusaW2 is one neutral
+    // cutout with two different material colors, not two palettes.
+    internal static Scene BakeBoa(byte[] data,Scene scene,List<Surface> maps){
+        int slot=Array.IndexOf(scene.TextureNames,"FusaW2");
+        if(slot<0)return scene;
+        var source=maps.Single(t=>t.Name=="FusaW2");
+        var names=scene.TextureNames.ToList();
+        var byColor=new Dictionary<Vector3,int>();
+        var byGroup=new Dictionary<int,int>();
+        int I(int pos)=>BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(pos));
+        foreach(int group in scene.Triangles.Where(t=>t.Material==slot).Select(t=>t.Group).Distinct()){
+            int header=72+group*64;
+            for(int j=0;j<I(header+4);j++){
+                int m=8+I(header+12)+208*j;
+                if(I(m+40)!=slot)continue;
+                Vector3 Read(int p)=>new(BitConverter.ToSingle(data,p),BitConverter.ToSingle(data,p+4),BitConverter.ToSingle(data,p+8));
+                // Approximate neutral PS2 lighting using both source terms.
+                var rgb=Vector3.Clamp(Read(m)+Read(m+16)*0.67f,Vector3.Zero,Vector3.One);
+                if(!byColor.TryGetValue(rgb,out int index)){
+                    index=byColor.Count==0?slot:names.Count;
+                    string name=index==slot?source.Name:source.Name+"_"+index;
+                    var pixels=source.Rgba.ToArray();
+                    for(int i=0;i<pixels.Length;i+=4)
+                        for(int k=0;k<3;k++)pixels[i+k]=(byte)MathF.Round(pixels[i+k]*rgb[k]);
+                    var painted=source with{Name=name,Rgba=pixels};
+                    if(index==slot)maps[maps.IndexOf(source)]=painted;
+                    else{maps.Add(painted);names.Add(name);}
+                    byColor.Add(rgb,index);
+                }
+                if(byGroup.TryGetValue(group,out var old) && old!=index)throw new InvalidDataException("Mixed feather colors in one group.");
+                byGroup[group]=index;
+            }
+        }
+        return scene with{TextureNames=names.ToArray(),Triangles=scene.Triangles.Select(t=>t.Material==slot?t with{Material=byGroup[t.Group]}:t).ToArray()};
+    }
+
     private sealed class Reader(byte[] data)
     {
         internal readonly HashSet<int> SecondPass = [];

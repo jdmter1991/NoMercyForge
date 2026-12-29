@@ -252,7 +252,7 @@ public sealed class Catalog
     public byte[] Member(Entry entry,int member){
         var b=Raw(entry);return Expand(b[Members(b)[member]]);
     }
-    public Asset Decode(Entry entry,int? member=null){
+    public Asset Decode(Entry entry,int? member=null,bool baseTextures=false){
         var data=Raw(entry);
         if(entry.Kind=="Untextured")return new(entry,0,SymMesh.Decode(data),[]);
         var parts=Members(data);
@@ -261,7 +261,8 @@ public sealed class Catalog
         var textures=SymTexture.Decode(Expand(data[range]));
         int id=member??(bank==9?2:bank==10?0:parts.Keys.First(k=>k<200 && k!=bank));
         Require(parts.ContainsKey(id),"Missing mesh member");
-        var scene=SymMesh.Decode(Expand(data[parts[id]]),out var responses);
+        var mesh=Expand(data[parts[id]]);
+        var scene=SymMesh.Decode(mesh,out var responses);
         // Bradshaw's alternate outfit references a mouth absent from its local table.
         // The two primary LODs both supply byte-identical copies.
         if(entry.Archive=="CH" && entry.Id is "0242" or "0243" &&
@@ -273,6 +274,8 @@ public sealed class Catalog
             !textures.Any(t=>string.Equals(t.Name,"hhh13",StringComparison.OrdinalIgnoreCase)))
             textures.Add(SymTexture.Decode(Member(Find("CH/EMD/0022"),9)).Single(t=>t.Name=="hhh13"));
         Edits.Apply(entry,id,textures);
+        if(!baseTextures && Reviewed && !Hctp && entry.Kind=="Accessory" && entry.Id is "0326" or "0327" or "0328")
+            scene=SymMesh.BakeBoa(mesh,scene,textures);
         List<string> solid=[];
         if(entry.Kind=="Wrestler"){
             foreach(int k in responses.Order()){

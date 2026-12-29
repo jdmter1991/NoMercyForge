@@ -43,7 +43,7 @@ public partial class MainWindow:Window
         Right.SizeChanged+=(_,_)=>Cameras();
 
         OutputMode.SelectionChanged+=SwitchOutput;
-        GamePath.TextChanged+=(_,_)=>{if(FolderMode)return;game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
+        GamePath.TextChanged+=(_,_)=>{CrowdStatus();if(FolderMode)return;game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
         SourcePath.TextChanged+=(_,_)=>{ExportButton.IsEnabled=false;BatchLabel.Text="LOAD SOURCE";};
         Closing+=(_,ev)=>{if(busy){job.Cancel();ev.Cancel=true;vm.Status="Finishing the current operation safely…";}else thumbs.Cancel();};
         Loaded+=async (_,_)=>{
@@ -205,7 +205,7 @@ public partial class MainWindow:Window
     void Filter(object sender,RoutedEventArgs e){if(catalog!=null && Library!=null)ListCards();}
     void ListCards(){
         if(catalog==null || Kind.SelectedIndex<0)return;
-        version++;asset=null;ExportButton.IsEnabled=false;OutfitTools.Visibility=WrestlerTools.Visibility=Visibility.Collapsed;vm.Advice="";target=null;SourceView.Children.Clear();Right.Children.Clear();
+        version++;asset=null;ExportButton.IsEnabled=false;ArenaTools.Visibility=OutfitTools.Visibility=WrestlerTools.Visibility=Visibility.Collapsed;vm.Advice="";target=null;SourceView.Children.Clear();Right.Children.Clear();
         var c=catalog;string query=Search.Text.Trim(),kind=kinds[Kind.SelectedIndex];
         var entries=c.Entries.Where(x=>x.Kind==kind && x.Length>0 && (query.Length==0 || (x.Key+" "+x.Name+" "+x.Variant+" "+x.ReplacementName+" "+c.Edits.Name(x)).Contains(query,StringComparison.OrdinalIgnoreCase)));
         if(kind=="Wrestler")entries=entries.GroupBy(e=>e.Family).Select(g=>g.FirstOrDefault(e=>e.PreferredOutfit)??g.First()).OrderByDescending(e=>e.Id=="0322").ThenBy(e=>e.Name);
@@ -281,6 +281,8 @@ public partial class MainWindow:Window
                 if(entrance!=null)vm.Media+="\nSelected entrance   /   "+Package.EntranceLayer(entrance.Source);
             }else vm.Media="Model inspection";
             ThemeBox.IsEnabled=result.music!=null;VideoBox.IsEnabled=result.video!=null;
+            ArenaTools.Visibility=item.Kind=="Stage" && item.Id=="0000"?Visibility.Visible:Visibility.Collapsed;
+            CrowdStatus();
             WrestlerTools.Visibility=OutfitTools.Visibility=item.Kind=="Wrestler"?Visibility.Visible:Visibility.Collapsed;
             SelectMaterials(asset);
             vm.Notes=matchNotes=result.note+(asset.OpaqueCorrections.Length>0?"\nOpaque body materials restored   •   "+string.Join(", ",asset.OpaqueCorrections):"");
@@ -330,6 +332,24 @@ public partial class MainWindow:Window
     }
     void FocusFace(object sender,RoutedEventArgs e){
         pan=default;zoom=1.18;RefreshViews();
+    }
+    string? customStands;
+    string? CrowdPath()=>CrowdMode.SelectedIndex switch{
+        1=>customStands??throw new InvalidDataException("Choose a W13D crowd file first."),
+        2=>null,
+        _=>ArenaCrowd.Stock(FolderMode?installPath:GamePath.Text)
+    };
+    void CrowdStatus(){
+        if(CrowdInfo==null || ArenaTools.Visibility!=Visibility.Visible)return;
+        PickStands.Visibility=CrowdMode.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
+        CrowdInfo.Text=CrowdMode.SelectedIndex==1 && customStands==null?"Choose a trusted W13D v3 file from a working arena.":
+            CrowdPath() is string p?"3D crowd · experimental fit\n"+p:
+            CrowdMode.SelectedIndex==2?"Uses the original static audience.":"Stock stands unavailable. Export will use the static SYM audience.";
+    }
+    void CrowdChoice(object s,SelectionChangedEventArgs e)=>CrowdStatus();
+    void ChooseStands(object s,RoutedEventArgs e){
+        var picker=new OpenFileDialog{Title="Choose a native 3D crowd",Filter="Ultimate No Mercy stands|*.w13d"};
+        if(picker.ShowDialog(this)==true){customStands=picker.FileName;CrowdStatus();}
     }
     void ChangeMaterial(object sender,SelectionChangedEventArgs e){if(Material.SelectedIndex>=0)RefreshViews();}
     void Redraw(object sender,RoutedEventArgs e)=>RefreshViews();
@@ -405,9 +425,11 @@ public partial class MainWindow:Window
             for(var d=new DirectoryInfo(folder);d!=null;d=d.Parent)
                 if(File.Exists(Path.Combine(d.FullName,"Ultimate No Mercy.exe")))throw new InvalidOperationException("Use Export to No Mercy to install inside a game.");
             if(a.Source.Kind=="Stage"){
-                var pack=await Task.Run(()=>ArenaExport.Export(c,a.Source),token);
+                var stands=CrowdPath();
+                var pack=await Task.Run(()=>ArenaExport.Export(c,a.Source,stands),token);
                 var dir=Path.Combine(folder,"SYM 2002 Stage 00");Directory.CreateDirectory(dir);
-                Save(dir,"arena.w13",pack.Picture);Save(dir,"arena.json",pack.Metadata);Save(dir,"fit.json",pack.Report);
+                foreach(var file in pack.Files())Save(dir,file.Key,file.Value);
+                Save(dir,"fit.json",pack.Report);
             }else if(a.Source.Kind=="Belt"){
                 var frames=await Task.Run(()=>BeltExport.Previews(a,c.Decode(c.Find("0322")),512),token);
                 foreach(var (label,img) in frames)Save(folder,a.Source.Id+"-"+label+".png",Png.Encode(img));

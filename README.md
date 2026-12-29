@@ -65,13 +65,19 @@ Use the exact names returned by the listing. Add `--unpack` to pac-extract to ex
 | Championships | Undisputed → World, Tag → Tag, Intercontinental → IC, European → European and Hardcore → Hardcore. The alternate World Heavyweight model remains a preview. Women's and Light Heavyweight stay original. |
 | Stages | Only `BG/STG/0000` is enabled for installation. It adds selectable SYM scenery with a stock RAW ring, stock simulation and static crowd. Other stage fits, cage matches and every camera angle have not been verified. |
 
+### Arena crowd
+
+For SYM stage 0000, **Auto** looks in the chosen game folder under `content/wwe13_arenas/raw_is_war_98_wwe13/stands.w13d`. If absent, Forge keeps the SYM crowd. Choose **3D** to supply a trusted W13D v3 file from another working arena. CLI arena commands accept `--stands PATH` and default to static without it. Restore the old arena before installing another version.
+
+The experimental export keeps the SYM set, removes the static spectator draws and packages a local copy of the stands for the native renderer. Forge checks the file envelope. A working crowd asset and the game's own crowd settings determine playback. Seating and ramp alignment need in-game verification. No crowd assets ship with Forge.
+
 ### Export names and textures
 
 Enter an optional **Export name** for an individual wrestler or type below a source name in **Export wrestlers**. Blank keeps the default. Names use up to 20 printable ASCII characters. The last word supplies the match label (up to 10 characters). Changing the label preserves the source slot, folder ID, original match target, moves and media. Check the preview on modified discs. The recognized modified SYM build pre-fills Scott Hall for Molly Holly (041) and Shane McMahon for Randy Orton (061). Their original source IDs and media stay in place. These two additions default to Triple H and Shane McMahon as their respective move bases. Hall uses a 6′7″ height estimate. Kurt Angle starts with 0052 (hair), then 0050 and 0054 on that build.
 
 Select the outfit and open **Textures…** below the viewer. Choose a texture and use **Export PNG** for a standalone RGBA image. **Use texture from ISO** copies only the same texture name on the same entry and model member from a reviewed disc of the same game. **Import PNG** accepts matching dimensions. Body opacity corrections remain active. Use **Restore original** to remove one change. Session edits reset when loading a source or closing Forge. Save PNGs to reuse them later.
 
-Entrance layers have separate IDs. Selecting a layer texture for a wrestler enables **This outfit only**. Batch exports still use all outfits and omit the shared override on multi-slot wrestlers. For Hogan's red shirt choose slot 2 or 3 and the 0326 FusaW2 texture. Both SYM discs supply white feathers. When syncing titles on a customized wrestler, keep the same texture choices loaded.
+Entrance layers have separate IDs. Selecting a layer texture for a wrestler enables **This outfit only**. Batch exports still use all outfits and omit the shared override on multi-slot wrestlers. For Hogan's red shirt choose slot 2 or 3 and the 0326 FusaW2 texture. Both SYM discs supply a white feather PNG. Forge combines the model material colors for each section of the boa during preview and conversion. When syncing titles on a customized wrestler, keep the same texture choices loaded.
 
 ### Entrance outfits
 

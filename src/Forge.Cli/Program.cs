@@ -28,7 +28,7 @@ object Run(){
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
         editor="pac-list, pac-extract or pac-inject --source ARCHIVE --out NEW_FILE [--target MEMBER] [--unpack] [--inject FILE] [--editor PATH_TO_pac_CMD.exe for list/extract]",
         operations="export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
-        flags="--member NUMBER (decimal) --matches [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
+        flags="--stands FILE.w13d --member NUMBER (decimal) --matches [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));
     if(op=="verify" && Flag("titles"))return TitlePack.Verify(Need("game"));
@@ -62,7 +62,7 @@ object Run(){
         else if(Flag("titles"))export.AddTitles(c);
         else{
             var input=c.Find(Need("entry"));
-            if(input.Kind=="Stage")export.Add(ArenaExport.Export(c,input));
+            if(input.Kind=="Stage")export.Add(ArenaExport.Export(c,input,Option("stands")));
             else export.Add(Package.Create(c,input,Option("donor"),Flag("upgrade")?Package.Candidate(input):null,
                 !Flag("one-outfit"),null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size")));
         }
@@ -146,13 +146,14 @@ object Run(){
     }
     if(entry.Kind=="Stage" && op!="convert"){
         var install=new ArenaInstall(Need("game"));
-        var arena=ArenaExport.Export(c,entry);
+        var arena=ArenaExport.Export(c,entry,Option("stands"));
         return op=="plan"?install.Plan(arena):install.Apply(arena);
     }
     if(op=="convert" && entry.Kind=="Stage"){
-        var arena=ArenaExport.Export(c,entry);
+        var arena=ArenaExport.Export(c,entry,Option("stands"));
         string dest=Path.Combine(Need("out"),"SYM 2002 Stage 00");
-        Save(Path.Combine(dest,"arena.w13"),arena.Picture);Save(Path.Combine(dest,"arena.json"),arena.Metadata);Save(Path.Combine(dest,"fit.json"),arena.Report);
+        foreach(var file in arena.Files())Save(Path.Combine(dest,file.Key),file.Value);
+        Save(Path.Combine(dest,"fit.json"),arena.Report);
         return new{dest,experimental=true,installed=false};
     }
     if(entry.Kind!="Wrestler")throw new InvalidDataException("This asset supports inspection and convert --glb only");

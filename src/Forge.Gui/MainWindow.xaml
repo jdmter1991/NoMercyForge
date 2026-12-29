@@ -113,6 +113,16 @@
           <StackPanel>
             <DockPanel><TextBlock FontWeight="Bold" FontSize="18" Text="No Mercy export"/><Button HorizontalAlignment="Right" FontSize="12" Background="#2A5057" Padding="10,6" Name="TitleButton" Click="Titles">Title belts</Button></DockPanel>
             <TextBlock Text="SELECTED WRESTLER" TextTrimming="CharacterEllipsis" Name="TargetLabel" Margin="0,8,0,5" Style="{StaticResource label}"/>
+            <StackPanel Name="ArenaTools" Visibility="Collapsed">
+              <TextBlock Text="ARENA CROWD" Style="{StaticResource label}" Margin="0,6"/>
+              <ComboBox Name="CrowdMode" SelectedIndex="0" SelectionChanged="CrowdChoice">
+                <ComboBoxItem>Auto · use stock 3D if available</ComboBoxItem>
+                <ComboBoxItem>3D · choose stands.w13d</ComboBoxItem>
+                <ComboBoxItem>Static · SYM crowd</ComboBoxItem>
+              </ComboBox>
+              <Button Name="PickStands" Margin="0,8,0,0" Click="ChooseStands">Choose crowd file…</Button>
+              <TextBlock Name="CrowdInfo" Foreground="#AFC2D9" TextWrapping="Wrap" Margin="0,8"/>
+            </StackPanel>
             <StackPanel Name="WrestlerTools" Visibility="Collapsed">
               <DockPanel Margin="0,0,0,6"><TextBlock Text="Export name" Margin="0,0,10,0"/><TextBox Name="ExportName" MaxLength="20" TextChanged="EditName" ToolTip="Optional display name. Blank keeps the default. The folder ID, moves and media stay the same."/></DockPanel>
               <ComboBox Name="ActionBox" SelectionChanged="ChangedAction" SelectedIndex="0">

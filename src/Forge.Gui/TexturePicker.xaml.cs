@@ -50,6 +50,7 @@ public partial class TexturePicker:Window
         Resources=Application.Current.MainWindow.Resources;
         InitializeComponent();
         Heading.Text="Textures   /   "+entry.Name;
+        Loaded+=(_,_)=>{if(Maps.SelectedItem!=null)Maps.ScrollIntoView(Maps.SelectedItem);};
         Reload();
         if(a.Source.Id is "0320" or "0324" or "0322")
             if(Maps.Items.OfType<Row>().FirstOrDefault(r=>r.Map.Name=="FusaW2") is {} boa)Maps.SelectedItem=boa;
@@ -59,7 +60,7 @@ public partial class TexturePicker:Window
         int index=Math.Max(0,Maps.SelectedIndex);
         var rows=new List<Row>();
         void Add(Entry e){
-            var model=source.Decode(e);
+            var model=source.Decode(e,baseTextures:true);
             foreach(var t in model.Textures){
                 string part=e.Kind=="Accessory"?"Entrance":"Outfit";
                 string label=part+"  "+e.Id+(source.Edits.Changed(model,t)?"   •   Edited":"");
@@ -78,7 +79,7 @@ public partial class TexturePicker:Window
         Picture.Source=r.Thumb;
         Details.Text=$"{r.Map.Name}    /    {r.Map.Width} × {r.Map.Height}    /    RGBA";
         Reset.IsEnabled=source.Edits.Changed(r.Model,r.Map);
-        Note.Text=r.Model.Source.Kind=="Accessory"?"Entrance layers require a single outfit export. Shared layers affect every outfit that uses their ID.":"Use another ISO for the same texture, or import a PNG of the same size.";
+        Note.Text=r.Map.Name=="FusaW2"?"Neutral feather image. Forge applies the model’s two material colors at preview and export. Use a single outfit.":r.Model.Source.Kind=="Accessory"?"Entrance layers require a single outfit export. Shared layers affect every outfit that uses their ID.":"Use another ISO for the same texture, or import a PNG of the same size.";
     }
     void Save(object sender,RoutedEventArgs e){
         try{
@@ -108,7 +109,7 @@ public partial class TexturePicker:Window
             var donor=await Task.Run(()=>{
                 var c=new Catalog(path);
                 if(!c.Reviewed || c.Hctp!=source.Hctp)throw new InvalidDataException("Use a reviewed disc of the same game, or transfer by PNG.");
-                var a=c.Decode(c.Find(r.Model.Source.Key),r.Model.Member);
+                var a=c.Decode(c.Find(r.Model.Source.Key),r.Model.Member,true);
                 var matches=a.Textures.Where(t=>t.Name==r.Map.Name).ToArray();
                 if(matches.Length!=1)throw new InvalidDataException("No unique matching texture on this disc. Use PNG import.");
                 return matches[0];

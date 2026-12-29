@@ -5,7 +5,14 @@ using static Forge.Core.Formats;
 
 namespace Forge.Core;
 
-public sealed record ArenaPackage(byte[] Picture, byte[] Metadata, byte[] Report);
+public sealed record ArenaPackage(byte[] Picture, byte[] Metadata, byte[] Report){
+    public byte[]? Stands{get;init;}
+    public Dictionary<string,byte[]> Files(){
+        var files=new Dictionary<string,byte[]>{{"arena.w13",Picture},{"arena.json",Metadata}};
+        if(Stands!=null)files.Add(ArenaCrowd.FileName,Stands);
+        return files;
+    }
+}
 
 /// <summary>Experimental visual export for the measured SYM STG 0000 layout.
 /// No installation, collision overrides, replacement ring or donor assets.</summary>
@@ -37,8 +44,9 @@ public static class ArenaExport
 
     private static byte Byte(float value) => (byte)Math.Clamp(MathF.Round(value*255f), 0, 255);
 
-    public static ArenaPackage Export(Catalog catalog, Entry entry)
+    public static ArenaPackage Export(Catalog catalog, Entry entry,string? standsPath=null)
     {
+        byte[]? stands=standsPath==null?null:ArenaCrowd.Read(standsPath);
         Require(entry.Key == "BG/STG/0000" && Sha(catalog.Raw(entry)) == StageHash,
             "The experimental arena fit is calibrated only for the reviewed BG/STG/0000.");
         StagePreview review = Stage.Review(catalog, entry);
@@ -48,7 +56,8 @@ public static class ArenaExport
         // Exclude the free-floating effects that depend on the PS2 camera or
         // motion controller. Keep the actual surroundings, ramp and first crowd frame.
         int[] omitted = [1, 41, 45, 46, 47, 48, 49, 50, 100, 101, 102];
-        var draws = scene.Triangles.Where(t => !omitted.Contains(t.Group))
+        var draws = scene.Triangles.Where(t => !omitted.Contains(t.Group) &&
+            (stands==null || !scene.TextureNames[t.Material].Contains("skya",StringComparison.OrdinalIgnoreCase)))
             .GroupBy(t => (t.Group, t.Material))
             .OrderBy(g => flags.GetValueOrDefault(g.Key.Group)?.Contains("s") == true ? 1 : 0).ToArray();
         int[] slots = draws.Select(batch => batch.Key.Material).Distinct().Order().ToArray();
@@ -105,13 +114,15 @@ public static class ArenaExport
         var picture = stream.ToArray();
         Validate(picture);
         var options = new JsonSerializerOptions { WriteIndented = true };
-        var metadata = JsonSerializer.SerializeToUtf8Bytes(new {
+        var metadata = stands!=null?JsonSerializer.SerializeToUtf8Bytes(new {
+            name="SYM 2002 Stage 00", based_on=0, game_arena=true, picture="arena.w13", crowd="3d", stands=ArenaCrowd.FileName, no_crowd=false
+        },options):JsonSerializer.SerializeToUtf8Bytes(new {
             name = "SYM 2002 Stage 00", based_on = 0, game_arena = true, picture = "arena.w13"
         }, options);
         var report = JsonSerializer.SerializeToUtf8Bytes(new {
             schema = 1, archive = entry.Key, sha256 = StageHash, format = "W13A v5",
             status = "Experimental visual fit. Match collision, entrances, camera and occlusion require review.",
-            install = false, drawCalls = draws.Length, crowdDraws = crowd, textures = slots.Length, triangles = indexCount/3,
+            crowdMode=stands==null?"SYM static":"Native W13D", install = false, drawCalls = draws.Length, crowdDraws = crowd, textures = slots.Length, triangles = indexCount/3,
             coordinates = "SYM raw X left, Y down, Z toward stage. Target X negated, Y up, Z toward stage.",
             source = new { matHalfExtent = 30.1, apronHeight = 12, rampFootZ = 96.75, rampTopZ = 239, deckHeight = 12 },
             target = new { baseArena = 0, matHalfExtent = 280, matHeight = 90, post = 270, ropeCorner = 230,
@@ -119,7 +130,7 @@ public static class ArenaExport
             ring = "Retain the complete stock ring. No ring pieces or collision overrides emitted.",
             review.Included, review.AlternateFrames, review.Review, omittedEffects = omitted
         }, options);
-        return new ArenaPackage(picture, metadata, report);
+        return new ArenaPackage(picture, metadata, report){Stands=stands};
     }
 
     /// <summary>Checks the subset of W13A v5 emitted here. Disallow ring and movie pieces.</summary>

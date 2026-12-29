@@ -175,7 +175,7 @@ public sealed class Catalog
         Pal=Build=="030180b13b5950669d40e36815b3bc8bcb7092a752cee7bf18878c7a90a1527b";
         Reviewed=matched==5 || Hctp || Pal;
         foreach(var arc in archives.Keys.OrderBy(x=>x=="M"?0:1)){
-            if(!arc.StartsWith("Export:") && !(Hctp && arc is "BG" or "MENU"))Parse(arc,archives[arc]);
+            if(!arc.StartsWith("Export:") && !(Hctp && arc=="MENU"))Parse(arc,archives[arc]);
         }
         foreach(var e in Roster)if(e.ReplacementName is string label)Edits.Rename(e,label);
         if(!Reviewed && index.Keys.Any(k=>!k.StartsWith("Export:")) && matched!=archives.Count)
@@ -259,13 +259,16 @@ public sealed class Catalog
                     }
                     if(id=="0990"){kind="Untextured";variant="Geometry only";name="Unassigned mesh";}
                     if(kind=="Wrestler" && id[3]!='9')variant+=(id[3]%2==0?"":" · lower detail");
-                }else if(group=="STG"){kind="Stage";name="Stage "+id;}
+                }else if(group=="STG"){kind=Hctp && id=="0054"?"Data":"Stage";
+                    name=Hctp?Stage.PainLabel(id):"Stage "+id;}
                 else if(group=="SOBJ"){
-                    if(!Hctp && TitleModels.Name(id,Fixes) is string plate){
+                    if(Hctp && TitleModels.PainName(id) is string hctpPlate){
+                        name=hctpPlate;kind="Belt";variant=TitleModels.Flat(id)?"Flat prop":"Waist model";
+                    }else if(!Hctp && TitleModels.Name(id,Fixes) is string plate){
                         name=plate;kind="Belt";variant=TitleModels.Flat(id)?"Flat prop":"Waist model";
                     }else if(!Hctp && id is "0167" or "0168"){
                         name=id=="0167"?"nWo strap":"Hulkster strap";kind="Prop";variant="Accessory belt";
-                    }else if(int.TryParse(id,out int title) && title is >=172 and <=177){name=Titles[title-172];kind="Belt";}
+                    }else if(!Hctp && int.TryParse(id,out int title) && title is >=172 and <=177){name=Titles[title-172];kind="Belt";}
                     else kind="Prop";
                 }
                 index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp,Fixes=Fixes,Pal=Pal});
@@ -303,7 +306,7 @@ public sealed class Catalog
             textures.Add(SymTexture.Decode(Member(Find("CH/EMD/0022"),9)).Single(t=>t.Name=="hhh13"));
         if(Pal && UseHdTitles && !baseTextures && entry.Kind=="Belt" && entry.Id!="0077"){
             for(int i=0;i<textures.Count;i++)
-                if(TitleTextures.TryGetValue(textures[i].Name,out var hd))textures[i]=hd with {Rgba=(byte[])hd.Rgba.Clone()};
+                if(TitleTextures.TryGetValue(textures[i].Name,out var hd))textures[i]=TitleModels.SolidMaterial(hd);
         }
         Edits.Apply(entry,id,textures);
         if(!baseTextures && Reviewed && !Hctp && entry.Kind=="Accessory" && entry.Id is "0326" or "0327" or "0328")

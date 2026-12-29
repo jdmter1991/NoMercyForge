@@ -5,7 +5,29 @@ namespace Forge.Core;
 /// <summary>Reviewed SYM object IDs. Names describe the visible plates, independent of No Mercy slots.</summary>
 public static class TitleModels
 {
-    public static bool Flat(string id)=>id is "0070" or "0071" or "0072" or "0073" or "0075" or "0077" or "0078";
+    // The reviewed PAL strap and plate meshes define the entire silhouette.
+    // Replacement PNG alpha is a material channel, not leather transparency.
+    // Do not change the source image, icon overlays or the empty area of the exported canvas.
+    public static Surface SolidMaterial(Surface original){
+        byte[] rgba=(byte[])original.Rgba.Clone();
+        for(int p=3;p<rgba.Length;p+=4)rgba[p]=255;
+        return original with {Rgba=rgba};
+    }
+    public static string? PainName(string id)=>id switch{
+        "2001" or "2010" or "2019"=>"WWE Championship",
+        "2002" or "2011" or "2020"=>"Intercontinental",
+        "2003" or "2021"=>"United States",
+        "2012"=>"European",
+        "2004" or "2013" or "2022"=>"Hardcore",
+        "2005" or "2023"=>"Women's",
+        "2014"=>"Women's · alternate",
+        "2006" or "2015" or "2024"=>"WWE Tag Team",
+        "2007" or "2016" or "2025"=>"Cruiserweight",
+        "2008" or "2017" or "2026"=>"World Heavyweight",
+        "2009" or "2027"=>"World Tag Team",
+        _=>null
+    };
+    public static bool Flat(string id)=>id is "0070" or "0071" or "0072" or "0073" or "0075" or "0077" or "0078" || PainName(id)!=null && string.CompareOrdinal(id,"2019")<0;
     public static string? Name(string id,bool fixes)=>id switch{
         "0070" or "0172"=>fixes?"WWF Winged Eagle":"Undisputed",
         "0071" or "0173"=>fixes?"Big Gold":"Intercontinental",
@@ -16,10 +38,10 @@ public static class TitleModels
         "0078" or "0177"=>fixes?"European":"Cruiserweight",
         _=>null
     };
-    public static string[] Defaults(Catalog c)=>c.Fixes?["0172","0176","0174","0177","0175"]:["0172","0176","0173","0174","0175"];
+    public static string[] Defaults(Catalog c)=>c.Hctp?["2019","2027","2020","2012","2022"]:c.Fixes?["0172","0176","0174","0177","0175"]:["0172","0176","0173","0174","0175"];
     public static string[] Resolve(Catalog c,string[]? choices){
         var ids=choices??Defaults(c);
-        if(!c.Reviewed || c.Hctp || ids.Length!=5 || ids.Any(id=>Name(id,c.Fixes)==null))
+        if(!c.Reviewed || ids.Length!=5 || ids.Any(id=>(c.Hctp?PainName(id):Name(id,c.Fixes))==null))
             throw new InvalidDataException("Choose a reviewed SYM championship model for each title.");
         return [..ids];
     }
@@ -28,7 +50,7 @@ public static class TitleModels
     // Unrolled prop models lie in XZ. Bend the strap around the pelvis only
     // for the entrance fit. The raw model, material indices and UVs stay intact.
     public static Asset ForWaist(Asset belt){
-        if(!Flat(belt.Source.Id) || belt.Source.Kind!="Belt" || belt.Source.Hctp)return belt;
+        if(!Flat(belt.Source.Id) || belt.Source.Kind!="Belt")return belt;
         var s=belt.Scene;
         var pts=s.Vertices.Select(v=>v.Position).ToArray();
         var lo=pts.Aggregate(Vector3.Min);var hi=pts.Aggregate(Vector3.Max);

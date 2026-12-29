@@ -37,6 +37,10 @@ internal static class Program
     }
 
     static void TitleCatalog(){
+        var png=new Surface("n70",3,1,[3,4,5,128,6,7,8,255,9,10,11,0]);
+        var material=TitleModels.SolidMaterial(png);
+        Check(material.Rgba.SequenceEqual(new byte[]{3,4,5,255,6,7,8,255,9,10,11,255}) && png.Rgba[3]==128 && png.Rgba[11]==0,"opaque leather without changing pack");
+        Check(Enumerable.Range(2001,27).Count(n=>TitleModels.PainName(n.ToString())!=null)==26 && TitleModels.PainName("2012")=="European","HCTP props and closed title models");
         string[] ids=["0070","0071","0072","0073","0075","0077","0078","0172","0173","0174","0175","0176","0177"];
         foreach(bool fixes in new[]{false,true}){
             Check(ids.All(i=>TitleModels.Name(i,fixes)!=null) && ids.Count(TitleModels.Flat)==7,"seven props and six waist models");

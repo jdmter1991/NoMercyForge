@@ -32,7 +32,7 @@ public static class TitlePack
         return target.Install(c.Build,Pictures(c,choices));
     }
     internal static Dictionary<string,byte[]> Pictures(Catalog c,string[]? choices=null){
-        Require(c.Reviewed && !c.Hctp,"Title export requires a reviewed SYM disc.");
+        Require(c.Reviewed,"Load a reviewed SYM or HCTP disc.");
         var files=new Dictionary<string,byte[]>();
         var selected=TitleModels.Resolve(c,choices);
         for(int i=0;i<Titles.Length;i++){

@@ -61,7 +61,7 @@ public sealed class CopyExport : IDisposable
         smooth.Add(p,cancel,firstOutfit);
         wrestlers.Add(p.Identity);
     }
-    public void Add(ArenaPackage p)=>Add(Path.Combine("arenas",ArenaInstall.Identity),p.Files());
+    public void Add(ArenaPackage p)=>Add(Path.Combine("arenas",p.Folder),p.Files());
     public void AddTitles(Catalog c,string[]? choices=null)=>Add(Path.Combine("texturepacks",TitlePack.Identity),TitlePack.Pictures(c,choices));
     public void AddMatches(Catalog c,IReadOnlySet<string>? selected,CancellationToken cancel,IProgress<string>? progress=null,bool theme=true,bool video=true,string? firstOutfit=null,bool sourceGame=false){
         var offers=sourceGame?Install.SourceRoster(c):Install.StockMatches(c);

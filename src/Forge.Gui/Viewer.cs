@@ -48,7 +48,7 @@ static class Viewer
             center=head.Bind.Translation+Vector3.UnitY*((max.Y-min.Y)*.03f);
             unit*=4f;
         }
-        var turn=asset.Source.Kind=="Belt" && TitleModels.Flat(asset.Source.Id) && !asset.Source.Hctp?Matrix4x4.CreateRotationX(MathF.PI/2):asset.Source.Kind=="Belt"?Matrix4x4.CreateRotationY(MathF.PI)*Matrix4x4.CreateRotationZ(-MathF.PI/2):Matrix4x4.Identity;
+        var turn=asset.Source.Kind=="Belt" && TitleModels.Flat(asset.Source.Id)?Matrix4x4.CreateRotationX(MathF.PI/2):asset.Source.Kind=="Belt"?Matrix4x4.CreateRotationY(MathF.PI)*Matrix4x4.CreateRotationZ(-MathF.PI/2):Matrix4x4.Identity;
         Vector3 Space(Vector3 p)=>Vector3.Transform((p-center)*unit,turn);
         var positions=s.Vertices.Select(v=>Space(v.Position)).ToArray();
         var edges=new MeshGeometry3D();

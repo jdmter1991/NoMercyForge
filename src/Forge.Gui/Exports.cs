@@ -59,11 +59,11 @@ public partial class MainWindow
         MoveButton.Visibility=skip?Visibility.Collapsed:Visibility.Visible;
         MoveButton.Content="Moves + CPU";
         var style=catalog.Edits.Style(item,upgrade);
-        FolderButton.IsEnabled=item.Kind=="Belt" || item.Kind=="Stage" && item.Id=="0000" || item.Kind=="Wrestler" && !upgrade && !skip && catalog.Reviewed;
-        ExportButton.Content=item.Kind=="Wrestler"?"Export Smooth Play":item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
-        ExportButton.IsEnabled=catalog.Reviewed && (item.Kind=="Belt" || item.Kind=="Wrestler" && !skip && (!upgrade || match?.Status is "Ready" or "Installed") || item.Kind=="Stage" && item.Id=="0000");
+        FolderButton.IsEnabled=item.Kind=="Belt" || ArenaExport.Supported(item) || item.Kind=="Wrestler" && !upgrade && !skip && catalog.Reviewed;
+        ExportButton.Content=item.Kind=="Stage" && item.Hctp?"Export arena folder…":item.Kind=="Wrestler"?"Export Smooth Play":item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
+        ExportButton.IsEnabled=catalog.Reviewed && (item.Kind=="Belt" || item.Kind=="Wrestler" && !skip && (!upgrade || match?.Status is "Ready" or "Installed") || ArenaExport.Supported(item));
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
-        vm.Advice=item.Kind=="Belt"?"Choose Assign belts to preview this model on a champion or change any of the five titles.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
+        vm.Advice=item.Kind=="Belt"?"Choose Assign belts to preview this model on a champion or change any of the five titles.":ArenaExport.Supported(item) && item.Hctp?"Experimental HCTP arena. Export to an external folder, then copy into the game. Missing surfaces are omitted.":ArenaExport.Supported(item)?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
             (match?.Status=="Installed"?"Already installed. Undo before changing options.":style.SourceMoves || style.SourceLogic?"Keeps the original ID and applies your moves and CPU choices.":"Keeps the original ID, stats and moves. Open Moves + CPU to change the setup.") :
             Package.IsHogan(item)?(!style.SourceMoves?"Hogan will inherit the base moves.":
                 style.BootLegDrop!=false && catalog.LogicRom!=null?"Front SPECIAL   •   Big Boot → Ear Cup → Running Leg Drop   /   S damage. All outfits.":
@@ -108,6 +108,15 @@ public partial class MainWindow
         CheckSource();
         if(asset==null || catalog==null)throw new InvalidOperationException("Select a model first.");
         var entry=asset.Source;
+        if(entry.Kind=="Stage" && entry.Hctp && !FolderMode){
+            var pick=new Microsoft.Win32.OpenFolderDialog{Title="Choose a folder outside the game for the experimental arena"};
+            if(pick.ShowDialog(this)!=true)return;
+            using var overlay=new CopyExport(pick.FolderName);
+            var stands=CrowdPath();
+            await Task.Run(()=>overlay.Add(ArenaExport.Export(catalog,entry,stands)),token);
+            vm.Status="Arena ready   /   "+overlay.Commit(token);
+            return;
+        }
         if(FolderMode || entry.Kind=="Wrestler"){
             if(ChooseOutput() is not string parent)return;
             using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);

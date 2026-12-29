@@ -137,3 +137,11 @@ For a bug report include the Forge version, client build, disc profile, model ID
 For the reviewed PAL original, put the matching PCSX2 PNGs in `TexturePacks/SYM-Titles` beside the portable editor, or use **Load PNGs…** in No Mercy export. The editor detects this pack when you open the disc. Use **HD title textures** to compare against disc art in the browser or Assign belts. The selector affects all matching models on that disc. FIXES and Big Gold retain their own textures. Six optional padded icons are available in the preview dropdown. The stock game uses the rendered strap and plate for its full-width menu picture.
 
 The public build includes the loader. Supply your own pack. The plate and strap pairs must use their PCSX2 filenames. The 8-character filename prefixes in `src/Forge.Gui/TitleTextures.cs` identify the supported set.
+
+## Here Comes the Pain titles and stages
+
+Load the reviewed HCTP disc and choose **Championship belts**. The browser lists 26 models across the flat and waist variants. In **Assign belts**, select a destination and pick any model, including European (2012) and the alternate Women's belt (2014). These numbers are archive IDs. The five-title export uses stock menu and waist textures. Source variants such as Women's can be previewed and assigned to those five slots. The actual Women's and Light Heavyweight destination slots remain unchanged.
+
+Choose **Arenas** for 47 static scenes including backstage rooms and alternate event sets. Use the GLB export for inspection. Missing material references may leave plain surfaces. The browser excludes the single black placeholder. Source IDs distinguish scene variants.
+
+For a ring layout such as SmackDown! 0000 or RAW 0004, choose **Export arena folder…** and select a folder outside the game. Look under `Export/arenas/hctp_2003_stageNNNN`. The 28 experimental arena overlays use stock No Mercy ring and collision data. Some source materials and moving effects are omitted. Match geometry, lighting, entrances, camera alignment and stands need in-game review. The other 19 scenes are for preview and GLB only. No HCTP arena writes directly into the game.

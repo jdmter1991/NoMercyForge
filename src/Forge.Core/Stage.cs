@@ -10,6 +10,25 @@ public sealed record StagePreview(Asset Asset, int[] Included, int[] AlternateFr
 /// <summary>Static surroundings in source coordinates. No collision or match activation.</summary>
 public static class Stage
 {
+    public static string PainLabel(string id)=>"HCTP • "+(id switch{
+        "0000" or "0001" or "0008" or "0029"=>"SmackDown!",
+        "0004" or "0005" or "0039"=>"RAW",
+        "0010"=>"SummerSlam",
+        "0015"=>"Royal Rumble",
+        "0016"=>"No Way Out",
+        "0017"=>"WrestleMania",
+        "0018"=>"Backlash",
+        "0019"=>"Judgment Day",
+        "0024"=>"Bad Blood",
+        "0031"=>"Parking area",
+        "0033"=>"Street",
+        "0034"=>"Station",
+        "0040" or "0050" or "0051"=>"Office",
+        "0041"=>"Interview area",
+        "0054"=>"Black placeholder",
+        _=>"Stage"
+    })+"  "+id;
+
     internal static Dictionary<int,HashSet<string>> Flags(byte[] source)
     {
         Require(source.Length <= 65536, "Oversized stage draw table");
@@ -91,6 +110,7 @@ public static class Stage
             }
             byte[] bytes = Read(id);
             if (!bytes.AsSpan().StartsWith("YOBJ"u8)) { review.Add(id); continue; }
+            if(catalog.Hctp && bytes.Length>=72 && I32(bytes,24)==0){review.Add(id);continue;}
             var part = SymMesh.Decode(bytes);
             var rules = flags.GetValueOrDefault(id);
             if (part.TextureNames.Any(IsRingOrCage) || rules?.Contains("e") == true || rules?.Contains("w") == true)

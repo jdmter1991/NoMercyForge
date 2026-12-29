@@ -40,11 +40,11 @@ public sealed partial class Install
     /// <summary>Refresh the entrance only, using the active reigns last saved by the game.
     /// No save data is written. One entrance is available for each folder.</summary>
     public TitleResult SyncTitles(Catalog c,bool remove=false,string[]? choices=null){
-        Require(c.Reviewed && !c.Hctp,"Load the reviewed SYM source before syncing championships");
+        Require(c.Reviewed,"Load a reviewed disc before syncing championships");
         var models=Forge.Core.TitleModels.Resolve(c,choices);
         var champions=remove?[]:Champions().Select(h=>h with {Model=models[Array.IndexOf(Titles,h.Slot)]}).ToArray();
         string status=remove?TitlePack.Undo(root):TitlePack.Apply(root,c,models);
-        if(c.Pal)return new(status,champions,["PAL title art only. No managed entrance files changed."]);
+        if(c.Pal || c.Hctp)return new(status,champions,["Title art only. No managed entrance files changed."]);
         return new(status,champions,SyncEntrances(c,champions,remove));
     }
 

@@ -88,7 +88,7 @@ public static class SymMesh
         private int Count(int offset, int max, int min = 1)
         {
             int value = I(offset);
-            Check(value >= min && value <= max, "count");
+            if(value<min || value>max)Check(false, $"count {value} at {offset}, expected {min}..{max}");
             return value;
         }
 

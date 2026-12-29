@@ -25,13 +25,13 @@ public partial class TitleReview:Window
             var label=held.Length==0?"No holder recorded":string.Join(" + ",held.Select(r=>Display(r.Holder)));
             var live=held.FirstOrDefault();
             var who=live==null?null:c.Roster.FirstOrDefault(e=>Package.Candidate(e)==live.Holder || Package.NewId(e)==live.Holder);
-            if(live?.Holder==Package.Hollywood)who=c.Find("0322");
+            if(live?.Holder==Package.Hollywood)who=c.Find(c.Hctp?"0000":"0322");
             bool managed=who!=null && live!=null && game?.History(live.Holder)?.State=="Active";
             if(who!=null && live!=null){
                 var slots=Package.Slots(c,who);
                 who=slots[live.Costume<slots.Length?live.Costume:0];
             }
-            who??=selected?.Kind=="Wrestler"?selected:c.Find("0322");
+            who??=selected?.Kind=="Wrestler"?selected:c.Find(c.Hctp?"0000":"0322");
             var caption=managed?"Saved champion    /    "+who.Name:"Sample fit    /    "+who.Name+"    •    No managed holder selected";
             return new Row(labels[i],id+"   "+belt.Source.Name,label,art,belt,who,caption);
         }).ToArray();
@@ -40,15 +40,15 @@ public partial class TitleReview:Window
         source=c;
         Resources=Application.Current.MainWindow.Resources;
         InitializeComponent();
-        Destination.Text=path;
+        Destination.Text=path;DiscTitle.Text=c.Game.ToUpperInvariant()+"     /     ULTIMATE NO MERCY";
         if(copy){
             ExportTitles.Content="Export 5 title textures";
             RestoreTitles.Visibility=Visibility.Collapsed;
             TitleInfo.Text="Copy the texture pack into Ultimate No Mercy. Champion entrance models depend on the destination save and require a separate live sync.";
         }
-        if(c.Pal){
+        if(c.Pal || c.Hctp){
             ExportTitles.Content="Export 5 title textures";
-            TitleInfo.Text="PAL disc • Menu and waist textures only. The 3D fitting is a preview. Saved champions and entrance files stay unchanged.";
+            TitleInfo.Text=(c.Pal?"PAL disc":"HCTP")+" • Menu and waist textures only. The 3D fitting is a preview. Saved champions and entrance files stay unchanged.";
         }
         HdPack.Visibility=c.Pal?Visibility.Visible:Visibility.Collapsed;
         HdPack.IsEnabled=c.TitleTextures.Count>0;
@@ -164,7 +164,7 @@ public partial class MainWindow
     async void Titles(object s,RoutedEventArgs e)=>await Work("Preparing championship previews…",async token=>{
         CheckSource();
         var c=catalog!;string path=GamePath.Text;
-        if(!c.Reviewed)throw new InvalidOperationException("Load the complete SYM source to export titles.");
+        if(!c.Reviewed)throw new InvalidOperationException("Load a reviewed SYM or HCTP disc to export titles.");
         var selected=asset?.Source;
         using var output=FolderMode && ChooseOutput() is string parent?new CopyExport(parent):null;
         if(FolderMode && output==null)return;

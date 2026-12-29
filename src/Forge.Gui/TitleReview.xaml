@@ -4,7 +4,7 @@
   <Grid Margin="24,18">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel>
-      <TextBlock Text="SHUT YOUR MOUTH     /     ULTIMATE NO MERCY" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
+      <TextBlock Name="DiscTitle" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
       <TextBlock Text="Assign and preview title belts" FontWeight="Bold" FontSize="26" Margin="0,3"/>
       <TextBlock Text="Keep the existing championship slots and saved reigns. The Light Heavyweight and Women's titles stay unchanged." Foreground="#C5D5E6"/>
       <TextBlock Name="Destination" FontFamily="Consolas" Foreground="#AFC2D9" TextTrimming="CharacterEllipsis" Margin="0,7,0,14"/>

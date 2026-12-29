@@ -28,7 +28,7 @@ public static class Portraits
         Array.Fill(pixels, new Vector3(15, 29, 52));
 
         // In the six reviewed belt models the plate faces -Z and its top points along +X.
-        var view = asset.Source.Kind=="Belt" && TitleModels.Flat(asset.Source.Id) && !asset.Source.Hctp ? Matrix4x4.CreateRotationX(MathF.PI/2) : asset.Source.Kind == "Belt"
+        var view = asset.Source.Kind=="Belt" && TitleModels.Flat(asset.Source.Id) ? Matrix4x4.CreateRotationX(MathF.PI/2) : asset.Source.Kind == "Belt"
             ? Matrix4x4.CreateRotationY(MathF.PI) * Matrix4x4.CreateRotationZ(-MathF.PI / 2)
             : Matrix4x4.CreateRotationY(head ? -.16f : 0f);
         view *= Matrix4x4.CreateRotationY(yaw);

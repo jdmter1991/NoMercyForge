@@ -7,6 +7,7 @@ namespace Forge.Core;
 
 public sealed record ArenaPackage(byte[] Picture, byte[] Metadata, byte[] Report){
     public byte[]? Stands{get;init;}
+    public string Folder {get;init;}=ArenaInstall.Identity;
     public Dictionary<string,byte[]> Files(){
         var files=new Dictionary<string,byte[]>{{"arena.w13",Picture},{"arena.json",Metadata}};
         if(Stands!=null)files.Add(ArenaCrowd.FileName,Stands);
@@ -18,6 +19,9 @@ public sealed record ArenaPackage(byte[] Picture, byte[] Metadata, byte[] Report
 /// No installation, collision overrides, replacement ring or donor assets.</summary>
 public static class ArenaExport
 {
+    public static bool Supported(Entry e)=>e.Kind=="Stage" && (e.Hctp ?
+        e.Id is "0000" or "0001" or "0004" or "0005" or "0008" or "0009" or "0010" or "0011" or "0012" or "0013" or "0014" or "0015" or "0016" or "0017" or "0018" or "0019" or "0021" or "0022" or "0023" or "0024" or "0028" or "0029" or "0039" or "0042" or "0048" or "0049" or "0052" or "0053"
+        : e.Id=="0000");
     private const string StageHash = "9e97dfa207e094d0d10dab89ca176229db2fbe792e2b70237e6e729bce2cbdcf";
 
     // SYM model space (right handed Y-up after SymMesh) to AKI world.
@@ -47,17 +51,23 @@ public static class ArenaExport
     public static ArenaPackage Export(Catalog catalog, Entry entry,string? standsPath=null)
     {
         byte[]? stands=standsPath==null?null:ArenaCrowd.Read(standsPath);
-        Require(entry.Key == "BG/STG/0000" && Sha(catalog.Raw(entry)) == StageHash,
-            "The experimental arena fit is calibrated only for the reviewed BG/STG/0000.");
+        bool pain=catalog.Hctp;
+        var hash=Sha(catalog.Raw(entry));
+        Require(pain ? catalog.Reviewed && entry.Hctp && Supported(entry) :
+            entry.Key=="BG/STG/0000" && hash==StageHash,"Choose a supported ring arena. Other stages are available as GLB previews.");
         StagePreview review = Stage.Review(catalog, entry);
-        Require(review.MissingTextures.Length == 0, "Stage texture dependencies are missing");
+        Require(pain || review.MissingTextures.Length == 0, "Stage texture dependencies are missing");
         var scene = review.Asset.Scene;
         var flags = Stage.Flags(catalog.Member(entry, 50001));
         // Exclude the free-floating effects that depend on the PS2 camera or
         // motion controller. Keep the actual surroundings, ramp and first crowd frame.
-        int[] omitted = [1, 41, 45, 46, 47, 48, 49, 50, 100, 101, 102];
+        int[] omitted = pain ? scene.Triangles.Where(t=>scene.TextureNames[t.Material].Equals("ar_pos00",StringComparison.OrdinalIgnoreCase)).Select(t=>t.Group).Distinct().ToArray() : [1, 41, 45, 46, 47, 48, 49, 50, 100, 101, 102];
+        Require(!pain || omitted.Length==1,"Missing HCTP ring reference.");
+        bool Crowd(string name)=>pain?name.StartsWith("2d_",StringComparison.OrdinalIgnoreCase):name.Contains("skya",StringComparison.OrdinalIgnoreCase);
+        bool Visible(string name)=>!pain || (name.Length>0 && !review.MissingTextures.Contains(name,StringComparer.OrdinalIgnoreCase)
+            && !name.StartsWith("pika",StringComparison.OrdinalIgnoreCase) && name!="tekari" && name!="sta_moya");
         var draws = scene.Triangles.Where(t => !omitted.Contains(t.Group) &&
-            (stands==null || !scene.TextureNames[t.Material].Contains("skya",StringComparison.OrdinalIgnoreCase)))
+            Visible(scene.TextureNames[t.Material]) && (stands==null || !Crowd(scene.TextureNames[t.Material])))
             .GroupBy(t => (t.Group, t.Material))
             .OrderBy(g => flags.GetValueOrDefault(g.Key.Group)?.Contains("s") == true ? 1 : 0).ToArray();
         int[] slots = draws.Select(batch => batch.Key.Material).Distinct().Order().ToArray();
@@ -96,7 +106,7 @@ public static class ArenaExport
         foreach (var batch in draws)
         {
             var key = scene.TextureNames[batch.Key.Material];
-            bool isCrowd = key.Contains("skya", StringComparison.OrdinalIgnoreCase);
+            bool isCrowd = Crowd(key);
             if (isCrowd) ++crowd;
             int bits = 0;
             if (flags.TryGetValue(batch.Key.Group, out var rules))
@@ -114,15 +124,16 @@ public static class ArenaExport
         var picture = stream.ToArray();
         Validate(picture);
         var options = new JsonSerializerOptions { WriteIndented = true };
+        string label=pain?entry.Name.Replace("•","-"):"SYM 2002 Stage 00";
         var metadata = stands!=null?JsonSerializer.SerializeToUtf8Bytes(new {
-            name="SYM 2002 Stage 00", based_on=0, game_arena=true, picture="arena.w13", crowd="3d", stands=ArenaCrowd.FileName, no_crowd=false
+            name=label, based_on=0, game_arena=true, picture="arena.w13", crowd="3d", stands=ArenaCrowd.FileName, no_crowd=false
         },options):JsonSerializer.SerializeToUtf8Bytes(new {
-            name = "SYM 2002 Stage 00", based_on = 0, game_arena = true, picture = "arena.w13"
+            name = label, based_on = 0, game_arena = true, picture = "arena.w13"
         }, options);
         var report = JsonSerializer.SerializeToUtf8Bytes(new {
-            schema = 1, archive = entry.Key, sha256 = StageHash, format = "W13A v5",
+            schema = 1, archive = entry.Key, sha256 = hash, review.MissingTextures, format = "W13A v5",
             status = "Experimental visual fit. Match collision, entrances, camera and occlusion require review.",
-            crowdMode=stands==null?"SYM static":"Native W13D", install = false, drawCalls = draws.Length, crowdDraws = crowd, textures = slots.Length, triangles = indexCount/3,
+            crowdMode=stands==null?"Source static":"Native W13D", install = false, drawCalls = draws.Length, crowdDraws = crowd, textures = slots.Length, triangles = indexCount/3,
             coordinates = "SYM raw X left, Y down, Z toward stage. Target X negated, Y up, Z toward stage.",
             source = new { matHalfExtent = 30.1, apronHeight = 12, rampFootZ = 96.75, rampTopZ = 239, deckHeight = 12 },
             target = new { baseArena = 0, matHalfExtent = 280, matHeight = 90, post = 270, ropeCorner = 230,
@@ -130,7 +141,7 @@ public static class ArenaExport
             ring = "Retain the complete stock ring. No ring pieces or collision overrides emitted.",
             review.Included, review.AlternateFrames, review.Review, omittedEffects = omitted
         }, options);
-        return new ArenaPackage(picture, metadata, report){Stands=stands};
+        return new ArenaPackage(picture, metadata, report){Stands=stands,Folder=pain?"hctp_2003_stage"+entry.Id:ArenaInstall.Identity};
     }
 
     /// <summary>Checks the subset of W13A v5 emitted here. Disallow ring and movie pieces.</summary>

@@ -75,7 +75,7 @@ public partial class MainWindow:Window
             if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
-            if(args.Contains("--belts") && catalog?.Reviewed==true && !catalog.Hctp){
+            if(args.Contains("--belts") && catalog?.Reviewed==true){
                 Kind.SelectedIndex=2;
                 Titles(this,new RoutedEventArgs());
             }
@@ -233,7 +233,7 @@ public partial class MainWindow:Window
             HdTitles.IsEnabled=opened.TitleTextures.Count>0;
             if(args.Contains("--hd-titles") && HdTitles.IsEnabled){opened.UseHdTitles=true;HdTitles.IsChecked=true;}
             GameLabel.Text=opened.Reviewed?opened.Game.ToUpperInvariant():"PAC INSPECTION";
-            TitleButton.IsEnabled=opened.Reviewed && !opened.Hctp;
+            TitleButton.IsEnabled=opened.Reviewed;
 
             vm.Build=opened.Boot+"   /   "+opened.Build[..12].ToUpperInvariant();
             vm.Status=opened.Reviewed?"Reviewed archive set   •   "+opened.Entries.Count+" records":"Partial source   •   Inspection only";
@@ -303,6 +303,7 @@ public partial class MainWindow:Window
                     }catch(Exception ex){note="Export blocked. "+ex.Message;}
                 }else note=item.Kind switch{
                     "Belt"=>"Use Title belts to replace corresponding No Mercy championships. Save package creates local previews.",
+                    "Stage" when c.Hctp=>ArenaExport.Supported(item)?"Experimental W13A export via Export folder. Stock ring and collision. Unresolved textures and unsupported effects are omitted.":"Stage preview and GLB only. No supported ring layout.",
                     "Stage"=>"Surroundings only. No Mercy supplies the playable ring. Stage 0000 can be added as a selectable W13A arena.",
                     _=>"Source inspection only. No standalone wrestler install."};
                 return (a,b,note,music:Theme.Track(c,item),video:Package.Video(c,item));
@@ -324,7 +325,7 @@ public partial class MainWindow:Window
                 if(entrance!=null)vm.Media+="\nSelected entrance   /   "+Package.EntranceLayer(entrance.Source);
             }else vm.Media="Model inspection";
             ThemeBox.IsEnabled=result.music!=null;VideoBox.IsEnabled=result.video!=null;
-            ArenaTools.Visibility=item.Kind=="Stage" && item.Id=="0000"?Visibility.Visible:Visibility.Collapsed;
+            ArenaTools.Visibility=ArenaExport.Supported(item)?Visibility.Visible:Visibility.Collapsed;
             CrowdStatus();
             WrestlerTools.Visibility=OutfitTools.Visibility=item.Kind=="Wrestler"?Visibility.Visible:Visibility.Collapsed;
             SelectMaterials(asset);
@@ -480,11 +481,11 @@ public partial class MainWindow:Window
             if(a.Source.Kind=="Stage"){
                 var stands=CrowdPath();
                 var pack=await Task.Run(()=>ArenaExport.Export(c,a.Source,stands),token);
-                var dir=Path.Combine(folder,"SYM 2002 Stage 00");Directory.CreateDirectory(dir);
+                var dir=Path.Combine(folder,c.Hctp?pack.Folder:"SYM 2002 Stage 00");Directory.CreateDirectory(dir);
                 foreach(var file in pack.Files())Save(dir,file.Key,file.Value);
                 Save(dir,"fit.json",pack.Report);
             }else if(a.Source.Kind=="Belt"){
-                var frames=await Task.Run(()=>BeltExport.Previews(a,c.Decode(c.Find("0322")),512),token);
+                var frames=await Task.Run(()=>BeltExport.Previews(a,c.Decode(c.Find(c.Hctp?"0000":"0322")),512),token);
                 foreach(var (label,img) in frames)Save(folder,a.Source.Id+"-"+label+".png",Png.Encode(img));
             }else{
                 var pack=await Make(token);

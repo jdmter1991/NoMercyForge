@@ -24,6 +24,11 @@ void Save(string path,byte[] bytes){
 }
 object Run(){
     string op=args.FirstOrDefault()??"help";
+    if(op=="live-index"){
+        var root=Need("source");
+        var folder=Path.GetFullPath(root);
+        return new{folder,catalog=LivePlay.Activate(folder,stop.Token)};
+    }
     if(op=="lineup"){
         _=Need("source");
         var library=args.Select((arg,i)=>(arg,i)).Where(x=>x.arg=="--source")
@@ -117,7 +122,9 @@ object Run(){
             else export.Add(Package.Create(c,input,Option("donor"),Flag("upgrade")?Package.Candidate(input):null,
                 !Flag("one-outfit"),null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"),folderLooks:true),stop.Token,Option("first-outfit"));
         }
-        return new{folder=export.Commit(stop.Token),export.Count,export.FirstRoster};
+        var folder=export.Commit(stop.Token);
+        if(Flag("live") && export.FirstRoster!=null)LivePlay.Activate(folder,stop.Token);
+        return new{folder,export.Count,export.FirstRoster};
     }
     if(op=="titles"){
         var game=Game();
@@ -133,7 +140,9 @@ object Run(){
         }
         using var export=CopyExport.ForGame(Need("game"));
         export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"),sourceGame:sourceGame);
-        return new{folder=export.Commit(stop.Token),export.Count,export.FirstRoster};
+        var folder=export.Commit(stop.Token);
+        if(Flag("live") && export.FirstRoster!=null)LivePlay.Activate(folder,stop.Token);
+        return new{folder,export.Count,export.FirstRoster};
     }
     if(op=="map" || op=="plan" && Flag("all")){
         var game=Game();var rows=game.Map(c).ToArray();

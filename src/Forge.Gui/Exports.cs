@@ -120,10 +120,11 @@ public partial class MainWindow
             }else{
                 if(!FolderMode)await Task.Run(()=>catalog.TryGameRom(parent),token);
                 var pack=await Make(token);
+                if(Integrated && FolderMode && entry.Kind=="Wrestler" && pack.Replace==null)pack=pack.AsSourceEntry(entry,catalog.Game);
                 await Task.Run(()=>output.Add(pack,token),token);
             }
             string destination=output.Commit(token);
-            if(output.FirstRoster!=null)lastRoster=output.FirstRoster;
+            await FinishLiveExport(destination,output.FirstRoster,token);
             vm.Status=output.FirstRoster!=null?"Smooth Play ready   /   "+output.FirstRoster:"Ready to copy   /   "+destination;
             return;
         }
@@ -164,7 +165,7 @@ public partial class MainWindow
         bool sourceGame=dlg.SourceGame;
         await Task.Run(()=>output.AddMatches(c,picked,token,tracker,theme,video,sourceGame:sourceGame),token);
         var dest=output.Commit(token);
-        lastRoster=output.FirstRoster;
+        await FinishLiveExport(dest,output.FirstRoster,token);
         vm.Status=$"{output.Count} wrestlers ready   /   "+Path.Combine(dest,"Smooth Play");
     });
     async void UndoBatch(object sender,RoutedEventArgs e)=>await Work("Checking the roster backup…",async token=>{

@@ -73,6 +73,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(!c.Reviewed || c.Hctp || c.Pal || e.Kind!="Wrestler" || !int.TryParse(e.Id[..3],out int n) || n>66)return null;
         byte[] record=c.Raw(c.Find("M/CHAR/0"+e.Id[..3]));
         Require(record.Length>320 && record[320]==n,"Unexpected video profile");
+        if(e.Id=="0322")return 31; // Hollywood solo video. 0320 and 0324 use the Hulk Rules profile.
         int video=record[318];
         return video<120 && video!=64?video:null;
     }
@@ -113,7 +114,11 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             byte[] binary=size.Encode(asset,pelvis);
             Weighted.Read(binary,entry);
             models.Add(file);files.Add(file,binary);
-            if(models.Count==1)files.Add("photo.bin",Unm.Portrait(Portraits.Render(asset,256)));
+            if(models.Count==1){
+                var headshot=Portraits.Render(asset,512);
+                files.Add("photo.bin",Unm.Portrait(headshot));
+                files.Add("photo.png",Png.Encode(headshot));
+            }
         }
         var meta=JsonNode.Parse(Unm.Metadata(id,full,shortName,donor,models.ToArray()))!.AsObject();
         if(c.Hctp){meta["group"]=c.Game;meta["source"]=new JsonObject{["game"]=c.Game};}
@@ -126,6 +131,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             var sub=c.Member(c.Find("MENU/MNCM/TIM2"),2);
             var portrait=SymTexture.Portrait(Expand(sub[Members(sub)[21]]));
             files["photo.bin"]=Unm.Portrait(portrait);
+            files["photo.png"]=Png.Encode(portrait);
         }
         // UNM has one entrance model per folder. A belt belongs exclusively to
         // this separate file and never changes the match model or the portrait.
@@ -149,6 +155,10 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             files.Add("theme.wav",Theme.Wav(c.Media(Theme.PathFor(track)),cancel));
         if(video && Video(c,e) is int clip)
             files.Add("titantron.m2v",TitanTron.Convert(c.Media(FormattableString.Invariant($"MOVIE/TT{clip/30}/{clip:000}.IPU")),cancel));
+        if(folderLooks && video && hogan && !c.Hctp && entries.Length>1 && files.TryGetValue("titantron.m2v",out var primary)){
+            foreach(int number in new[]{31,32})
+                files[$"clip{number}.m2v"]=Video(c,e)==number?primary:TitanTron.Convert(c.Media($"MOVIE/TT1/{number:000}.IPU"),cancel);
+        }
         files.Add("wrestler.json",Encoding.UTF8.GetBytes(meta.ToJsonString(new JsonSerializerOptions{WriteIndented=true})));
         FolderLook[]? looks=null;
         if(folderLooks && !single && !c.Hctp && entries.Any(x=>EntranceLayer(x)!=null)){

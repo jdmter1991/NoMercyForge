@@ -2,7 +2,11 @@
 
 A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth and Here Comes the Pain and the Ultimate No Mercy PC port. The C# library, desktop app and CLI read local files. The portable tool includes the .NET runtime. It contains no game, ROM, game-derived graphics, videos or music.
 
-## [Step-by-step Windows guide](docs/How-to-use.md)
+## [Forge Live 0.3.0 guide](docs/Forge-Live.md)
+
+Use the Live ZIP for selected-only exports and a compatible modified client. Native playback reads the copied mod folders directly. Companion playback reads Forge/Export in place. Both support full-colour portraits, complete entrance models and outfit-specific video. Stock 0.88.1 requires the classic workflow below.
+
+## [Classic Windows guide](docs/How-to-use.md)
 
 For a full disc, choose **Export wrestlers… → Separate source-game category → Export source group**. Forge adds independent entries under **SHUT YOUR MOUTH** or **HCTP 2003**, keeping the original No Mercy wrestlers. Check rows marked **Check ID** before exporting. Use **--source-game** in place of **--matches** on the CLI. Open **Smooth Play… → + Add export** for each game. Choose across game categories and click **Launch lineup**. Forge stages the selected models before startup, with 14 HD outfits and 24 entrance pieces per session. Exit the game to change picks.
 

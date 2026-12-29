@@ -76,7 +76,7 @@ internal static class NativeMedia
 
     public static byte[] Video(byte[] movie,CancellationToken cancel)
     {
-        var exe=Path.Combine(AppContext.BaseDirectory,"ffmpeg.exe");
+        var exe=Path.Combine(AppContext.BaseDirectory,File.Exists(Path.Combine(AppContext.BaseDirectory,"ForgeLive.v1"))?"Forge":"", "ffmpeg.exe");
         Require(File.Exists(exe),"Place ffmpeg.exe beside Forge to export native TitanTrons.");
         var start=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
         foreach(var arg in new[]{"-v","error","-f","mpegvideo","-i","pipe:0","-vf","fps=15/2,crop=ih:ih,scale=64:64:flags=area","-pix_fmt","rgb8","-f","rawvideo","pipe:1"})start.ArgumentList.Add(arg);

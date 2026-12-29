@@ -75,7 +75,7 @@ internal sealed class EntrancePlayer:IDisposable
     // Keep source YUV planes (about 30 MiB per clip) instead of RGB copies, and
     // release all decoder processes before launching the game.
     async Task PrepareVideo(){
-        string decoder=Path.Combine(AppContext.BaseDirectory,"ffmpeg.exe");
+        string decoder=Path.Combine(AppContext.BaseDirectory,File.Exists(Path.Combine(AppContext.BaseDirectory,"ForgeLive.v1"))?"Forge":"", "ffmpeg.exe");
         if(!File.Exists(decoder))return;
         foreach(var who in entries.Values.Where(e=>e.HasVideo)){
             string file=pack.Media(who,"titantron.m2v");

@@ -31,8 +31,10 @@ public partial class MainWindow:Window
     string game="";
     static readonly string[] kinds=["Wrestler","Accessory","Belt","Stage","Prop","Export"];
     [STAThread] public static void Main(string[] args){
+        if(args.Length==2 && args[0]=="--session" && int.TryParse(args[1],out var pid)){Environment.ExitCode=Session(pid);return;}
         var app=new Application();
         app.DispatcherUnhandledException+=(_,e)=>{MessageBox.Show(e.Exception.Message,"No Mercy Forge");e.Handled=true;};
+
         if(args.Length>0 && args[0]=="--play"){EntrancePlayer.Run(app,args);return;}
         if(args.Length==4 && args[0]=="--make-shortcut"){
             try{Shortcut(args[3],CompanionStart(args[1],SmoothRoster.Open(args[2])));}
@@ -52,6 +54,7 @@ public partial class MainWindow:Window
         Right.SizeChanged+=(_,_)=>Cameras();
 
         OutputMode.SelectionChanged+=SwitchOutput;
+        if(Integrated){Directory.CreateDirectory(ExportRoot);folderPath=ExportRoot;}else LiveButton.Visibility=Visibility.Collapsed;
         OutputMode.SelectedIndex=1;
         GamePath.TextChanged+=(_,_)=>{CrowdStatus();if(FolderMode)return;game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
         SourcePath.TextChanged+=(_,_)=>{ExportButton.IsEnabled=false;BatchLabel.Text="LOAD SOURCE";};
@@ -153,7 +156,7 @@ public partial class MainWindow:Window
     async void SwitchOutput(object sender,SelectionChangedEventArgs e){
         if(previousFolderMode)folderPath=GamePath.Text;else installPath=GamePath.Text;
         previousFolderMode=FolderMode;
-        CopyHint.Text="Wrestlers use Smooth Play. Copy the Smooth Play folder beside the game or launch here. Each roster holds up to 14 outfits with matching entrance gear where available.";
+        CopyHint.Text="Play Live reads every wrestler export in this directory. Choose wrestlers and outfits inside Ultimate No Mercy.";
         GamePath.Text=FolderMode?folderPath:installPath;
         GamePath.ToolTip=FolderMode?"Choose a parent directory for Export":"Ultimate No Mercy portable folder";
         PathLabel.Text=FolderMode?"PARENT FOLDER":"GAME FOLDER";

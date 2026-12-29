@@ -85,7 +85,9 @@ public partial class MainWindow
         if(modal.ShowDialog()!=true)return;
         if(output!=null){
             await Task.Run(()=>output.AddTitles(c),token);
-            vm.Status="Title textures ready to copy   /   "+output.Commit(token);
+            var destination=output.Commit(token);
+            await FinishLiveExport(destination,null,token);
+            vm.Status="Title textures ready   /   "+destination;
             return;
         }
         bool remove=modal.Remove;

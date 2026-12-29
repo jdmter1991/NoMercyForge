@@ -1,0 +1,97 @@
+--- a/exe/WWFNoMercyRecomp/src/main/main.cpp
++++ b/exe/WWFNoMercyRecomp/src/main/main.cpp
+@@ -1521,7 +1521,8 @@
+ // first-start builders, registers the game and its mod with the runtime, and
+ // hands over to the runtime until the game ends.
+ #include <fstream>
+-// The export carries a relative catalog key so the mod survives moving to another install.
++// Start the optional sibling editor as a session companion, before folder discovery.
++// Only the integrated distribution contains this opt-in marker and binary.
+ static bool forge_session() {
+ #ifdef _WIN32
+     namespace fs=std::filesystem;
+@@ -1529,36 +1530,46 @@
+     const auto len=GetModuleFileNameW(nullptr,file,32768);
+     if(!len || len>=32768)return false;
+     const auto home=fs::path(file).parent_path();
+-    fprintf(stderr,"[forge] UNM_NATIVE_ROSTER_V1 pid %lu\n",GetCurrentProcessId());
+-    auto root=home;
+-    if(!fs::exists(home/L"wrestlers"/L".forge-library") && fs::exists(home/L"ForgeLive.v1")){
+-        root=home/L"Forge"/L"Export";
+-        std::ifstream config(home/L"Forge"/L"LiveExport.txt");
+-        std::string chosen;
+-        if(std::getline(config,chosen) && !chosen.empty() && fs::u8path(chosen).is_absolute())root=fs::u8path(chosen);
+-    }
++    const auto app=home/L"NoMercyForge.exe";
++    if(!fs::exists(home/L"ForgeLive.v1") || !fs::exists(app) || !fs::is_directory(home/L"Forge"))return true;
++    const auto pid=std::to_wstring(GetCurrentProcessId());
++    auto reply=home/L"Forge"/(L"ready-"+pid+L".txt");
++    std::error_code ec;
++    fs::remove(reply,ec);
++    std::wstring cmd=L"\""+app.wstring()+L"\" --session "+pid;
++    STARTUPINFOW info{}; info.cb=sizeof(info);
++    PROCESS_INFORMATION process{};
++    if(!CreateProcessW(app.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,home.c_str(),&info,&process))return false;
++    CloseHandle(process.hThread);
++    fprintf(stderr,"[forge] client %lu started background companion %lu\n",GetCurrentProcessId(),process.dwProcessId);
++    auto limit=GetTickCount64()+300000;
++    while(!fs::exists(reply) && GetTickCount64()<limit && WaitForSingleObject(process.hProcess,60)==WAIT_TIMEOUT){}
++    CloseHandle(process.hProcess);
++    std::ifstream in(reply);
++    std::string folder,hd;
++    std::getline(in,folder);std::getline(in,hd);
++    in.close();fs::remove(reply,ec);
++    if(folder.empty() || folder=="ERROR")return false;
++    auto root=fs::u8path(folder);
+     auto point=[](const wchar_t* name,const fs::path& path) {
+         if(fs::is_directory(path))_wputenv_s(name,path.c_str());
+     };
+-    std::ifstream in(root/L"wrestlers"/L".forge-library");
+-    if(in){
+-        std::string key;
+-        if(!std::getline(in,key) || key.size()!=24 || key.find_first_not_of("0123456789ABCDEFabcdef")!=std::string::npos)return false;
+-        auto models=root/L".forge"/key/L"HD";
+-        if(!fs::is_regular_file(models/L"catalog.txt"))return false;
++    if(!hd.empty()) {
++        auto models=fs::u8path(hd);
++        if(!fs::exists(models/L"catalog.txt") || !fs::is_directory(root/L"wrestlers"))return false;
+         point(L"WCW_FORGE_LIBRARY",models);
+         point(L"WCW_WRESTLERS_DIR",root/L"wrestlers");
+-        _putenv_s("WCW_MEDIA","1");
+-        _putenv_s("WCW_MEDIA_MAXW","1920");
+-        fprintf(stderr,"[forge] native catalog %s (%s)\n",key.c_str(),root==home?"game root":"export folder");
+-    }
+-    if(root!=home){
+-        point(L"WCW_ARENAS_DIR",root/L"arenas");
+-        point(L"WCW_TEXTURE_PACKS_DIR",root/L"texturepacks");
+-    }
++    }
++    point(L"WCW_ARENAS_DIR",root/L"arenas");
++    point(L"WCW_TEXTURE_PACKS_DIR",root/L"texturepacks");
++    _putenv_s("WCW_MEDIA","1");
++    _putenv_s("WCW_MEDIA_MAXW","1920");
++    fprintf(stderr,"[forge] export directory ready; HD library %s\n",hd.empty()?"empty":"active");
+ #endif
+     return true;
+ }
++
++
+ int main(int argc, char** argv) {
+     lift_canaries();
+     bool show_console = false;
+@@ -1736,8 +1747,8 @@
+     setvbuf(stderr, nullptr, _IONBF, 0);
+     fprintf(stderr, "[wcw] main start\n");
+     if(!forge_session()){
+-        fprintf(stderr,"[forge] invalid native export catalog\n");
+-        if(!getenv("WCW_OUTPUT"))MessageBoxW(nullptr,L"Export incomplete. Copy both wrestlers and .forge from the same export.",L"Forge Live",MB_OK);
++        fprintf(stderr,"[forge] session failed. See Forge/session-error.txt\n");
++        if(!getenv("WCW_OUTPUT"))MessageBoxW(nullptr,L"Could not load exports. Check Forge/session-error.txt.",L"Forge Live",MB_OK);
+         return 2;
+     }
+ #ifdef _WIN32
+@@ -2381,3 +2392,4 @@
+     fflush(stderr);
+     std::_Exit(0);
+ }
++

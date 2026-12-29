@@ -42,11 +42,13 @@ internal sealed class SmoothExport
             Require(index>=0,"The selected outfit is missing from this wrestler.");
             (models[0],models[index])=(models[index],models[0]);
         }
+        var walk=new byte[]?[models.Length];
         var looks=new SmoothModel.Layer[models.Length][];
         for(int i=0;i<models.Length;i++){
             cancel.ThrowIfCancellationRequested();
             var entrance=p.FolderLooks?.Single(x=>x.Model==models[i]).Entrance;
             if(models.Length==1)entrance=p.Files.GetValueOrDefault("entrance.w13w");
+            walk[i]=entrance;
             looks[i]=SmoothModel.Layers(p.Files[models[i]],entrance);
         }
         if(slot+models.Length>14 || wardrobe.Count+looks.Sum(x=>x.Length)>SmoothWardrobe.Capacity)Finish();
@@ -72,6 +74,7 @@ internal sealed class SmoothExport
         var files=new Dictionary<string,byte[]>();
         files["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(profile);
         files["photo.bin"]=p.Files["photo.bin"];
+        if(p.Files.TryGetValue("photo.png",out var png))files["photo.png"]=png;
         if(p.Files.TryGetValue("moves.json",out var moves))files["moves.json"]=moves;
         foreach(var (name,data) in p.Files)
             if(HoganChain.IsFile(name))files.Add(name,data);
@@ -83,6 +86,11 @@ internal sealed class SmoothExport
             NativeMedia.Theme(theme,files,cancel);
         }
         if(p.Files.TryGetValue("titantron.m2v",out var video)){
+            if(p.Files.ContainsKey("clip31.m2v")){
+                byte[] Clip(string outfit)=>p.Files[outfit=="0322"?"clip31.m2v":"clip32.m2v"];
+                video=Clip(outfits[0]);
+                for(int j=1;j<outfits.Length;j++)if(Clip(outfits[j])!=video)Write(media,$"titantron_c{j}.m2v",Clip(outfits[j]));
+            }
             Write(media,"titantron.m2v",video);
             files["video.bin"]=NativeMedia.Video(video,cancel);
         }
@@ -94,6 +102,12 @@ internal sealed class SmoothExport
         for(int i=0;i<models.Length;i++,slot++){
             cancel.ThrowIfCancellationRequested();
             string dir=Main(slot);
+            // A complete second skin uses the same HD blend, camera and interpolation
+            // as the face. Keep the legacy layers only for older clients.
+            if(walk[i] is byte[] complete && looks[i].Length>0){
+                var combined=SmoothModel.Encode(complete,slot);
+                foreach(string k in new[]{"hd.bin","hd.json","pictures.pak"})Write(Path.Combine(dir,"Entrance"),k,combined[k]);
+            }
             var layers=wardrobe.Register(Roster,hidden,looks[i]);
             var hd=SmoothModel.Encode(p.Files[models[i]],slot,layers);
             foreach(string k in new[]{"hd.bin","hd.json","pictures.pak"})Write(dir,k,hd[k]);

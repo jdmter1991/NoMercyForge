@@ -24,7 +24,8 @@ public sealed class CopyExport : IDisposable
         Destination=game || dir.Name.Equals("Export",StringComparison.OrdinalIgnoreCase)?dir.FullName:Path.Combine(dir.FullName,"Export");
         for(var node=new DirectoryInfo(Destination);node!=null;node=node.Parent){
             Require(node.LinkTarget==null && (!node.Exists || !node.Attributes.HasFlag(FileAttributes.ReparsePoint)),"Choose a folder without links.");
-            Require(game || !File.Exists(Path.Combine(node.FullName,"Ultimate No Mercy.exe")),"Choose a folder outside the game.");
+            Require(game || !File.Exists(Path.Combine(node.FullName,"Ultimate No Mercy.exe")) ||
+                (File.Exists(Path.Combine(node.FullName,"ForgeLive.v1")) && string.Equals(Destination,Path.Combine(node.FullName,"Forge","Export"),StringComparison.OrdinalIgnoreCase)),"Choose a folder outside the game.");
         }
         var root=new DirectoryInfo(Path.Combine(Destination,SmoothExport.Root));
         Require(root.LinkTarget==null && !File.Exists(root.FullName),"Smooth Play must be a regular folder.");

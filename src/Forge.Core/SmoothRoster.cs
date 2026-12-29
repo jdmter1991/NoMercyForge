@@ -7,7 +7,7 @@ namespace Forge.Core;
 public sealed record SmoothPack(string Folder,SmoothEntry[] Entries)
 {
     public string Wrestlers=>Path.Combine(Folder,"wrestlers");
-    public string Title=>Path.GetFileName(Folder)+"   /   "+Entries.Length+" wrestlers   /   "+Entries.Sum(e=>e.Outfits.Length)+" outfits";
+    public string Title=>Path.GetFileName(Folder)+(Entries.FirstOrDefault()?.SourceGame is string game?"   /   "+game:"")+"   /   "+Entries.Length+" wrestlers   /   "+Entries.Sum(e=>e.Outfits.Length)+" outfits";
     public string Media(SmoothEntry e,string file)=>Path.Combine(Folder,"Media",e.Id,file);
 }
 

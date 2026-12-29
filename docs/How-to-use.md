@@ -1,0 +1,104 @@
+# No Mercy Forge for Windows
+
+Use this guide to put PS2 wrestler models into a separate Ultimate No Mercy roster. Start with two wrestlers to check your controls and media. You can then export a full disc in one operation.
+
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.2.8) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+
+## 1. Prepare your files
+
+1. Download **NoMercyForge-0.2.8-win-x64.zip** under release assets. Extract the whole ZIP to a new folder. Keep the two executables, DLLs and FFmpeg together.
+2. Run your own portable Ultimate No Mercy build once. Complete its normal ROM setup and reach the main menu. Close the game.
+3. Locate your **WWF No Mercy (USA) (Rev 1)** ROM. Forge can read the original .z64, .v64 or .n64. For automatic detection, keep it beside the ISO or in the game's roms folder. You can also use **Choose ROM…** under **Moves + CPU**. The ROM supplies move data and CPU settings.
+4. Choose your source ISO. Use **SYM 2024 FIXES** or reviewed NTSC Shut Your Mouth for mapped entrances, themes and TitanTrons. Reviewed PAL SYM supports models and mapped entrance pieces. Reviewed NTSC Here Comes the Pain supports models and up to four full outfits. HCTP entrance gear and media are unmapped. Opening an archive in PAC Editor does not establish that its game supports roster conversion.
+5. Choose a writable output directory with room for models and media. A portable example is `D:\ForgeExports\SYM`. The app and release do not include game files.
+
+## 2. Load a source and pick a destination
+
+1. Start **NoMercyForge.exe**. The smaller **forge.exe** is the command-line tool.
+2. Under **Source**, choose **Browse** and open your ISO. If you type or paste a path, click **Load**.
+3. Under **Export to**, choose one destination.
+
+   | Choice | What to select | Where the first roster goes |
+   | --- | --- | --- |
+   | Export folder | An existing folder outside the game | `Export\Smooth Play\Roster 01` inside the chosen folder |
+   | Game folder | The initialized folder with Ultimate No Mercy.exe and content | `Smooth Play\Roster 01` beside the game |
+
+4. Browse to that destination. Confirm the detected game and preview a wrestler. If the source is unrecognized, check the disc version before exporting.
+5. Choose **Export wrestlers…** at the top. The destination picker may appear before the roster review. Check the destination shown in the dialog.
+
+## 3. Try Hogan against The Rock
+
+1. For a small mixed roster, leave **Separate source-game category** off. Use the search field to find Hogan. Check his row. Clear the search, find The Rock and check his row.
+2. Choose **Selected only**. You should see Hogan as a new entry and The Rock as a stock replacement. A replacement applies within this numbered roster. To keep both versions of The Rock available in one match, follow section 4 instead.
+3. Review the outfit IDs. A checked wrestler includes their available outfits. The entry uses one selection box and the game's Type choices. SYM FIXES defaults to Kurt Angle with hair at 0052. Hogan's 0322 is Hollywood, 0320 has the yellow bandanna and 0324 the red bandanna.
+4. Use **Export name** to correct a modified disc's label if needed. The limit is 20 printable ASCII characters. The last word supplies the abbreviated name, up to 10 characters. A name edit does not change move or media assignments.
+5. On Hogan's row choose **Moves + CPU**. Verify the ROM, enable **Use mapped No Mercy moves and taunts**, choose **Big Boot → Ear Cup → Running Leg Drop**, select **Suggested tendencies** and click **Apply to all outfits**. Strong Lariat is available as an alternative. The CPU may also use a direct grapple or reverse a whip.
+6. Keep **Theme music** and **TitanTron** checked for available tracks. A row marked **No mapped media** has no automatic disc mapping.
+7. Click **Export Smooth Play** and wait for the completion message. Continue to section 5.
+
+## 4. Export a separate category for a whole game
+
+1. Load a single disc and open **Export wrestlers…**.
+2. Check **Separate source-game category**. This selects the full source list, including wrestlers who have stock counterparts. The stock No Mercy roster remains available. A matching wrestler can inherit from a stock base without replacing it.
+3. Review rows marked **Check ID**. These can be duplicate, alternate, placeholder or unverified profiles. Preview the source model, rename it or uncheck it. For example, HCTP 6300 has an uncertain identity and defaults to **UNVERIFIED 6300**. Counts refer to entries, not necessarily different people.
+4. To choose only a few wrestlers, click **Clear all**, search for each name and check its row. **Select all models** selects the entire source list, including entries outside the search. Use **Selected only** to review. Switching the category option off restores the prior mixed selection.
+5. Choose media and move settings. Click **Export source group**. Forge assigns game-specific IDs and labels the in-game group **SHUT YOUR MOUTH** or **HCTP 2003**. Each source family gets its own entry with outfits kept together.
+6. Check the numbered folders. The tested client accepts 14 full-detail outfit slots per active roster. Forge starts another roster before splitting a wrestler or exceeding 24 entrance pieces. **Only one numbered roster is active at a time.** Use Roster.txt to locate a wrestler. To face two particular wrestlers, export just those two together.
+7. For the other game, load its ISO and repeat. Reusing the same parent adds new numbered rosters. Keep the folders separate.
+8. In Ultimate No Mercy, turn off **F2 → Game Settings → Merge Same Wrestlers** and restart the game if matching identities share a box. A custom select_pages.json must allow unlisted entries to be appended or explicitly include the source game. Forge leaves your existing select pages and settings alone.
+
+## 5. Start a match
+
+1. In Ultimate No Mercy, enable **Smooth Motion** and **Full Entrances**. For full-screen video, also enable **Full Screen TitanTrons** and choose windowed or borderless mode. Close the client before switching rosters.
+2. Click **Smooth Play…** in Forge. Use **Game folder** to choose the client. Use **Roster folder** to choose the export parent, Smooth Play folder or one numbered roster.
+3. Select a roster from the dropdown. Check its wrestler names, Type numbers and gear annotations.
+4. Leave **Play source-quality entrance media with Forge** on if available. Forge handles the stereo theme and full-screen video. The arena screen uses the game's native resolution. Click **Launch game**. **Create shortcut…** is available when source media is enabled and present.
+5. Select the wrestlers and change Type to inspect the outfits. For a source category, browse the added pages at the end of Superstar Select. For a replacement, choose the original stock slot.
+6. To perform Hogan's finisher, activate SPECIAL. Hold A to grapple and press C-Down to whip. Flick the analog stick as the opponent rebounds. On the default PC pad use A, B and the right stick. The catch depends on timing. The direct front SPECIAL is also available.
+7. Re-export older models to receive the new hand poses. The 0.2.8 combo opens Hogan's palm as his arm rises. Finger clearance is estimated from hand geometry. Unusual body sizes or holds can still intersect.
+
+### Copy to another portable installation
+
+Copy the entire Smooth Play folder beside the target executable. If a numbered roster already exists there, give the incoming roster an unused number before copying. Keep its Media, wrestlers, Play.cmd and manifests together. Open its **Play.cmd** to start with that roster. For companion playback, keep the extracted tool at `NoMercyForge\NoMercyForge.exe` under the game directory or launch through Forge. Running the game executable directly uses its regular roster. Close the game and use a different roster to switch back.
+
+## 6. Change an outfit or texture
+
+1. Select the wrestler in the main window. Pick a look under **Outfit slots**. Use **This outfit only** for a single-look export. The batch dialog includes all mapped looks.
+2. Choose **Textures…** on the source model. Select the texture and use **Export PNG…** to inspect it.
+3. To combine compatible disc versions, open the destination ISO first. Select the exact model containing the texture, such as SYM 0326 for the red and yellow Hogan entrance. Click **Use texture from ISO…** and select the donor disc. Forge looks for the same model ID and texture name. Alternatively, use **Import PNG…** with matching dimensions.
+4. Review the preview. Use **Restore original** if necessary, then **Done**. Export before loading another source. Edits belong to the current session. Check an entrance and a match separately.
+
+## 7. Other tools
+
+- **Title belts** opens the belt preview and export workflow. Championship textures and title synchronization are separate from a wrestler roster. Verify the selected installation before applying title changes.
+- For a supported arena, choose its stage entry and review the crowd setting. **Auto** uses stock stands when available. Choose **3D** to supply a compatible stands.w13d. Export and copy the arena folder with its relative paths intact.
+- **PAC Editor** opens supported archives. Select a member, extract it, or rebuild a new archive with a compatible replacement. Keep the original file. Nested archives must be edited from the inside out.
+
+## 8. Command-line equivalents
+
+Open PowerShell in the extracted tool folder. Change the paths below to your own. The first export keeps both Rocks and places yellow-bandanna Hogan first. The second exports the whole game category with mapped media enabled.
+
+```powershell
+$disc = 'D:\Discs\SYM 2024 FIXES.iso'
+$rom = 'D:\Discs\WWF No Mercy (USA) (Rev 1).z64'
+$out = 'D:\ForgeExports\SYM'
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+.\forge.exe plan --source $disc --source-game
+.\forge.exe export-folder --source $disc --rom $rom --out $out --source-game --select 0322,0000 --first-outfit 0320
+.\forge.exe export-folder --source $disc --rom $rom --out $out --source-game
+```
+
+Use **--matches** instead of **--source-game** for the mixed workflow. With no selection, --matches exports only stock matches. Add **--no-theme --no-video** to run a models-only test. For a game-folder export use **install --game** with the game directory in place of **export-folder --out**. See [the README](../README.md) for additional commands.
+
+## 9. Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| The stock version disappeared | Re-export with Separate source-game category checked. Confirm Merge Same Wrestlers is off. |
+| A wrestler is missing | Open Roster.txt in the other numbered folders. Check the current roster in Smooth Play and any custom page filters. |
+| No combo or CPU fields | Use Choose ROM… to select USA Rev 1 and verify the move profile. |
+| Missing entrance clothing | Check the Type's gear annotation. Only mapped entrance pieces appear. The Rock's default SYM attire intentionally has no shades. |
+| Video looks low resolution | Launch with source-quality media enabled. Native video is 64 × 64. The in-arena screen stays native. |
+| Export failed | Read the entry ID and message. Check the source profile, available space, destination permissions and supported donor. Retry a small selection in a new folder. |
+
+For a bug report include the Forge version, client build, disc profile, model ID, outfit Type and the exact message. Keep disc images, ROMs and personal game data out of reports.

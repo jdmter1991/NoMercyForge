@@ -179,7 +179,7 @@ internal static partial class SmoothModel
         if(z>.245f && x<-.055f){
             float fold=Math.Clamp((reach-.30f)/.25f,0,1);
             if(fold<=0)return -1;
-            closed+=new Vector3(.045f,-.015f,-.34f)*length*fold;
+            closed+=new Vector3(.105f,.025f,-.31f)*length*fold;
             return 0;
         }
         int digit=z>.095f?1:z>-.08f?2:z>-.215f?3:4;
@@ -189,13 +189,25 @@ internal static partial class SmoothModel
         // Bend the knuckle first, then wrap the two outer segments
         // around the palm. Rotate thickness along with the finger.
         float span=digit==4?.34f:digit==2?.49f:.435f;
-        float angle=1.12f+1.94f*Math.Clamp(t/span,0,1);
-        float radius=span/1.94f;
+        // Turn the tips back toward the palm instead of driving them
+        // straight into a shoulder. Scale clearance to the individual hand.
+        const float initial=.84f,sweep=2.8f;
+        float angle=initial+sweep*Math.Clamp(t/span,0,1);
+        float radius=span/sweep;
         float mid=digit switch{1=>.059f,2=>.077f,3=>.045f,_=>.012f};
         float depth=x-mid;
-        closed=length*new Vector3(mid+radius*(MathF.Cos(angle)-MathF.Cos(1.12f))+depth*MathF.Cos(angle),
-            -root-radius*(MathF.Sin(angle)-MathF.Sin(1.12f))+depth*MathF.Sin(angle),z);
+        closed=length*new Vector3(mid+radius*(MathF.Cos(angle)-MathF.Cos(initial))+depth*MathF.Cos(angle),
+            -root-radius*(MathF.Sin(angle)-MathF.Sin(initial))+depth*MathF.Sin(angle),z);
         return digit;
+    }
+
+    // Only the rigid palm and digits move. Fade to zero before the
+    // weighted wrist ring. Both material passes use the same welded point.
+    internal static float GripClearance(int hand,float reach,float length)
+    {
+        if(length<=0)return 0;
+        float t=Math.Clamp((reach/length-.25f)/.32f,0,1);
+        return (hand==9?1:-1)*Math.Min(1.9f,.09f*length)*t*t*(3-2*t);
     }
 
     static void WriteFinger(Block table,int index,int bone,Vector3 relative,float length)
@@ -270,8 +282,13 @@ internal static partial class SmoothModel
                             for(int q=0;q<4;q++)bl.WriteByte((byte)(q<weights.Length?weights[q].Bone:k));
                             bl.F(weights[0].Weight);bl.F(weights.Length>1?weights[1].Weight:0);
                         }
-                        else if(k is 9 or 17)
-                            WriteFinger(hands,(vb.At-row[2])/16,k,x-rig.rest[k],length[k]);
+                        else if(k is 9 or 17 && length[k]>0){
+                            // Classify and curl in the original wrist frame. Apply the
+                            // same contact clearance to both endpoints afterwards.
+                            var relative=x-rig.rest[k];
+                            WriteFinger(hands,(vb.At-row[2])/16,k,relative,length[k]);
+                            x.X+=GripClearance(k,-relative.Y,length[k]);
+                        }
                         vb.S(x.X*16);vb.S(x.Y*16);vb.S(x.Z*16);vb.S(0);
                         vb.S(v.UV.X*32768);vb.S(v.UV.Y*32768);vb.U(uint.MaxValue);
                     }

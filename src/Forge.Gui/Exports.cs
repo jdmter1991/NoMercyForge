@@ -161,7 +161,8 @@ public partial class MainWindow
         var picked=dlg.Selection();
         bool theme=dlg.Themes.IsChecked==true,video=dlg.Trons.IsChecked==true;
         var tracker=new Progress<string>(text=>{if(busy)vm.Status=text;});
-        await Task.Run(()=>output.AddMatches(c,picked,token,tracker,theme,video),token);
+        bool sourceGame=dlg.SourceGame;
+        await Task.Run(()=>output.AddMatches(c,picked,token,tracker,theme,video,sourceGame:sourceGame),token);
         var dest=output.Commit(token);
         lastRoster=output.FirstRoster;
         vm.Status=$"{output.Count} wrestlers ready   /   "+Path.Combine(dest,"Smooth Play");

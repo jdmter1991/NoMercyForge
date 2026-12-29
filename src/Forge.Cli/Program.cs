@@ -48,7 +48,7 @@ object Run(){
         cpu="New wrestlers use a verified Rev 1 ROM beside the source, in --game/roms or via --rom. Use --source-moves for upgrades, --inherit-cpu to retain stock logic, --cpu v1,...,v13 for one --entry.",
         smooth="Wrestlers use Smooth Play. Use --first-outfit 0320 to set a preferred Type 1 in an export.",
         operations="smooth-play export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
-        flags="--stands FILE.w13d --member NUMBER (decimal) --matches [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
+        flags="--stands FILE.w13d --member NUMBER (decimal) --matches | --source-game [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));
     if(op=="verify" && Flag("titles"))return TitlePack.Verify(Need("game"));
@@ -78,20 +78,24 @@ object Run(){
     c.Edits.BootLegDrop=Option("hogan-special") switch{
         null=>null,"boot-drop"=>true,"lariat"=>false,_=>throw new ArgumentException("Expected --hogan-special boot-drop or lariat.")
     };
+    bool sourceGame=Flag("source-game"),batch=Flag("matches") || sourceGame;
+    if(sourceGame && (op is not ("export-folder" or "install" or "plan") || Flag("matches") ||
+        Flag("upgrade") || Flag("titles") || Flag("one-outfit") || Flag("entry") || Flag("donor")))
+        throw new ArgumentException("Use --source-game alone or with --select on plan, export-folder or install.");
     if(Option("cpu") is string choices){
-        if(Flag("matches") || Flag("inherit-cpu"))throw new ArgumentException("Use --cpu on one wrestler without --inherit-cpu.");
+        if(batch || Flag("inherit-cpu"))throw new ArgumentException("Use --cpu on one wrestler without --inherit-cpu.");
         var who=c.Find(Need("entry"));
         var cpu=CpuLogic.FromValues(choices.Split(',').Select(x=>int.Parse(x,CultureInfo.InvariantCulture)).ToArray());
         c.Edits.SetStyle(who,Flag("upgrade"),new(!Flag("upgrade") || Flag("source-moves"),true,cpu,c.Edits.BootLegDrop));
     }
     HashSet<string>? selected=null;
     if(Option("select") is string selection){
-        if(!Flag("matches") || op is not ("export-folder" or "install" or "plan"))throw new ArgumentException("Use --select with --matches.");
+        if(!batch || op is not ("export-folder" or "install" or "plan"))throw new ArgumentException("Use --select with --matches or --source-game.");
         selected=selection.Split(',',StringSplitOptions.TrimEntries).Select(id=>c.Find(id).Key).ToHashSet();
     }
     if(op=="export-folder"){
         using var export=new CopyExport(Need("out"));
-        if(Flag("matches"))export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"));
+        if(batch)export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"),sourceGame:sourceGame);
         else if(Flag("titles"))export.AddTitles(c);
         else{
             var input=c.Find(Need("entry"));
@@ -108,13 +112,13 @@ object Run(){
         return new{champions=game.Champions(),mapped=new[]{ "world 0172","tag 0176","ic 0174","european 0177","hardcore 0175" }};
     }
     if(op=="scan")return new{profile=c.Game,c.Boot,c.Volume,c.Reviewed,c.Build,counts=c.Entries.GroupBy(e=>e.Kind).ToDictionary(g=>g.Key,g=>g.Count()),entries=c.Entries};
-    if(Flag("matches") && op is "plan" or "install"){
+    if(batch && op is "plan" or "install"){
         if(op=="plan"){
-            var stock=Install.StockMatches(c);
+            var stock=sourceGame?Install.SourceRoster(c):Install.StockMatches(c);
             return selected==null?stock:stock.Where(r=>selected.Contains(r.Source)).ToArray();
         }
         using var export=CopyExport.ForGame(Need("game"));
-        export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"));
+        export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"),sourceGame:sourceGame);
         return new{folder=export.Commit(stop.Token),export.Count,export.FirstRoster};
     }
     if(op=="map" || op=="plan" && Flag("all")){

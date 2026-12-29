@@ -145,6 +145,20 @@ internal static class Program
             if(gear)data["entrance.w13w"]=outfit.Entrance;
             return new(id,id==Package.Hollywood?Unm.HoganBase:"kane",id=="kane"?id:null,data);
         }
+        var separateRoot=Directory.CreateDirectory(Path.Combine(root,"Source")).FullName;
+        var sourceEntry=new Entry("0070","CH2","EMD2","0070",0,10,"Kane","Wrestler","");
+        var independent=Make("sym_kane_2002",2).AsSourceEntry(sourceEntry,"Shut Your Mouth");
+        var pain=Make("hcp_kane_2003",2).AsSourceEntry(sourceEntry with{Hctp=true,Id="0700"},"Here Comes the Pain");
+        Check(independent.Identity!=pain.Identity && independent.Identity!="kane","source identity scope");
+        using(var export=new CopyExport(separateRoot)){
+            export.Add(independent);export.Commit();
+            var roster=SmoothRoster.Open(export.FirstRoster!);
+            Check(roster.Entries.Single().SourceGame=="Shut Your Mouth" &&
+                File.Exists(Path.Combine(roster.Wrestlers,"No Mercy","kane","wrestler.json")),"stock and source coexist");
+            using var json=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(roster.Wrestlers,"Forge","model_00","wrestler.json")));
+            Check(json.RootElement.GetProperty("group").GetString()=="SHUT YOUR MOUTH" &&
+                !json.RootElement.TryGetProperty("replaces",out _),"separate game category");
+        }
         var stock=Make("kane",1,true);
         var added=Make(Package.Hollywood,3);
         static byte[] Index(bool legacy){

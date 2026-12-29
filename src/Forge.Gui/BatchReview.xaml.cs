@@ -10,12 +10,13 @@ public partial class BatchReview:Window
     {
         public Upgrade Value{get;}=item;
         public string Custom{get;set;}=c.Edits.Name(c.Find(item.Source));
-        public bool Ready=>Value.Status is "Ready" or "Add";
-        public bool Add=>Value.Status=="Add";
+        public bool Independent{get;set;}
+        public bool Ready=>Independent || Value.Status is "Ready" or "Add";
+        public bool Add=>Independent || Value.Status=="Add";
         public bool Selected{get;set;}
         public string Look=>string.Join("  ",Value.Slots);
-        public string Action=>Add?"Add new":Ready?"Replace":Value.Status;
-        public string Target=>Add?"Base · "+NewMoves.Suggest(c.Find(Value.Source)).Donor:Value.Target??"—";
+        public string Action=>Independent && Value.Status=="Review"?"Check ID":Add?"Add new":Ready?"Replace":Value.Status;
+        public string Target=>Add?"Base · "+(Value.Target??NewMoves.Suggest(c.Find(Value.Source)).Donor):Value.Target??"—";
         public string Setup{
             get{
                 if(!Ready)return "Unavailable";
@@ -26,8 +27,8 @@ public partial class BatchReview:Window
                 return "Moves + CPU";
             }
         }
-        public bool Music{get;}=item.Status is "Ready" or "Add" && Theme.Track(c,c.Find(item.Source))!=null;
-        public bool Video{get;}=item.Status is "Ready" or "Add" && Package.Video(c,c.Find(item.Source))!=null;
+        public bool Music{get;}=Theme.Track(c,c.Find(item.Source))!=null;
+        public bool Video{get;}=Package.Video(c,c.Find(item.Source))!=null;
         public string Details=>!Ready?Value.Reason:(Music,Video) switch{
             (true,true)=>"Theme + TitanTron",(true,false)=>"Theme only",(false,true)=>"TitanTron only",_=>"No mapped media"};
         public string Color=>Add?"#FFBD52":Ready?"#77EAD0":"#AFC2D9";
@@ -50,6 +51,27 @@ public partial class BatchReview:Window
         SelectAll.IsEnabled=rows.Any(x=>x.Value.Status=="Ready");
         Refresh();
     }
+    public bool SourceGame=>Separate.IsChecked==true;
+    readonly HashSet<string> previous=[];
+    void ChangeMode(object sender,RoutedEventArgs args){
+        bool separate=SourceGame;
+        if(separate)previous.Clear();
+        foreach(var r in rows){
+            if(separate && r.Selected)previous.Add(r.Value.Source);
+            r.Independent=separate;
+            r.Selected=separate || previous.Contains(r.Value.Source);
+        }
+        Query.Clear();
+        Category.SelectedIndex=0;
+        Replacements.Visibility=Unavailable.Visibility=separate?Visibility.Collapsed:Visibility.Visible;
+        SelectAll.Content=separate?"Select all models":"Select all stock matches";
+        SelectAll.ToolTip=separate?"Select every source wrestler, including rows marked Check ID":"Select all stock matches";
+        SelectAll.IsEnabled=rows.Any(r=>separate || r.Value.Status=="Ready");
+        Totals.Text=separate?$"{rows.Length} source entries":$"{rows.Count(x=>x.Add)} new   /   {rows.Count(x=>x.Value.Status=="Ready")} stock";
+        Confirm.Content=separate?"Export source group":"Export Smooth Play";
+        Profile.Text=source.Game.ToUpperInvariant()+(separate?"     /     SEPARATE CATEGORY":"     /     ULTIMATE NO MERCY");
+        Refresh();
+    }
     void Refresh(){
         string term=Query.Text.Trim();
         var shown=rows.Where(r=>Category.SelectedIndex switch{
@@ -66,13 +88,14 @@ public partial class BatchReview:Window
         var chosen=rows.Where(r=>r.Selected).ToArray();
         int n=chosen.Length,added=chosen.Count(x=>x.Add);
         Selected.Text=$"{added} new   /   {n-added} replacements   /   {chosen.Sum(r=>r.Value.Slots.Length)} outfits";
+        if(SourceGame)Selected.Text=$"{n} separate   /   {chosen.Sum(r=>r.Value.Slots.Length)} outfits   /   {chosen.Count(r=>r.Value.Status=="Review")} IDs to check";
         Availability.Text=$"{(Themes.IsChecked==true?chosen.Count(r=>r.Music):0)} themes   /   {(Trons.IsChecked==true?chosen.Count(r=>r.Video):0)} videos selected";
         Confirm.IsEnabled=n>0;
     }
     void Filter(object s,RoutedEventArgs e){if(rows!=null)Refresh();}
     void Update(object s,RoutedEventArgs e){if(Category.SelectedIndex==3)Refresh();else Count();}
     void All(object s,RoutedEventArgs e){
-        foreach(var r in rows.Where(r=>r.Value.Status=="Ready"))r.Selected=true;
+        foreach(var r in rows.Where(r=>SourceGame || r.Value.Status=="Ready"))r.Selected=true;
         Refresh();
     }
     void None(object s,RoutedEventArgs e){foreach(var r in rows)r.Selected=false;Refresh();}
@@ -80,7 +103,7 @@ public partial class BatchReview:Window
         if(s is not Button {DataContext:Row row} || !row.Ready)return;
         try{
             var entry=source.Find(row.Value.Source);
-            string donor=row.Add?NewMoves.Suggest(entry).Donor:row.Value.Target!;
+            string donor=row.Value.Target??NewMoves.Suggest(entry).Donor;
             new MoveReview(source,entry,donor,!row.Add){Owner=this}.ShowDialog();
             List.Items.Refresh();
         }catch(Exception ex){MessageBox.Show(this,ex.Message,"Moves and CPU",MessageBoxButton.OK,MessageBoxImage.Warning);}

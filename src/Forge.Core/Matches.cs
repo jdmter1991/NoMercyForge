@@ -7,6 +7,10 @@ public sealed record RosterExport(string Build,int Changed,int Outfits,int Uncha
 
 public sealed partial class Install
 {
+    public static Upgrade[] SourceRoster(Catalog c)=>StockMatches(c).Select(row=>row with{
+        Status="Add",Reason=row.Status=="Review"?"Check source identity":"Independent source entry"
+    }).ToArray();
+
     // A null selection retains the original stock-only CLI behavior.
     internal static Upgrade[] SelectRoster(IEnumerable<Upgrade> rows,IReadOnlySet<string>? selected){
         var chosen=rows.Where(r=>selected==null?r.Status=="Ready":

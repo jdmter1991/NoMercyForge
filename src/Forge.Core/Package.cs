@@ -11,6 +11,28 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
 {
     internal sealed record FolderLook(string Model,string Name,string ShortName,int Height,byte[]? Entrance);
     internal FolderLook[]? FolderLooks {get;init;}
+    public string? SourceCategory {get;init;}
+
+    // Distinct from both a stock replacement and a normal addition. Prefix
+    // the source family so repeated names and legacy select-page IDs cannot
+    // claim a stock box. Keep the donor only for inherited game behavior.
+    public Package AsSourceEntry(Entry entry,string game)
+    {
+        Require(Replace==null && entry.Kind=="Wrestler" && entry.Family.All(char.IsAsciiDigit),
+            "Create an independent wrestler before assigning a source category.");
+        var profile=JsonNode.Parse(Files["wrestler.json"])!.AsObject();
+        Require(!profile.ContainsKey("replaces") && !profile.ContainsKey("builtin"),"Invalid source-game entry.");
+        string id=(entry.Hctp?"hctp_":"sym_")+entry.Family+"_"+SafeId(entry.Name);
+        id=id[..Math.Min(id.Length,63)].TrimEnd('_');
+        profile["id"]=id;
+        profile["group"]=entry.Hctp?"HCTP 2003":"SHUT YOUR MOUTH";
+        profile["source"]=new JsonObject{["game"]=game,["code"]=entry.Family};
+        var files=new Dictionary<string,byte[]>(Files,Files.Comparer){
+            ["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(profile)
+        };
+        return this with{Identity=id,Files=files,SourceCategory=game};
+    }
+
     public const string Hollywood="sym_hollywood_hogan_2002";
     public static bool IsHogan(Entry e)=>e.Hctp?e.Name is "Hulk Hogan" or "Hollywood Hulk Hogan":e.Family=="032";
     public static string SafeId(string name)=>Regex.Replace(name.ToLowerInvariant(),"[^a-z0-9]+","_").Trim('_');
@@ -61,6 +83,10 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(alternatives)e=Slots(c,e)[0];
         var id=NewId(e);
         string full=(hogan?"Hollywood Hulk Hogan":e.Name).ToUpperInvariant();
+        // HCTP slot 63 is a catalog warning, longer than the in-game
+        // display field. Keep the warning in review and use a neutral label
+        // until the user supplies a name.
+        if(e.Hctp && e.Family=="63" && full.Length>20)full="UNVERIFIED 6300";
         string shortName=hogan?"HOGAN":full.Split(' ')[^1];
         if(shortName.Length>10)shortName=shortName[..10];
         donor??=replace??NewMoves.Suggest(e).Donor;

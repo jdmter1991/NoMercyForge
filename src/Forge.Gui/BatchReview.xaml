@@ -6,6 +6,10 @@
     <StackPanel>
       <TextBlock Name="Profile" FontSize="12" FontWeight="SemiBold" Foreground="#77EAD0"/>
       <TextBlock Text="Export wrestlers" FontWeight="Bold" FontSize="26" Margin="0,3"/>
+      <StackPanel Orientation="Horizontal" Margin="0,6,0,8">
+        <CheckBox Name="Separate" Click="ChangeMode" FontWeight="SemiBold" Foreground="#77EAD0">Separate source-game category</CheckBox>
+        <TextBlock Margin="16,0,0,0" Text="Selects the full source roster as new entries and keeps all No Mercy originals." Foreground="#C5D5E6"/>
+      </StackPanel>
       <TextBlock Text="Smooth Play includes all outfits and their mapped entrance gear. Each roster holds up to 14 outfits." Foreground="#C5D5E6"/>
       <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
         <CheckBox Name="Themes" Click="Update">Theme music</CheckBox>
@@ -19,8 +23,8 @@
       <Button DockPanel.Dock="Right" Name="SelectAll" Margin="0,0,8,0" Padding="12,7" Click="All" ToolTip="Add all available stock matches to your selection">Select all stock matches</Button>
       <ComboBox Name="Category" SelectedIndex="0" SelectionChanged="Filter" Width="190" Margin="0,0,10,0">
         <ComboBoxItem>All available</ComboBoxItem><ComboBoxItem>New wrestlers</ComboBoxItem>
-        <ComboBoxItem>Stock replacements</ComboBoxItem><ComboBoxItem>Selected only</ComboBoxItem>
-        <ComboBoxItem>Installed / unavailable</ComboBoxItem>
+        <ComboBoxItem Name="Replacements">Stock replacements</ComboBoxItem><ComboBoxItem>Selected only</ComboBoxItem>
+        <ComboBoxItem Name="Unavailable">Installed / unavailable</ComboBoxItem>
       </ComboBox>
       <TextBlock VerticalAlignment="Center" Foreground="#AFC2D9" Margin="4,0,8,0" Text="Search"/>
       <TextBox Name="Query" Width="194" TextChanged="Filter" ToolTip="Wrestler name or outfit ID"/>

@@ -144,7 +144,11 @@ internal static class HoganChain
         // Match the hand positions on the sweep in and out. The short
         // repeated section is the listening pose, without the two arm circles.
         int[] cup=[..Even(0,14),..Even(50,66),64,62,60,58,60,62,64,66,68,50,14,..Even(76,98)];
-        Add("cup",Select(clips["cup"],cup,Travel((0,0,0,0),(14,0,0,27),(84,0,0,27),(98,0,0,0))));
+        // Source frame 50 now plays at 16. Open on the way up, keep the
+        // palm open through both listening keys and reset before the run.
+        var listen=(byte[])desc["cup"].Clone();
+        new byte[]{1,0xb0,10,0xb5,60,0xb1,72,0xb0}.CopyTo(listen,28);
+        Add("cup",Select(clips["cup"],cup,Travel((0,0,0,0),(14,0,0,27),(84,0,0,27),(98,0,0,0))),listen);
         int[] wait=Enumerable.Range(0,cup.Length).Select(i=>2*i%44).ToArray();
         Add("rest",Select(clips["down"],wait),desc["turn"]);
 

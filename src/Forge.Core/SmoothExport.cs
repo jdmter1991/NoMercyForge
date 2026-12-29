@@ -6,6 +6,7 @@ namespace Forge.Core;
 
 public sealed record SmoothEntry(string Id,string Name,int FirstSlot,string[] Outfits,int[] EntrancePieces,bool HasTheme,bool HasVideo)
 {
+    public string? SourceGame {get;init;}
     public string? FrontSpecial {get;init;}
     public bool HasCpuSettings {get;init;}
 }
@@ -56,10 +57,11 @@ internal sealed class SmoothExport
         string label=profile["name"]?.GetValue<string>()??p.Identity.Replace('_',' ').ToUpperInvariant();
         bool chain=p.Files.ContainsKey(HoganChain.Index);
         bool hasCpu=profile.ContainsKey("moveset");
-        string? special=chain?HoganChain.Title:p.Identity==Package.Hollywood && p.Files.ContainsKey("moves.json")?"Strong Lariat":null;
+        string? special=chain?HoganChain.Title:(p.Identity==Package.Hollywood || p.Identity.StartsWith("sym_032_",StringComparison.Ordinal)) && p.Files.ContainsKey("moves.json")?"Strong Lariat":null;
         entries.Add(new(p.Identity,label,slot,outfits,pieces,p.Files.ContainsKey("theme.wav"),p.Files.ContainsKey("titantron.m2v")){
-            FrontSpecial=special,HasCpuSettings=hasCpu
+            FrontSpecial=special,HasCpuSettings=hasCpu,SourceGame=p.SourceCategory
         });
+        if(p.SourceCategory!=null && entries.Count==1)contents.Add(p.SourceCategory+"   /   Separate wrestlers, original No Mercy roster retained");
         contents.Add(label+"   |   "+string.Join("   /   ",outfits.Select((m,i)=>$"Type {i+1}  {m}"+(pieces[i]>0?" + entrance":""))));
         if(special!=null){
             contents.Add("    Front SPECIAL   /   "+special+"   /   S damage");

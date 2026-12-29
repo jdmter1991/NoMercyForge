@@ -49,6 +49,9 @@ public static class UnmTests
 
     static void CheckHands(Scene scene, Surface a, Surface b)
     {
+        Check(SmoothModel.GripClearance(9,4,20)==0 && SmoothModel.GripClearance(17,5,20)==0 &&
+            SmoothModel.GripClearance(9,12,20)>1.7f && SmoothModel.GripClearance(9,30,30)<=1.9f &&
+            SmoothModel.GripClearance(9,10,20)==-SmoothModel.GripClearance(17,10,20),"mirrored palm clearance and fixed wrist");
         var points=new List<Vertex>(scene.Vertices);
         var faces=new List<Triangle>(scene.Triangles);
         foreach(int sign in new[]{1,-1}){
@@ -247,6 +250,9 @@ public static class UnmTests
             BinaryPrimitives.ReadUInt16BigEndian(Part("hit"))==0x9800,"contact and full recovery");
         using var index=JsonDocument.Parse(files[HoganChain.Index]);
         var moves=index.RootElement.GetProperty("moves");
+        var cupEvents=Convert.FromHexString(moves.GetProperty("cup").GetProperty("records")[0].GetString()!);
+        Check(cupEvents.AsSpan(28).SequenceEqual(new byte[]{1,0xb0,10,0xb5,60,0xb1,72,0xb0}) &&
+            desc["cup"][31]==0,"ear cup opens before rise, holds through listen and resets before stride");
         var leg=moves.GetProperty("leg");
         var events=Convert.FromHexString(leg.GetProperty("records")[0].GetString()!);
         Check(events[3]==33 && events[4]==35 && events[22]==34 && desc["leg"][3]==23,"running strike timing");

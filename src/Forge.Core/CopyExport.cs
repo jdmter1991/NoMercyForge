@@ -62,8 +62,9 @@ public sealed class CopyExport : IDisposable
     }
     public void Add(ArenaPackage p)=>Add(Path.Combine("arenas",ArenaInstall.Identity),p.Files());
     public void AddTitles(Catalog c)=>Add(Path.Combine("texturepacks",TitlePack.Identity),TitlePack.Pictures(c));
-    public void AddMatches(Catalog c,IReadOnlySet<string>? selected,CancellationToken cancel,IProgress<string>? progress=null,bool theme=true,bool video=true,string? firstOutfit=null){
-        var rows=Install.SelectRoster(Install.StockMatches(c),selected);
+    public void AddMatches(Catalog c,IReadOnlySet<string>? selected,CancellationToken cancel,IProgress<string>? progress=null,bool theme=true,bool video=true,string? firstOutfit=null,bool sourceGame=false){
+        var offers=sourceGame?Install.SourceRoster(c):Install.StockMatches(c);
+        var rows=sourceGame && selected==null?offers:Install.SelectRoster(offers,selected);
         Require(rows.Length>0 && (selected==null || selected.Count==rows.Length),"Review the selected stock matches.");
         if(firstOutfit!=null)Require(rows.Count(r=>Package.Slots(c,c.Find(r.Source)).Any(x=>x.Id==firstOutfit))==1,"Choose a first outfit from the selected wrestlers.");
         int n=0;
@@ -72,7 +73,13 @@ public sealed class CopyExport : IDisposable
             progress?.Report($"Packaging {row.Name}   •   {++n} of {rows.Length}");
             var entry=c.Find(row.Source);
             var first=firstOutfit!=null && Package.Slots(c,entry).Any(x=>x.Id==firstOutfit)?firstOutfit:null;
-            Add(Package.Create(c,entry,replace:row.Target,theme:theme,video:video,cancel:cancel,folderLooks:true),cancel,first);
+            try{
+                var package=Package.Create(c,entry,donor:sourceGame?row.Target:null,replace:sourceGame?null:row.Target,
+                    theme:theme,video:video,cancel:cancel,folderLooks:true);
+                Add(sourceGame?package.AsSourceEntry(entry,c.Game):package,cancel,first);
+            }catch(InvalidDataException ex){
+                throw new InvalidDataException($"{entry.Id} {row.Name} — {ex.Message}",ex);
+            }
         }
     }
     public string Commit(CancellationToken cancel=default){

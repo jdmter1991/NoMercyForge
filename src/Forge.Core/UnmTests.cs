@@ -142,19 +142,79 @@ public static class UnmTests
         var records=doc.RootElement.GetProperty("records");
         int Field(string slot,string offset)=>records.GetProperty(slot).GetProperty(offset).GetInt32();
         Check(slots[70][0].GetString()=="own:boot" && slots[72][0].GetString()=="own:boot" &&
-            slots[65][0].GetString()=="own:pivot" && slots[66][0].GetString()=="own:leg" &&
-            slots[67][0].GetString()=="own:shift" && slots[68][0].GetString()=="own:step" &&
+            slots[65][0].GetString()=="own:turn" && slots[66][0].GetString()=="own:leg" &&
+            slots[67][0].GetString()=="own:step" && slots[68][0].GetString()=="own:cup" &&
             Field("70","5")==65 && Field("72","5")==65 && Field("65","5")==67 &&
             Field("67","5")==68 && Field("68","5")==66 && Field("66","5")==0,
             "finite paired front SPECIAL chain");
         Check(Field("70","6")==5 && Field("72","6")==5 && Field("65","6")==0 &&
             Field("67","6")==0 && Field("68","6")==0 && Field("66","6")==40 &&
+            Field("66","8")==-12 && Field("66","18")==5 && Field("66","19")==2 && Field("66","26")==1 &&
             slots[188][0].GetInt32()==5690 && slots[209][0].GetInt32()==7980 && slots[155][0].ValueKind==JsonValueKind.Null,
             "S damage and independent normal attacks");
     }
 
+    static void CheckStockMotion()
+    {
+        static byte[] Clip(int frames,byte id){
+            byte[] data=new byte[StockMotion.Size(frames)];
+            BinaryPrimitives.WriteUInt16BigEndian(data,0x0400);
+            BinaryPrimitives.WriteUInt16BigEndian(data.AsSpan(2),(ushort)frames);
+            for(int t=0;t<=frames;t+=2){
+                int pos=4+t/2*98;
+                data[pos]=0x80;
+                data[pos+1]=id;
+                data.AsSpan(pos+8,90).Fill((byte)t);
+            }
+            return data;
+        }
+        byte[] sample=Clip(12,1);
+        Check(StockMotion.Select(sample).AsSpan().SequenceEqual(sample),"even endpoint retained");
+        var slice=StockMotion.Select(sample,[4,12],_=>new Vector3(-12,5,-2),turn:-224,end:38);
+        Check(StockMotion.Frames(slice)==3 && slice.Length==200 &&
+            BinaryPrimitives.ReadUInt16BigEndian(slice)==0x9bc8 &&
+            BinaryPrimitives.ReadUInt32BigEndian(slice.AsSpan(8))==(0x40cu|(5u<<11)|(514u<<22)) &&
+            slice.AsSpan(12,90).SequenceEqual(sample.AsSpan(208,90)) && slice[110]==12 &&
+            sample[8]==0,"stock joint bytes, pivot and transition");
+        Reject(()=>StockMotion.Select(sample,[13]));
+        Reject(()=>StockMotion.Select(sample,[3]));
+        Reject(()=>StockMotion.Select(sample,[],turn:-6));
+        Reject(()=>StockMotion.Select(sample,turn:-6));
+        Reject(()=>StockMotion.Select(sample[..^1]));
+        Reject(()=>StockMotion.Select(sample,offset:_=>new(0,0,-512)));
+        Reject(()=>StockMotion.Join(Clip(129,1),Clip(129,2)));
+        Reject(()=>StockMotion.Travel((0,0,0,0),(0,1,1,1)));
+        var input=new Dictionary<string,byte[]>{
+            ["boot"]=Clip(45,1),["fall"]=Clip(56,2),["turn"]=Clip(12,3),["step"]=Clip(15,4),
+            ["cup"]=Clip(99,5),["down"]=Clip(45,6),["leg"]=Clip(45,7),["hit"]=Clip(19,8)};
+        var desc=input.Keys.ToDictionary(k=>k,_=>new byte[36]);
+        BinaryPrimitives.WriteUInt16BigEndian(input["hit"],0x53ff);
+        desc["hit"][20]=1;
+        var files=HoganChain.Assemble(input,desc);
+        byte[] Part(string key)=>files["moves/"+key+".bin"];
+        bool At(string key,int time,byte source,byte frame){
+            int pos=4+time/2*98;
+            return Part(key)[pos+1]==source && Part(key)[pos+8]==frame;
+        }
+        Check(files.Count==10 && files.Keys.All(HoganChain.IsFile) &&
+            StockMotion.Frames(Part("step"))==29 && At("step",14,4,14) && At("step",16,4,2) &&
+            StockMotion.Frames(Part("cup"))==79 && At("cup",14,5,14) && At("cup",16,5,50) &&
+            At("cup",24,5,58) && At("cup",40,5,58) && At("cup",56,5,76) &&
+            StockMotion.Frames(Part("rest"))==79 && At("rest",78,6,34),"one ear cup with downed opponent");
+        Check(At("leg",30,7,30) && At("leg",32,7,30) && At("leg",46,7,44) &&
+            At("hit",28,6,28) && At("hit",30,8,0) && At("hit",48,8,18) &&
+            BinaryPrimitives.ReadUInt16BigEndian(Part("hit"))==0x9800,"contact and full recovery");
+        using var index=JsonDocument.Parse(files[HoganChain.Index]);
+        var moves=index.RootElement.GetProperty("moves");
+        var leg=moves.GetProperty("leg");
+        Check(leg.GetProperty("on").GetInt32()==7980 && leg.GetProperty("anims")[1].GetString()=="hit.bin" &&
+            Convert.FromHexString(leg.GetProperty("records")[1].GetString()!)[20]==31 && desc["hit"][20]==1 &&
+            moves.GetProperty("cup").GetProperty("anims")[1].GetString()=="rest.bin","paired reaction timing");
+    }
+
     public static void Run()
     {
+        CheckStockMotion();
         var (scene,a,b)=Sample();
         CheckShoulder(scene,a,b);
         CheckMoves();

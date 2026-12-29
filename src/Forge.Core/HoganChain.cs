@@ -2,28 +2,58 @@ using System.Buffers.Binary;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using static Forge.Core.Formats;
+using static Forge.Core.StockMotion;
 
 namespace Forge.Core;
 
-// An own: pair in Ultimate's move loader is two files. No Mercy's two stock
-// attacks are solo files, so give each its own matching stock receiver.
-// The animation bytes and their 0x2BF records are copied without edits.
+// The target accepts paired animations as wrestler-local own: references.
+// Only the verified local ROM supplies poses and event records.
 internal static class HoganChain
 {
-    internal const int TurnSlot=65,DropSlot=66,ShiftSlot=67,StepSlot=68;
+    internal const int TurnSlot=65,DropSlot=66,StepSlot=67,CupSlot=68;
     internal const string Index="moves/movex.json";
     internal const string Title="Big Boot → Leg Drop";
     static readonly (string Name,int File,int Frames)[] Parts=[
-        ("boot",0x3ac5,45),("fall",0x3817,56),("pivot",0x3a26,25),
-        ("shift",0x3964,31),("step",0x2e67,15),
-        ("down",0x325f,45),("leg",0x4091,45)];
-    internal static bool IsFile(string name)=>name==Index || Parts.Any(p=>name=="moves/"+p.Name+".bin");
+        ("boot",0x3ac5,45),("fall",0x3817,56),("turn",0x2e48,12),("step",0x2e67,15),
+        ("cup",0x4341,99),("down",0x325f,45),("leg",0x4091,45),("hit",0x3266,19)];
+    static readonly (string Actor,string Receiver)[] Pairs=[
+        ("boot","fall"),("turn","down"),("step","down"),("cup","rest"),("leg","hit")];
+    // Keep 0.2.4 rosters playable and their install receipts reversible.
+    static readonly (string Actor,string Receiver)[] Legacy=[
+        ("boot","fall"),("pivot","down"),("shift","down"),("step","down"),("leg","down")];
+    static readonly HashSet<string> Allowed=Pairs.Concat(Legacy)
+        .SelectMany(p=>new[]{"moves/"+p.Actor+".bin","moves/"+p.Receiver+".bin"})
+        .Append(Index).ToHashSet(StringComparer.Ordinal);
+
+    internal static bool IsFile(string name)=>Allowed.Contains(name);
 
     internal static void Verify(string root)
     {
-        foreach(string name in Parts.Select(p=>"moves/"+p.Name+".bin").Append(Index).Append("moves.json")){
-            var file=new FileInfo(Path.Combine(root,name));
-            Require(file.Exists && file.Length>4,"Incomplete Hogan finisher. Re-export the roster to restore "+name+".");
+        const string broken="Incomplete Hogan finisher. Re-export the roster.";
+        string Part(string name){
+            var file=new FileInfo(System.IO.Path.Combine(root,name));
+            Require(file.Exists && file.Length>4 && (name!=Index || file.Length<65536),broken+" Missing or invalid "+name);
+            return file.FullName;
+        }
+        Part("moves.json");
+        JsonDocument index;
+        try{index=JsonDocument.Parse(File.ReadAllBytes(Part(Index)));}
+        catch(JsonException error){throw new InvalidDataException(broken,error);}
+        using(index){
+            var data=index.RootElement;
+            Require(data.ValueKind==JsonValueKind.Object && data.TryGetProperty("moves",out _) &&
+                data.GetProperty("moves").ValueKind==JsonValueKind.Object,broken);
+            var moves=data.GetProperty("moves");
+            var expected=moves.TryGetProperty("pivot",out _)?Legacy:Pairs;
+            foreach(var (actor,receiver) in expected){
+                Require(moves.TryGetProperty(actor,out var pair) && pair.ValueKind==JsonValueKind.Object &&
+                    pair.TryGetProperty("anims",out var files) && files.ValueKind==JsonValueKind.Array &&
+                    files.GetArrayLength()==2 && files[0].ValueKind==JsonValueKind.String &&
+                    files[1].ValueKind==JsonValueKind.String && files[0].GetString()==actor+".bin" &&
+                    files[1].GetString()==receiver+".bin",broken);
+                Part("moves/"+actor+".bin");
+                Part("moves/"+receiver+".bin");
+            }
         }
     }
 
@@ -70,21 +100,67 @@ internal static class HoganChain
             return rom.AsSpan(0x1bd150+start,end-start);
         }
         var records=Expand(FilePart(0x2bf,true),5787*36);
-        var files=new Dictionary<string,byte[]>();
-        var desc=new Dictionary<string,string>();
+        var clips=new Dictionary<string,byte[]>();
+        var desc=new Dictionary<string,byte[]>();
         foreach(var (name,file,frames) in Parts){
             var clip=FilePart(file,false);
-            Require(BinaryPrimitives.ReadUInt16BigEndian(clip[2..])==frames,"Unexpected stock animation length.");
-            files.Add("moves/"+name+".bin",clip.ToArray());
-            desc[name]=Convert.ToHexString(records.AsSpan((file-0x2dd9)*36,36));
+            Require(Frames(clip)==frames && clip.Length==Size(frames),"Unexpected stock animation length.");
+            clips.Add(name,clip.ToArray());
+            desc[name]=records.AsSpan((file-0x2dd9)*36,36).ToArray();
         }
-        object Pair(int on,string actor,string other)=>new {
-            on,anims=new[]{actor+".bin",other+".bin"},records=new[]{desc[actor],desc[other]}
-        };
-        files[Index]=JsonSerializer.SerializeToUtf8Bytes(new {moves=new {
-            boot=Pair(5690,"boot","fall"),pivot=Pair(5690,"pivot","down"),
-            shift=Pair(5690,"shift","down"),step=Pair(5690,"step","down"),leg=Pair(7980,"leg","down")
-        }});
+        return Assemble(clips,desc);
+    }
+
+    internal static Dictionary<string,byte[]> Assemble(IReadOnlyDictionary<string,byte[]> clips,
+        IReadOnlyDictionary<string,byte[]> desc)
+    {
+        var files=new Dictionary<string,byte[]>();
+        var events=new Dictionary<string,string>();
+        void Add(string name,byte[] clip,byte[]? record=null){
+            files.Add("moves/"+name+".bin",clip);
+            events.Add(name,Convert.ToHexString(record??desc[name]));
+        }
+        static int[] Even(int first,int last)=>Enumerable.Range(first/2,(last-first)/2+1).Select(i=>2*i).ToArray();
+
+        // Meet the standing target at boot extension. Ease the fall onto the mat.
+        Add("boot",Select(clips["boot"],offset:Travel((0,0,0,0),(14,-10,0,41),(18,-10,0,41),(40,61,0,48))));
+        Add("fall",Select(clips["fall"],offset:Travel((0,0,0,0),(14,-12,-6,-7),(18,-12,-6,-7),(36,-15,0,-24))));
+        Add("turn",Select(clips["turn"],turn:-1232));
+        Add("down",clips["down"]);
+        // The backsteps arc around the head before the ear cup.
+        var step=clips["step"];
+        Add("step",Join(
+            Select(step,offset:Travel((0,0,0,0),(14,9,0,19))),
+            Select(step,offset:Travel((0,9,0,88),(14,82,0,46)),turn:-224),shareEnd:true));
+
+        // Use the ear cup from taunt 15180 once. Keep the receiver paired and
+        // face up for exactly as long, with an event-free motion descriptor.
+        // Match the hand positions on the sweep in and out. The short
+        // repeated section is the listening pose, without the two arm circles.
+        int[] cup=[..Even(0,14),..Even(50,66),64,62,60,58,60,62,64,66,68,50,14,..Even(76,98)];
+        Add("cup",Select(clips["cup"],cup,Travel((0,0,0,0),(14,0,0,27),(84,0,0,27),(98,0,0,0))));
+        int[] wait=Enumerable.Range(0,cup.Length).Select(i=>2*i%44).ToArray();
+        Add("rest",Select(clips["down"],wait),desc["turn"]);
+
+        // At frame 30 the right calf lands across the neck. Hold that key
+        // for one more sample and play out the original return to a crouch.
+        const int impact=30;
+        int[] leg=[..Even(0,impact),..Even(impact,44)];
+        Add("leg",Select(clips["leg"],leg,Travel((16,0,0,0),(26,-13,0,-4),
+            (impact,-16,-6,-4),(32,-13,-4,0),(36,-3,0,28),(40,0,0,40))));
+        var prone=Select(clips["down"],Even(0,impact-2));
+        // The solo reaction turns by -4. Keep the paired opponent facing
+        // the same way when control returns to the game.
+        var reaction=Select(clips["hit"],turn:0,end:38);
+        byte[] sound=(byte[])desc["hit"].Clone();
+        sound[20]+=impact;
+        Add("hit",Join(prone,reaction),sound);
+
+        var moves=Pairs.ToDictionary(p=>p.Actor,p=>new{
+            on=p.Actor=="leg"?7980:5690,anims=new[]{p.Actor+".bin",p.Receiver+".bin"},
+            records=new[]{events[p.Actor],events[p.Receiver]}
+        });
+        files[Index]=JsonSerializer.SerializeToUtf8Bytes(new {moves});
         return files;
     }
 
@@ -107,14 +183,13 @@ internal static class HoganChain
         }
         // The engine’s top damage grade begins at 36. Match Strong Lariat’s
         // 45 base points across both hits. The footwork deals no damage.
-        // Keep the receiver face up. The turn, weight shift and backstep
-        // put the receiver's neck under the right knee at frame 30 of 7980.
-        // A single quarter turn leaves the extended leg beside the torso.
+        // Keep the drop last. Another link would reset the recipient's
+        // down time before the attacker gets a chance to cover.
         Set(70,"boot",true,true,TurnSlot,5,-3);
         Set(72,"boot",true,false,TurnSlot,5,-3);
-        Set(TurnSlot,"pivot",false,false,ShiftSlot,0,0);
-        Set(ShiftSlot,"shift",false,false,StepSlot,0,0);
-        Set(StepSlot,"step",false,false,DropSlot,0,0);
+        Set(TurnSlot,"turn",false,false,StepSlot,0,0);
+        Set(StepSlot,"step",false,false,CupSlot,0,0);
+        Set(CupSlot,"cup",false,false,DropSlot,0,0);
         Set(DropSlot,"leg",true,false,0,40,-12,5);
         doc["records"]=records;
         return source with{Moves=doc.ToJsonString(),Overrides=source.Overrides+4,Report=Unm.MoveReport(true)};

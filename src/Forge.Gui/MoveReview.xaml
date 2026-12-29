@@ -34,7 +34,7 @@
                   <TextBlock Foreground="#FFC66C" FontWeight="Bold" FontSize="12" Text="FRONT GRAPPLE SPECIAL"/>
                 </DockPanel>
                 <ComboBox Name="Special" SelectionChanged="Changed" FontSize="15" FontWeight="SemiBold" AutomationProperties.Name="Hogan's front special">
-                  <ComboBoxItem Name="Chain">Big Boot → Leg Drop</ComboBoxItem>
+                  <ComboBoxItem Name="Chain">Big Boot → Ear Cup → Leg Drop</ComboBoxItem>
                   <ComboBoxItem>Strong Lariat</ComboBoxItem>
                 </ComboBox>
                 <TextBlock Name="Hint" TextWrapping="Wrap" Foreground="#DFEBFA" FontSize="13" Margin="0,9,0,0" LineHeight="19"/>

@@ -64,7 +64,7 @@ internal sealed class SmoothExport
         if(special!=null){
             contents.Add("    Front SPECIAL   /   "+special+"   /   S damage");
             contents.Add("    Taunt with full spirit. Hold A for a front grapple and flick the stick during SPECIAL.");
-            if(chain)contents.Add("    Hogan steps into position for the right-legged finish automatically. The standalone Leg Drop remains available at the head.");
+            if(chain)contents.Add("    Hogan cups his ear and delivers the right leg drop automatically. For a cover, walk close and tap L.");
         }
         profile.Remove("wwe13_models");profile.Remove("entrance_model");
         var files=new Dictionary<string,byte[]>();

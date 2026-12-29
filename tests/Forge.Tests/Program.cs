@@ -147,8 +147,17 @@ internal static class Program
         }
         var stock=Make("kane",1,true);
         var added=Make(Package.Hollywood,3);
-        foreach(string file in new[]{"moves.json","moves/movex.json","moves/boot.bin","moves/fall.bin","moves/pivot.bin","moves/shift.bin","moves/step.bin","moves/down.bin","moves/leg.bin"})
-            added.Files.Add(file,[1,2,3,4,5]);
+        static byte[] Index(bool legacy){
+            string[][] pairs=legacy?
+                [["boot","fall"],["pivot","down"],["shift","down"],["step","down"],["leg","down"]]:
+                [["boot","fall"],["turn","down"],["step","down"],["cup","rest"],["leg","hit"]];
+            var moves=pairs.ToDictionary(p=>p[0],p=>new{anims=p.Select(x=>x+".bin").ToArray()});
+            return JsonSerializer.SerializeToUtf8Bytes(new{moves});
+        }
+        added.Files.Add("moves/movex.json",Index(false));
+        foreach(string part in new[]{"boot","fall","turn","step","down","cup","rest","leg","hit"})
+            added.Files.Add("moves/"+part+".bin",[1,2,3,4,5]);
+        added.Files.Add("moves.json",[1,2,3,4,5]);
         using(var export=new CopyExport(root)){
             export.Add(stock);export.Add(added,firstOutfit:"0002");
             Reject<InvalidDataException>(()=>export.Add(stock),"duplicate ID");
@@ -159,12 +168,21 @@ internal static class Program
         Check(!Directory.Exists(Path.Combine(path,"wrestlers")),"no second wrestler tree");
         var pack=SmoothRoster.Open(SmoothRoster.Folders(root).Single());
         Check(pack.Entries[1].FrontSpecial=="Big Boot → Leg Drop" && pack.Entries[0].FrontSpecial==null,"finisher stays with Hogan");
-        foreach(string part in new[]{"leg","shift","step"}){
+        foreach(string part in new[]{"leg","turn","step","cup","rest","hit"}){
             string clip=Path.Combine(pack.Wrestlers,"Forge","model_01","moves",part+".bin");
             File.Delete(clip);
             Reject<InvalidDataException>(()=>SmoothRoster.Open(pack.Folder),"incomplete finisher");
             File.WriteAllBytes(clip,added.Files[$"moves/{part}.bin"]);
         }
+        var motion=Path.Combine(pack.Wrestlers,"Forge","model_01","moves");
+        var index=Path.Combine(motion,"movex.json");
+        File.WriteAllBytes(index,[1,2,3,4,5]);
+        Reject<InvalidDataException>(()=>SmoothRoster.Open(pack.Folder),"invalid move index");
+        File.WriteAllBytes(index,Index(true));
+        Reject<InvalidDataException>(()=>SmoothRoster.Open(pack.Folder),"incomplete legacy finisher");
+        foreach(string part in new[]{"pivot","shift"})File.WriteAllBytes(Path.Combine(motion,part+".bin"),[1,2,3,4,5]);
+        Check(SmoothRoster.Open(pack.Folder).Entries.Length==2,"legacy finisher compatibility");
+        File.WriteAllBytes(index,Index(false));
         Check(pack.Entries[1].Outfits.SequenceEqual(new[]{"0002","0001","0000"}),"preferred outfit");
         Check(pack.Entries[0].EntrancePieces[0]==1 && pack.Entries[1].EntrancePieces.All(n=>n==0),"entrance independence");
         var dir=Path.Combine(pack.Wrestlers,"Wardrobe","forge_layer_01");

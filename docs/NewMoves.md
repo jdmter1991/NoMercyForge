@@ -8,7 +8,7 @@ The report names the source action, the native substitute, the native ID and the
 
 | New character | Suggested base | Examples of the match |
 |---|---|---|
-| Hollywood Hulk Hogan | Gerald Brisco and Pat Patterson (`jim_ross`) | Big Boot → Leg Drop, Strong Lariat option, standalone SPECIAL Leg Drop, an enzuigiri substitute and Clothesline from Hell for Axe Bomber. |
+| Hollywood Hulk Hogan | Gerald Brisco and Pat Patterson (`jim_ross`) | Big Boot → ear cup → Leg Drop, Strong Lariat option, standalone SPECIAL Leg Drop, an enzuigiri substitute and Clothesline from Hell for Axe Bomber. |
 | Brock Lesnar | Kurt Angle | Fireman Carry to Pancake preserves the F-Five’s carry and face-first landing but loses the full spin. Triple Powerbomb Pin adds a lift to Double Powerbomb Pin. German suplexes, Bearhug and the running clothesline round out the set. |
 | Rob Van Dam | Eddie Guerrero | Frog Splash occupies aerial special slot 262. Spinning kicks, shoulder thrusts and a running senton come from other source selections. |
 | Randy Orton | Edge | On the original SYM disc, Overdrive and Complete Shot use Falling Neck Breaker and Downward Spiral. The reviewed modified slot uses Shane McMahon's stock moves. |

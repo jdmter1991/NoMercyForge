@@ -44,7 +44,7 @@ object Run(){
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
         editor="pac-list, pac-extract or pac-inject --source ARCHIVE --out NEW_FILE [--target MEMBER] [--unpack] [--inject FILE] [--editor PATH_TO_pac_CMD.exe for list/extract]",
         play="smooth-play --source EXPORT [--roster 1] [--game PORTABLE] [--companion]",
-        hogan="--hogan-special boot-drop|lariat. Hogan gets the linked Big Boot and Leg Drop with a verified Rev 1 ROM, Strong Lariat otherwise.",
+        hogan="--hogan-special boot-drop|lariat. A verified USA Rev 1 ROM enables Hogan’s Big Boot, ear cup and Leg Drop. Strong Lariat is the fallback.",
         cpu="New wrestlers use a verified Rev 1 ROM beside the source, in --game/roms or via --rom. Use --source-moves for upgrades, --inherit-cpu to retain stock logic, --cpu v1,...,v13 for one --entry.",
         smooth="Wrestlers use Smooth Play. Use --first-outfit 0320 to set a preferred Type 1 in an export.",
         operations="smooth-play export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",

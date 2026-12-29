@@ -9,6 +9,7 @@ public partial class BatchReview:Window
     sealed class Row(Upgrade item,Catalog c)
     {
         public Upgrade Value{get;}=item;
+        public string Custom{get;set;}=c.Edits.Name(c.Find(item.Source));
         public bool Ready=>Value.Status is "Ready" or "Add";
         public bool Add=>Value.Status=="Add";
         public bool Selected{get;set;}
@@ -22,8 +23,10 @@ public partial class BatchReview:Window
         public string Color=>Add?"#FFBD52":Ready?"#77EAD0":"#AFC2D9";
     }
     readonly Row[] rows;
+    readonly Catalog source;
 
     public BatchReview(Upgrade[] entries,string path,Catalog c,bool copy=false){
+        source=c;
         Resources=Application.Current.MainWindow.Resources;
         InitializeComponent();
         Destination.Text=path;
@@ -44,7 +47,7 @@ public partial class BatchReview:Window
         var shown=rows.Where(r=>Category.SelectedIndex switch{
             1=>r.Add,2=>r.Value.Status=="Ready",3=>r.Selected,4=>!r.Ready,_=>r.Ready
         }).Where(r=>r.Value.Name.Contains(term,StringComparison.OrdinalIgnoreCase) ||
-            r.Value.Source.Contains(term,StringComparison.OrdinalIgnoreCase) ||
+            r.Custom.Contains(term,StringComparison.OrdinalIgnoreCase) || r.Value.Source.Contains(term,StringComparison.OrdinalIgnoreCase) ||
             r.Look.Contains(term,StringComparison.OrdinalIgnoreCase)).ToArray();
         List.ItemsSource=shown;
         Scroller.ScrollToTop();
@@ -65,6 +68,13 @@ public partial class BatchReview:Window
         Refresh();
     }
     void None(object s,RoutedEventArgs e){foreach(var r in rows)r.Selected=false;Refresh();}
-    void Accept(object s,RoutedEventArgs e){if(Selection().Count>0)DialogResult=true;}
+    void Accept(object s,RoutedEventArgs e){if(Selection().Count==0)return;
+        try{
+            var chosen=rows.Where(r=>r.Selected && r.Ready).ToArray();
+            var check=new ExportEdits();
+            foreach(var r in chosen)check.Rename(source.Find(r.Value.Source),r.Custom);
+            foreach(var r in chosen)source.Edits.Rename(source.Find(r.Value.Source),r.Custom);
+            DialogResult=true;
+        }catch(Exception ex){MessageBox.Show(this,ex.Message,"Export name");}}
     public HashSet<string> Selection()=>rows.Where(x=>x.Ready && x.Selected).Select(r=>r.Value.Source).ToHashSet();
 }

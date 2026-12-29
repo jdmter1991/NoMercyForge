@@ -7,6 +7,9 @@ namespace Forge.Core;
 
 public sealed record Entry(string Key,string Archive,string Group,string Id,long Offset,int Length,string Name,string Kind,string Variant){
     public bool Hctp{get;init;}
+    public bool Fixes{get;init;}
+    public string? ReplacementName=>Fixes && Kind=="Wrestler"?Family switch{"041"=>"Scott Hall","061"=>"Shane McMahon",_=>null}:null;
+    public bool PreferredOutfit=>!Hctp && (Id=="0322" || Fixes && Id=="0052");
     public string Family=>Id[..Math.Min(Id.Length,Hctp?2:3)];
 }
 public sealed record Asset(Entry Source,int Member,Scene Scene,List<Surface> Textures){
@@ -14,6 +17,7 @@ public sealed record Asset(Entry Source,int Member,Scene Scene,List<Surface> Tex
 }
 public sealed class Catalog
 {
+    public ExportEdits Edits {get;}=new();
     const int Sector=2048;
     static readonly string[] Titles=["WWF Undisputed","World Heavyweight","Intercontinental","Hardcore","Tag Team","European"];
     readonly Dictionary<string,(string Path,long Offset,int Size)> archives=new(StringComparer.OrdinalIgnoreCase);
@@ -35,6 +39,7 @@ public sealed class Catalog
     public string Build {get;private set;}="";
     public string Boot {get;private set;}="Extracted files";
     public bool Hctp{get;private set;}
+    public bool Fixes=>Build=="c929cc0bccf79ff6b0bf132ca0ec4a478c0e75b62642bbe7a5345e43f157e0a3";
     public bool Pal{get;private set;}
     internal readonly System.Collections.Concurrent.ConcurrentDictionary<string,float> StandingRatios=new();
     public string ModelPrefix=>Hctp?"hcp_":Pal?"pal_":"sym_";
@@ -155,6 +160,7 @@ public sealed class Catalog
         foreach(var arc in archives.Keys.OrderBy(x=>x=="M"?0:1)){
             if(!arc.StartsWith("Export:") && !(Hctp && arc is "BG" or "MENU"))Parse(arc,archives[arc]);
         }
+        foreach(var e in Roster)if(e.ReplacementName is string label)Edits.Rename(e,label);
         if(!Reviewed && index.Keys.Any(k=>!k.StartsWith("Export:")) && matched!=archives.Count)
             throw new InvalidDataException("Unreviewed PAC build. Use a single exported nested PAC for inspection.");
         // Optional move names never change the five-archive fingerprint or indexed entries.
@@ -234,7 +240,7 @@ public sealed class Catalog
                     if(int.TryParse(id,out int title) && title is >=172 and <=177){name=Titles[title-172];kind="Belt";}
                     else kind="Prop";
                 }
-                index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp});
+                index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp,Fixes=Fixes});
             }
         }
     }
@@ -266,6 +272,7 @@ public sealed class Catalog
         if(!Hctp && (entry.Key=="CH/EMD/0029" || Pal && entry.Key is "CH/EMD/0024" or "CH/EMD/0025") && id==2 && scene.TextureNames.Contains("hhh13") &&
             !textures.Any(t=>string.Equals(t.Name,"hhh13",StringComparison.OrdinalIgnoreCase)))
             textures.Add(SymTexture.Decode(Member(Find("CH/EMD/0022"),9)).Single(t=>t.Name=="hhh13"));
+        Edits.Apply(entry,id,textures);
         List<string> solid=[];
         if(entry.Kind=="Wrestler"){
             foreach(int k in responses.Order()){

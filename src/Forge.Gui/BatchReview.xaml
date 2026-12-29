@@ -29,7 +29,7 @@
     <Border Grid.Row="2" Padding="11,10" Background="#26384F">
       <Grid TextElement.FontWeight="SemiBold" TextElement.FontSize="12" TextElement.Foreground="#D9E5F4">
         <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="208"/><ColumnDefinition Width="184"/><ColumnDefinition Width="183"/><ColumnDefinition Width="87"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <TextBlock Grid.Column="1" Text="WRESTLER"/><TextBlock Grid.Column="2" Text="TARGET  /  BASE"/>
+        <TextBlock Grid.Column="1" Text="SOURCE  /  EXPORT NAME"/><TextBlock Grid.Column="2" Text="TARGET  /  BASE"/>
         <TextBlock Grid.Column="3" Text="SLOTS  1  /  2  /  3  /  4"/><TextBlock Grid.Column="4" Text="ACTION"/><TextBlock Grid.Column="5" Text="AVAILABLE MEDIA  /  DETAILS"/>
       </Grid>
     </Border>
@@ -42,7 +42,10 @@
                 <Grid TextElement.FontSize="13" TextElement.Foreground="#E5EDFA">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="208"/><ColumnDefinition Width="184"/><ColumnDefinition Width="183"/><ColumnDefinition Width="87"/><ColumnDefinition/></Grid.ColumnDefinitions>
                   <CheckBox AutomationProperties.Name="{Binding Value.Name}" IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Ready}" Margin="1,2" VerticalAlignment="Center" Click="Update"/>
-                  <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Value.Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value.Name}"/>
+                  <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Value.Name}" TextTrimming="CharacterEllipsis"/>
+                    <TextBox Text="{Binding Custom,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Ready}" ToolTip="Optional export name. Blank preserves the default." MaxLength="20" Padding="5,3" Margin="0,3,0,0"/>
+                  </StackPanel>
                   <TextBlock Grid.Column="2" FontFamily="Consolas" Text="{Binding Target}" Foreground="#B4CBE8"/>
                   <TextBlock Grid.Column="3" FontFamily="Consolas" Text="{Binding Look}" ToolTip="{Binding Value.Source}"/>
                   <TextBlock Grid.Column="4" Text="{Binding Action}" Foreground="{Binding Color}"/>

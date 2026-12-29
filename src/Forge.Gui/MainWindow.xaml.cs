@@ -207,8 +207,8 @@ public partial class MainWindow:Window
         if(catalog==null || Kind.SelectedIndex<0)return;
         version++;asset=null;ExportButton.IsEnabled=false;OutfitTools.Visibility=WrestlerTools.Visibility=Visibility.Collapsed;vm.Advice="";target=null;SourceView.Children.Clear();Right.Children.Clear();
         var c=catalog;string query=Search.Text.Trim(),kind=kinds[Kind.SelectedIndex];
-        var entries=c.Entries.Where(x=>x.Kind==kind && x.Length>0 && (query.Length==0 || (x.Key+" "+x.Name+" "+x.Variant).Contains(query,StringComparison.OrdinalIgnoreCase)));
-        if(kind=="Wrestler")entries=entries.GroupBy(e=>e.Family).Select(g=>g.FirstOrDefault(e=>e.Id=="0322")??g.First()).OrderByDescending(e=>e.Id=="0322").ThenBy(e=>e.Name);
+        var entries=c.Entries.Where(x=>x.Kind==kind && x.Length>0 && (query.Length==0 || (x.Key+" "+x.Name+" "+x.Variant+" "+x.ReplacementName+" "+c.Edits.Name(x)).Contains(query,StringComparison.OrdinalIgnoreCase)));
+        if(kind=="Wrestler")entries=entries.GroupBy(e=>e.Family).Select(g=>g.FirstOrDefault(e=>e.PreferredOutfit)??g.First()).OrderByDescending(e=>e.Id=="0322").ThenBy(e=>e.Name);
         vm.Items=entries.Select(x=>new Card(x)).ToArray();
         vm.Count=vm.Items.Length+" results";
         if(vm.Items.Length>0){Library.SelectedIndex=0;Library.ScrollIntoView(vm.Items[0]);}
@@ -229,6 +229,8 @@ public partial class MainWindow:Window
         var item=card.Entry;
 
         var c=catalog;
+        editing=item.Kind=="Wrestler"?item:null;
+        ExportName.Text=editing==null?"":c.Edits.Name(item);
         var options=item.Kind=="Wrestler" && c.Reviewed?Package.Slots(c,item):[item];
         var slots=options.Select((entry,i)=>new Card(entry){Number="Slot "+(i+1)}).ToArray();
         Attire.ItemsSource=slots;Attire.SelectedItem=slots.FirstOrDefault(x=>x.Entry.Id==item.Id)??slots[0];
@@ -244,7 +246,7 @@ public partial class MainWindow:Window
         int n=++version;
         ExportButton.IsEnabled=false;Empty.Text="Decoding…";
         SourceView.Children.Clear();Right.Children.Clear();
-        asset=null;target=null;vm.Title=item.Name;vm.Caption=item.Key+"   /   "+item.Variant;vm.Stats="";
+        asset=null;target=null;vm.Title=item.ReplacementName??item.Name;vm.Caption=(item.ReplacementName==null?"":"Profile "+item.Name+"   /   ")+item.Key+"   /   "+item.Variant;vm.Stats="";
         var c=catalog;
         try{
             var result=await Task.Run(()=>{
@@ -286,7 +288,7 @@ public partial class MainWindow:Window
             if(!same)AutoMap(item);
             Advice();RefreshViews();
             if(args.Length==4 && args[2].StartsWith("--capture")){
-                int slot=args[2] switch{"--capture-entrance2"=>1,"--capture-entrance3"=>2,_=>0};
+                int slot=args[2] switch{"--capture-textures" or "--capture-entrance2"=>1,"--capture-entrance3"=>2,_=>0};
                 if(slot<Attire.Items.Count && Attire.SelectedIndex!=slot){Attire.SelectedIndex=slot;return;}
                 if(args[2].StartsWith("--capture-entrance")){
                     OnlySelected.IsChecked=true;
@@ -295,7 +297,10 @@ public partial class MainWindow:Window
                 }
                 await Task.Delay(1500);
                 if(n!=version)return;
-                if(args[2]=="--capture-titles"){
+                if(args[2]=="--capture-textures"){
+                    var dlg=new TexturePicker(c,asset){Owner=this};
+                    dlg.Show();await Task.Delay(500);Capture(dlg,args[3]);dlg.Close();
+                }else if(args[2]=="--capture-titles"){
                     var dlg=new TitleReview(c,game,TitleReview.Prepare(c,game,item),null){Owner=this};
                     dlg.Show();await Task.Delay(1500);Capture(dlg,args[3]);dlg.Close();
                 }else if(args[2]=="--capture-batch"){

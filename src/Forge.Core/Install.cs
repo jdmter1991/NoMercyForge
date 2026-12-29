@@ -174,7 +174,7 @@ public sealed partial class Install
             int owners=stockOnly?(Unm.StockHeightCode(target)!=null?1:0):rows.Count(r=>r.Claims(target));
             string? mismatch=c.Hctp?(group.Key is "63" or "90" or "91" or "92" or "94" or "95" or "96"?"Review duplicate or non-roster model":null):group.Key switch{
                 "022"=>"WSM shares its model and textures with the Randy Orton profile.",
-                "041"=>"The Molly Holly profile contains a different nWo body.",
+                "041" when !c.Fixes && !c.Pal=>"The Molly Holly profile contains a different nWo body.",
                 "049"=>"The Jazz profile shares a model and textures with Debra.",
                 "050"=>"Review the Michael Cole model before adding this profile.",
                 "091" or "092"=>"Single-color placeholder body on this disc.",

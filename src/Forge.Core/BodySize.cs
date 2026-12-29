@@ -18,6 +18,8 @@ public sealed record BodySize(int SourceQ12,int NominalCm,int HeightCode,bool St
             Unm.StockHeightCode(replace)??throw new InvalidDataException("Unknown stock height");
         // The 2002 Hogan addition uses 6 ft 6 in for all shared outfits.
         if(replace==null && !e.Hctp && e.Family=="032")code=18;
+        if(replace==null && e.ReplacementName=="Scott Hall")code=19;
+        if(replace==null && e.ReplacementName=="Shane McMahon")code=Unm.StockHeightCode("shane_mcmahon")!.Value;
         float anchor=87f*Unm.NativeScale(code);
         // Calibrate total standing height once per wrestler. Keep the same
         // skeletal scale across hairstyles, boots and separate entrance layers.

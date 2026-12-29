@@ -11,6 +11,7 @@ internal static class Program
     {
         (string Name, Action Run)[] suites =
         [
+            ("Export names and isolated texture edits", CustomExports),
             ("YOBJ and GLB", GeometryTests.Run),
             ("Textures and portraits", TextureTests.Run),
             ("Weighted models, moves and video", UnmTests.Run),
@@ -31,6 +32,35 @@ internal static class Program
         }
         Console.WriteLine($"{suites.Length-failed}/{suites.Length} suites passed");
         return failed == 0 ? 0 : 1;
+    }
+
+    static void CustomExports(){
+        var e=new Entry("CH2/EMD2/0610","CH2","EMD2","0610",0,1,"Randy Orton","Wrestler","");
+        var hall=e with{Id="0410",Fixes=true};
+        Check(hall.ReplacementName=="Scott Hall" && NewMoves.Suggest(hall).Donor=="triple_h" && e.ReplacementName==null,"disc-specific replacement");
+        Check((e with{Id="0052",Fixes=true}).PreferredOutfit && !(e with{Id="0052"}).PreferredOutfit,"Angle hair default only on modified disc");
+        var edits=new ExportEdits();
+        var meta=new System.Text.Json.Nodes.JsonObject{["id"]="unchanged"};
+        edits.Rename(e," Shane McMahon ");
+        edits.ApplyName(e with{Id="0612"},meta);
+        Check(meta["name"]!.ToString()=="SHANE MCMAHON" && meta["short_name"]!.ToString()=="MCMAHON" && meta["id"]!.ToString()=="unchanged","display names only");
+        Reject<InvalidDataException>(()=>edits.Rename(e,new string('X',21)),"long name");
+        edits.Rename(e,"");
+        Check(edits.Name(e)=="","clear name");
+        var t=new Surface("Boa",1,1,[1,2,3,4]);
+        var a=new Asset(e,2,new Scene("test",[],[],[],[]),[t]);
+        var donor=new Surface("Other",1,1,[5,6,7,8]);
+        Reject<InvalidDataException>(()=>edits.Replace(a,t,donor with{Width=2}),"wrong size");
+        edits.Replace(a,t,donor);
+        donor.Rgba[0]=0;
+        List<Surface> maps=[t,t with{Name="Shirt"}];
+        edits.Apply(e,1,maps);
+        edits.Apply(e with{Key="another"},2,maps);
+        Check(maps[0]==t,"scoped to one entry and member");
+        edits.Apply(e,2,maps);
+        Check(maps[0].Name=="Boa" && maps[0].Rgba[0]==5 && maps[1].Rgba[0]==1 && t.Rgba[0]==1,"one texture only");
+        edits.Restore(a,t);
+        Check(!edits.Changed(a,t),"reset");
     }
 
     static void Materials(string path)

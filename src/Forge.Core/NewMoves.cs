@@ -14,6 +14,8 @@ public static class NewMoves
     {
         if (e.Kind != "Wrestler" || e.Id.Length != 4)
             throw new ArgumentException("Select a wrestler to suggest moves.", nameof(e));
+        if(e.ReplacementName=="Scott Hall")return new("triple_h",null,"Scott Hall inherits a heavyweight moveset. The original slot's moves are omitted.",0);
+        if(e.ReplacementName=="Shane McMahon")return new("shane_mcmahon",null,"Inherits Shane McMahon's stock moves.",0);
         if(e.Hctp)return new(Unm.StockHeightCode(Package.Candidate(e))!=null?Package.Candidate(e):"kane",null,"HCTP models inherit the selected No Mercy moveset.",0);
         string key = "0" + e.Id[..3];
         if (profile != null && (profile.Profile != key || profile.Name != e.Name))

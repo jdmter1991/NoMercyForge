@@ -100,6 +100,7 @@
           <CheckBox Name="Weights" Click="Redraw">Influences</CheckBox>
           <CheckBox Name="Entrance" Click="ChangeEntrance" Visibility="Collapsed">Entrance</CheckBox>
           <CheckBox Name="Face" Click="FocusFace" Visibility="Collapsed" ToolTip="Inspect the head and glasses on both sides">Face</CheckBox>
+          <Button Click="Textures" Name="TexturesButton" Padding="9,5" Margin="0,0,6,0">Textures…</Button>
           <ComboBox Name="Material" SelectionChanged="ChangeMaterial" Width="142"/>
         </WrapPanel>
         <StackPanel Grid.Row="3">
@@ -113,6 +114,7 @@
             <DockPanel><TextBlock FontWeight="Bold" FontSize="18" Text="No Mercy export"/><Button HorizontalAlignment="Right" FontSize="12" Background="#2A5057" Padding="10,6" Name="TitleButton" Click="Titles">Title belts</Button></DockPanel>
             <TextBlock Text="SELECTED WRESTLER" TextTrimming="CharacterEllipsis" Name="TargetLabel" Margin="0,8,0,5" Style="{StaticResource label}"/>
             <StackPanel Name="WrestlerTools" Visibility="Collapsed">
+              <DockPanel Margin="0,0,0,6"><TextBlock Text="Export name" Margin="0,0,10,0"/><TextBox Name="ExportName" MaxLength="20" TextChanged="EditName" ToolTip="Optional display name. Blank keeps the default. The folder ID, moves and media stay the same."/></DockPanel>
               <ComboBox Name="ActionBox" SelectionChanged="ChangedAction" SelectedIndex="0">
                 <ComboBoxItem>Add as a new wrestler</ComboBoxItem>
                 <ComboBoxItem Name="UpgradeOption">Replace matching No Mercy model</ComboBoxItem>

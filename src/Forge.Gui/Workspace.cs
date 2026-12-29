@@ -13,8 +13,8 @@ public sealed class Card(Entry entry) : Notify
 {
     public Entry Entry=>entry;
     public string Number{get;init;}="";
-    public string Display=>entry.Name;
-    public string Detail=>entry.Id+"    "+(entry.Id=="0322"?"Hollywood":entry.Kind);
+    public string Display=>entry.ReplacementName??entry.Name;
+    public string Detail=>entry.Id+"    "+(entry.ReplacementName!=null?entry.Name:entry.Id=="0322"?"Hollywood":entry.Kind);
     BitmapSource? thumb;
     public BitmapSource? Thumb{get=>thumb;set=>Set(ref thumb,value);}
 }

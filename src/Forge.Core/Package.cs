@@ -23,7 +23,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         }
         // Select the full-detail look from paired meshes and the reviewed standalone suffix-9 outfits. Drop three byte-identical duplicates.
         var slots=c.Entries.Where(x=>x.Archive==e.Archive && x.Kind=="Wrestler" && x.Id[..3]==e.Id[..3] && (x.Id[3]%2==0 || x.Id[3]=='9') && x.Id is not ("0274" or "0294" or "0564"))
-            .GroupBy(x=>x.Id).Select(g=>g.First()).OrderByDescending(x=>x.Id=="0322").ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+            .GroupBy(x=>x.Id).Select(g=>g.First()).OrderByDescending(x=>x.PreferredOutfit).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
         Require(slots.Length is >0 and <=4,"Unresolved full-detail costume slots");
         return slots;
     }
@@ -99,6 +99,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             meta["replaces"]=replace;meta["id"]=replace;
             meta.Remove("nick");meta.Remove("name");meta.Remove("short_name");meta.Remove("keep_relations");meta.Remove("group");meta.Remove("source");
         }
+        c.Edits.ApplyName(e,meta);
         if(theme && Theme.Track(c,e) is int track)
             files.Add("theme.wav",Theme.Wav(c.Media(Theme.PathFor(track)),cancel));
         if(video && Video(c,e) is int clip)

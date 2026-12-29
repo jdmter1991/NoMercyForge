@@ -91,6 +91,11 @@ public sealed partial class Install
             }
             // Earlier receipts used a shared entrance only on Hollywood.
             Asset? appearance=(tx.SharedEntrance??(main.Id=="0322"))?Package.Entrance(c,main):null;
+            // A reloaded catalog may no longer contain the user's selected entrance pixels.
+            if(tx.Files.SingleOrDefault(f=>f.Name=="entrance.w13w") is {} prior){
+                var previous=tx.Title==null?appearance:BeltExport.Fit(c.Decode(c.Find("BG/SOBJ/"+tx.Title.Model)),appearance??body);
+                Require(previous!=null && Sha(size.Encode(previous))==prior.After,"Restore the original export's texture choices before syncing "+id+".");
+            }
             if(holder!=null)appearance=BeltExport.Fit(c.Decode(c.Find("BG/SOBJ/"+holder.Model)),appearance??body);
             byte[]? entrance=appearance==null?null:size.Encode(appearance);
             if(entrance!=null){

@@ -61,8 +61,9 @@ public partial class MainWindow
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
         vm.Advice=item.Kind=="Belt"?"Review the five championship matches and preview the fitted entrance belts.":item.Kind=="Stage" && item.Id=="0000"?"Add the SYM surroundings with the RAW ring and collision. Static crowd.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
             (match?.Status=="Installed"?"Already installed. Undo before changing options.":"Matched automatically. Keeps the original ID, stats and moves.") :
+            item.ReplacementName!=null?"Modified model. The theme and TitanTron still come from the original profile.":
             item.Family is "091" or "092"?"This disc contains a single-color placeholder for this profile.":
-            item.Family is "022" or "041" or "049" or "050"?"Check the preview. The model may differ from the profile on this modified disc.":
+            !catalog.Pal && !catalog.Hctp && item.Family is ("022" or "041" or "049" or "050" or "061")?"Check the preview. The model may differ from the profile on this modified disc.":
             "Uses the selected wrestler’s stats and moves as a base. Review the moveset before export.";
         var identity=upgrade?match?.Target:Package.NewId(item);
         if(item.Kind=="Wrestler" && !skip && identity!=null && active.Contains(identity)){
@@ -98,7 +99,7 @@ public partial class MainWindow
             if(ChooseOutput() is not string parent)return;
             using var output=new CopyExport(parent);
             var entry=asset.Source;
-            if(MessageBox.Show(this,$"Export {entry.Name} to {output.Destination}?\n\nNo game files will be changed.","Create export folder",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+            if(MessageBox.Show(this,$"Export {(catalog.Edits.Name(entry) is {Length:>0} label?label:entry.Name)} to {output.Destination}?\n\nNo game files will be changed.","Create export folder",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             if(entry.Kind=="Stage")await Task.Run(()=>output.Add(ArenaExport.Export(catalog,entry)),token);
             else{
                 var pack=await Make(token);
@@ -147,6 +148,7 @@ public partial class MainWindow
         token.ThrowIfCancellationRequested();
         var dlg=new BatchReview(list,path,c,FolderMode){Owner=this};
         if(dlg.ShowDialog()!=true){vm.Status="Roster review closed. No files written.";return;}
+        if(editing!=null)ExportName.Text=c.Edits.Name(editing);
         var picked=dlg.Selection();
         bool theme=dlg.Themes.IsChecked==true,video=dlg.Trons.IsChecked==true;
         var tracker=new Progress<string>(text=>{if(busy)vm.Status=text;});

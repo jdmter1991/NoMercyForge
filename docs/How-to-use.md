@@ -2,7 +2,7 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.1) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.2) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
@@ -12,7 +12,7 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.1 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.1/NoMercyForge-0.6.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.1) | Extract the NoMercyForge folder separately. |
+| [Forge 0.6.2 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.2/NoMercyForge-0.6.2-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.2) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 

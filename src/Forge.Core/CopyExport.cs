@@ -159,7 +159,7 @@ public sealed class CopyExport : IDisposable
         if(before!=null && before!=original && before!=SharedSlots.PageLayout(original,last))return;
         if(before==null && File.Exists(Path.Combine(target,Pages)) && File.ReadAllText(Path.Combine(target,Pages))!=original)return;
         var next=SharedSlots.PageLayout(original,members);
-        if(bind && next.Contains("\""+BenoitSelection.Box+"\"",StringComparison.Ordinal))BenoitSelection.Bind(active,row!);
+        if(bind && next.Contains("\""+BenoitSelection.Box+"\"",StringComparison.Ordinal))BenoitSelection.Bind(active,row!,target);
         if(next==before)return;
         priorPages=before;
         File.WriteAllText(Path.Combine(stage,Pages),next);

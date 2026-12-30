@@ -21,7 +21,7 @@ internal static class BenoitSelection
             && root.TryGetProperty("extras_in",out var extras) && extras.ValueKind==JsonValueKind.False;
     }
 
-    internal static void Bind(string active,SmoothEntry row){
+    internal static void Bind(string active,SmoothEntry row,string targetGame){
         var source=Path.Combine(active,$"model_{row.FirstSlot:D2}");
         var profile=JsonNode.Parse(File.ReadAllBytes(Path.Combine(source,"wrestler.json")))!.AsObject();
         if((string?)profile["replaces"]!=Id || (string?)profile["id"]!=Id)
@@ -39,6 +39,14 @@ internal static class BenoitSelection
         profile["id"]=Box;
         profile["name"]??="CHRIS BENOIT";
         profile["short_name"]??="BENOIT";
+        // With Big Show disabled the engine has no stats in the 0x205 donor.
+        // Match the Rev 1 ordinal 14 record (weight stores pounds over 100).
+        profile["height"]??=Unm.StockHeightCode(Id)!.Value;
+        profile["weight"]??=120;
+        profile["music"]??=47;
+        profile["video"]??=39;
+        if(profile["moveset"]==null && StockRecords.Discover(Path.Combine(targetGame,"roms"))?.Get(Id) is byte[] stock)
+            profile["moveset"]=Convert.ToHexString(stock);
         File.WriteAllBytes(Path.Combine(dest,"wrestler.json"),JsonSerializer.SerializeToUtf8Bytes(profile));
         var familyPath=Path.Combine(active,"families.json");
         var data=JsonNode.Parse(File.ReadAllBytes(familyPath))!;

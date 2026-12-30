@@ -29,9 +29,10 @@ public static class SharedSlots
         foreach(var page in tree["pages"]!.AsArray()){
             if(page?["wrestlers"] is not System.Text.Json.Nodes.JsonArray rows)continue;
             for(int i=rows.Count-1;i>=0;i--){
-                if(rows[i] is not System.Text.Json.Nodes.JsonValue row || !row.TryGetValue<string>(out var name)
-                    || !Hosts.ContainsKey(name) || !ids.Contains(Member(name)))continue;
-                rows.Insert(i,Member(name));
+                if(rows[i] is not System.Text.Json.Nodes.JsonValue row || !row.TryGetValue<string>(out var name))continue;
+                var entry=name==BenoitSelection.Id?BenoitSelection.Box:Hosts.ContainsKey(name)?Member(name):null;
+                if(entry==null || !ids.Contains(entry) || rows.Any(x=>x?.ToString()==entry))continue;
+                rows.Insert(i,entry);
                 changed=true;
             }
         }

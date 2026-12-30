@@ -68,6 +68,12 @@ internal static class Program
         Check(Read("terri")=="terri1,forge_type_debra1,terri3,forge_type_debra2","Debra and Terri");
         Check(Read("earl_hebner")=="earl_hebner1,earl_hebner2,earl_hebner3,forge_type_michael_cole1","Cole");
         Check(root.GetProperty("hidden").GetArrayLength()==8,"Only replaced Types plus prior hidden rows");
+        const string page="""{"pages":[{"wrestlers":["kurt_angle","chris_benoit","big_show"]}]}""";
+        var typed=SharedSlots.PageLayout(page,["forge_benoit_box"]);
+        Check(SharedSlots.PageLayout(page,["sym_chris_benoit"])==page,"Source category unaffected");
+        var order=JsonDocument.Parse(typed).RootElement.GetProperty("pages")[0].GetProperty("wrestlers");
+        Check(order.GetArrayLength()==4 && order[1].GetString()=="forge_benoit_box" && order[2].GetString()=="chris_benoit" && order[3].GetString()=="big_show","Benoit box and rollback");
+        Check(SharedSlots.PageLayout(typed,["forge_benoit_box"])==typed,"No duplicate Benoit box");
         Check(SharedSlots.Label("jerry_lawler")=="jim_ross · Type 2","Show owner and slot");
     }
     static void CustomExports(){

@@ -11,7 +11,7 @@ public sealed class CopyExport : IDisposable
     readonly SmoothExport smooth;
     readonly HashSet<string> wrestlers=new(StringComparer.OrdinalIgnoreCase);
     readonly bool gameTarget;
-    public int Count=>wrestlers.Count+folders.Count(f=>f!=Active && f!=CatalogPath && f!=IndexPath);
+    public int Count=>wrestlers.Count+folders.Count(f=>f!=Active && f!=CatalogPath && f!=IndexPath && f!=Pages);
     public string? FirstRoster{get;private set;}
     public CopyExport(string parent):this(parent,false){}
     public static CopyExport ForGame(string game)=>new(game,true);
@@ -135,27 +135,38 @@ public sealed class CopyExport : IDisposable
 
     const string Pages="select_pages.json";
     string? priorPages;
-    void PreparePages(string active,string previous){
+    void PreparePages(string active,string previous,string? target){
         var current=Path.Combine(Destination,Pages);
-        var defaults=Path.Combine(Destination,"defaults",Pages);
-        if(!gameTarget || !File.Exists(current) || !File.Exists(defaults) || new FileInfo(current).LinkTarget!=null)return;
+        if(string.IsNullOrEmpty(target))return;
+        var defaults=Path.Combine(target,"defaults",Pages);
+        if(!File.Exists(defaults) || new FileInfo(current).LinkTarget!=null || Directory.Exists(current))return;
+        if(!File.Exists(current) && gameTarget)return;
         string[] Members(string folder){
             string path=Path.Combine(folder,"Roster.json");
             return !File.Exists(path)?[]:System.Text.Json.JsonSerializer.Deserialize<SmoothEntry[]>(File.ReadAllBytes(path))!
                 .Select(x=>x.Id).Where(x=>x.StartsWith("forge_type_",StringComparison.Ordinal)).ToArray();
         }
-        var members=Members(active);
-        if(members.Length==0)return;
-        string original=File.ReadAllText(defaults),before=File.ReadAllText(current);
-        if(before!=original && before!=SharedSlots.PageLayout(original,Members(previous)))return;
+        var members=Members(active).ToList();
+        var last=Members(previous).ToList();
+        if(Directory.Exists(Path.Combine(previous,BenoitSelection.Box)))last.Add(BenoitSelection.Box);
+        var row=System.Text.Json.JsonSerializer.Deserialize<SmoothEntry[]>(File.ReadAllBytes(Path.Combine(active,"Roster.json")))!
+            .SingleOrDefault(e=>e.Id==BenoitSelection.Id);
+        var bind=row!=null && BenoitSelection.BaseGame(target);
+        if(bind)members.Add(BenoitSelection.Box);
+        if(members.Count==0 && last.Count==0)return;
+        string original=File.ReadAllText(defaults);
+        string? before=File.Exists(current)?File.ReadAllText(current):null;
+        if(before!=null && before!=original && before!=SharedSlots.PageLayout(original,last))return;
+        if(before==null && File.Exists(Path.Combine(target,Pages)) && File.ReadAllText(Path.Combine(target,Pages))!=original)return;
         var next=SharedSlots.PageLayout(original,members);
+        if(bind && next.Contains("\""+BenoitSelection.Box+"\"",StringComparison.Ordinal))BenoitSelection.Bind(active,row!);
         if(next==before)return;
         priorPages=before;
         File.WriteAllText(Path.Combine(stage,Pages),next);
         folders.Add(Pages);
     }
 
-    void PrepareActive(CancellationToken cancel,int protocol){
+    void PrepareActive(CancellationToken cancel,int protocol,string? target){
         bool native=protocol>0;
         bool local=NativeFolders=protocol==2;
         var active=Path.Combine(stage,Active);
@@ -228,9 +239,9 @@ public sealed class CopyExport : IDisposable
             Directory.Delete(temp,true);
         }
         if(!native)FirstRoster=Path.Combine(Destination,Active);
+        if(local)PreparePages(active,previous,target);
         File.WriteAllText(Path.Combine(active,Marker),Fingerprint(active));
         folders.Add(Active);
-        if(local)PreparePages(active,previous);
         Directory.Delete(Path.Combine(stage,SmoothExport.Root),true);
     }
     public string Commit(CancellationToken cancel=default,bool integrated=false,string? targetGame=null){
@@ -239,7 +250,7 @@ public sealed class CopyExport : IDisposable
         smooth.Finish();
         if(smooth.Packs.Count>0){
             var target=gameTarget?Destination:!string.IsNullOrWhiteSpace(targetGame)?targetGame:Directory.GetParent(Path.GetDirectoryName(Destination)!)?.FullName;
-            PrepareActive(cancel,integrated?2:Protocol(target));
+            PrepareActive(cancel,integrated?2:Protocol(target),target);
         }
         cancel.ThrowIfCancellationRequested();
         var backups=new Stack<string>();
@@ -256,9 +267,11 @@ public sealed class CopyExport : IDisposable
                 cancel.ThrowIfCancellationRequested();
                 if(relative==Pages){
                     var page=Path.Combine(Destination,Pages);
-                    Require(new FileInfo(page).LinkTarget==null && File.ReadAllText(page)==priorPages,"The page layout changed during export.");
-                    Move(Destination,backup,relative);
-                    backups.Push(relative);
+                    Require(new FileInfo(page).LinkTarget==null && (priorPages==null?!File.Exists(page):File.ReadAllText(page)==priorPages),"The page layout changed during export.");
+                    if(priorPages!=null){
+                        Move(Destination,backup,relative);
+                        backups.Push(relative);
+                    }
                     Move(stage,Destination,relative);
                     moved.Push(relative);
                     continue;

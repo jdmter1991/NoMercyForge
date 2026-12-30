@@ -2,7 +2,7 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.0) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.1) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
@@ -12,7 +12,7 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.0 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.0/NoMercyForge-0.6.0-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.0) | Extract the NoMercyForge folder separately. |
+| [Forge 0.6.1 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.1/NoMercyForge-0.6.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.1) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 
@@ -64,6 +64,14 @@ The HD download is an **executable upgrade** for 0.88.1. Keep the base package's
 8. In Ultimate No Mercy, turn off **F2 → Game Settings → Merge Same Wrestlers** and restart the game if matching identities share a box. A custom select_pages.json must allow unlisted entries to be appended or explicitly include the source game. Forge leaves your existing select pages and settings alone.
 
 ### Engine detection
+
+### Replacing Benoit and shared costumes
+
+With the HD engine installed, choose **Ultimate No Mercy folder**, open **Export wrestlers…**, turn off **Separate source-game category**, select **Chris Benoit** and export. Restart the game and check **WWF No Mercy → Superstars 1**. On a base 0.88.1 installation, Forge routes the visible box to the HD outfits while retaining the engine's original replacement record. Existing users can re-export Benoit over their Forge collection. The other wrestlers remain installed.
+
+This correction uses the base Rev 1 roster with no optional packs and the default or Forge-managed page layout. It needs an initialized game folder. Custom page layouts are preserved. If adding a pack that enables Big Show, re-export against that installation before playing so the original slot can serve Big Show again. Keep a backup of your game folder before changing packs. For portable exports, select the matching game first and include the generated select_pages.json when copying the collection.
+
+For shared slots, check the Type number in the export list. Select the desired wrestlers together. Jim Ross and Jerry Lawler share a box with Pat Patterson and Gerald Brisco. Ivory keeps Jacqueline available, and Debra uses Terri's alternate Types. Michael Cole from HCTP uses Earl Hebner's fourth Type. Unmatched members keep their stock looks. If upgrading a 0.6.0 collection, select the shared slot's main wrestler along with the alternate members you want to replace.
 
 ## Native folder export
 

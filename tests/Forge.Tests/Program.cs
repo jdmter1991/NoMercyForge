@@ -59,6 +59,18 @@ internal static class Program
         Check(Package.Candidate(orton)=="randy_orton" && Package.Candidate(orton with{Fixes=true})=="shane_mcmahon","FIXES stock identity");
     }
     static void SharedTypes(){
+        var plans=new HashSet<string>();
+        foreach(var (name,id) in new[]{("Jim Ross","0520"),("Jerry Lawler","0530"),("Earl Hebner","0510"),
+            ("Michael Cole","5000"),("Ivory","0600"),("Debra","0540")}){
+            var member=new Entry(id,"","",id,0,1,name,"Wrestler",""){Hctp=id=="5000"};
+            var edits=new ExportEdits();
+            var defaults=edits.Style(member,true);
+            Check(defaults.SourceMoves && defaults.SourceLogic,"Individual defaults for "+name);
+            var plan=NewMoves.Suggest(member);
+            Check(plan.Overrides>=7 && plans.Add(plan.Moves!),"Distinct slots for "+name);
+            edits.SetStyle(member,true,new(false,false,null));
+            Check(!edits.Style(member,true).SourceMoves && !edits.Style(member,true).SourceLogic,"Respect stock choices");
+        }
         SmoothEntry Row(string id,params string[] outfits)=>new("forge_type_"+id,id,0,outfits,new int[outfits.Length],false,false);
         using var doc=JsonDocument.Parse(SharedSlots.Families([Row("jim_ross","0520"),Row("jerry_lawler","5300","5330"),Row("ivory","0600"),Row("debra","0540"),Row("michael_cole","5000")],["extra"]));
         var root=doc.RootElement;

@@ -149,7 +149,7 @@ public partial class MoveReview:Window
         }catch(Exception ex){MessageBox.Show(this,ex.Message,"No Mercy ROM",MessageBoxButton.OK,MessageBoxImage.Warning);}
     }
     void Reset(object sender,RoutedEventArgs e){
-        bool use=!replace || source.Edits.UseSourceOnMatches;
+        bool use=!replace || source.Edits.UseSourceOnMatches || SharedSlots.HasStyle(entry);
         LoadStyle(new(use,use && !source.Edits.InheritCpu,null,source.Edits.BootLegDrop));
     }
     void Apply(object sender,RoutedEventArgs e){

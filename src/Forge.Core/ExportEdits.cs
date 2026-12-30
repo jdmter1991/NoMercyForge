@@ -13,7 +13,7 @@ public sealed class ExportEdits
     public bool InheritCpu {get;set;}
     public bool? BootLegDrop {get;set;}
     public PlayStyle Style(Entry e,bool replace){
-        bool use=!replace || UseSourceOnMatches;
+        bool use=!replace || UseSourceOnMatches || SharedStyle.For(e)!=null;
         return styles.GetValueOrDefault((e.Family,replace),new PlayStyle(use,use && !InheritCpu,null,BootLegDrop));
     }
     public void SetStyle(Entry e,bool replace,PlayStyle? style){

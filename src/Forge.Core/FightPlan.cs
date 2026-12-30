@@ -26,12 +26,15 @@ public sealed record FightPlan(string Base,string? SourceCpu,CpuLogic? Stock,Cpu
         var suggested=chain?CpuLogic.HoganWhip:
             hogan && options.SourceMoves?CpuLogic.Hogan:
             stock==null?null:Estimate(e,source,stock,route);
+        var personal=options.SourceMoves?SharedStyle.For(e):null;
+        if(personal!=null)suggested=personal.Logic;
         bool write=options.SourceLogic && row!=null;
         var logic=options.Custom??suggested;
         string why=!options.SourceLogic?"Keeps the base CPU settings.":
             !write?c.LogicRom==null?"Select your USA Rev 1 ROM for CPU settings. Moves still work without it.":
                 "This custom base has no matching Rev 1 record. Its CPU settings are inherited.":
             options.Custom!=null?"Your CPU choices apply to all outfits.":
+            personal!=null?"Individual native tendencies. "+personal.Label+".":
             chain?"Frequent taunts and aggressive strikes. Hogan favors the Irish whip SPECIAL and picks up grounded opponents late in the match.":
             hogan && options.SourceMoves?"Power style, frequent taunts and a preference for the Leg Drop at the head.":
             e.ReplacementName!=null?"Uses the corrected wrestler’s base and reviewed moves. The original slot's behavior is ignored.":

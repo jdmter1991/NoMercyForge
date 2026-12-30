@@ -126,6 +126,8 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(c.Hctp){meta["group"]=c.Game;meta["source"]=new JsonObject{["game"]=c.Game};}
         if(replace==null)meta["height"]=size.HeightCode;
         if(hogan && replace==null)meta["weight"]=175; // UNM stores pounds above 100.
+        if(replace==null && e.Hctp && e.Family is "19" or "47")
+            meta["weight"]=e.Family=="19"?176:185; // WWE billed weights minus 100 lb.
         bool single=UseEntranceOverride(entries.Length);
         Require(single || accessory==null,"Select one outfit to fit a 3D entrance belt. A shared belt would hide the other outfits.");
         Asset? entrance=single?Entrance(c,e):null;
@@ -149,6 +151,15 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             foreach(var (name,bytes) in c.Records!.ChainFiles)files.Add(name,(byte[])bytes.Clone());
         if(fight.Packed!=null)meta["moveset"]=Convert.ToHexString(fight.Packed);
         if(shared){
+            // A linked profile always starts on its own first outfit, even if its
+            // stock counterpart occupied a different Type. 500/501 are presets.
+            meta["height"]=size.HeightCode;
+            meta["weight"]=person switch{
+                "ivory" or "debra" or "terri" or "jacqueline" or "mae_young" or "fabulous_moolah"=>500,
+                "jim_ross" or "jerry_lawler" or "michael_cole" or "earl_hebner" or "howard_finkel" or "paul_bearer" or "pat_patterson" or "gerald_brisco"=>501,
+                _=>null
+            };
+            if(meta["weight"]==null)meta.Remove("weight");
             id=SharedSlots.Member(person);
             meta["id"]=id;
             meta["class"]=person switch{

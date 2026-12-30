@@ -12,6 +12,11 @@ public static class NewMoves
 
     public static MovePlan Suggest(Entry e, SymMoveProfile? profile)
     {
+        var mapped=Map(e,profile);
+        return SharedStyle.For(e)?.Apply(mapped)??mapped;
+    }
+    static MovePlan Map(Entry e, SymMoveProfile? profile)
+    {
         if (e.Kind != "Wrestler" || e.Id.Length != 4)
             throw new ArgumentException("Select a wrestler to suggest moves.", nameof(e));
         if(e.ReplacementName=="Scott Hall"){

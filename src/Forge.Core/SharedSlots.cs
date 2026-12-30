@@ -15,6 +15,7 @@ public static class SharedSlots
         ["godfather"]=["godfather","the_goodfather","godfather","the_goodfather"]
     };
     public static string? Host(string person)=>Hosts.FirstOrDefault(x=>x.Value.Contains(person)).Key;
+    public static bool HasStyle(Entry entry)=>SharedStyle.For(entry)!=null;
     public static string Label(string person){
         if(Host(person) is not string host)return person;
         return host+" · Type "+string.Join("/",Enumerable.Range(1,4).Where(i=>Hosts[host][i-1]==person));

@@ -20,6 +20,8 @@ public sealed record BodySize(int SourceQ12,int NominalCm,int HeightCode,bool St
         if(replace==null && !e.Hctp && e.Family=="032")code=18;
         if(replace==null && e.ReplacementName=="Scott Hall")code=19;
         if(replace==null && e.ReplacementName=="Shane McMahon")code=Unm.StockHeightCode("shane_mcmahon")!.Value;
+        if(replace=="jim_ross" && Package.Candidate(e)=="jerry_lawler")code=37;
+        if(replace==null && e.Hctp && e.Family=="19")code=13; // Steiner, 6 ft 1
         float anchor=87f*Unm.NativeScale(code);
         // Calibrate total standing height once per wrestler. Keep the same
         // skeletal scale across hairstyles, boots and separate entrance layers.

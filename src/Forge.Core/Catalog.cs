@@ -60,7 +60,7 @@ public sealed partial class Catalog
     public bool UltimateFree {get;}
     readonly Dictionary<string,Entry[]> outfitPicks=new();
     public Entry[] AvailableLooks(Entry e)=>Entries.Where(x=>x.Kind=="Wrestler" && x.Length>0 && x.Family==e.Family)
-        .OrderByDescending(x=>x.BikerFirst).ThenByDescending(x=>x.MinistryLook).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+        .OrderByDescending(x=>x.BikerFirst).ThenByDescending(x=>UltimateFree && x.Family=="03" && x.Id=="0300").ThenByDescending(x=>x.MinistryLook).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
     public void PickLooks(Entry e,Entry[] picks){
         Require(UltimateFree && picks.Length is >=1 and <=4 && picks.Distinct().Count()==picks.Length &&
             picks.All(AvailableLooks(e).Contains),"Select one to four outfits from this wrestler.");
@@ -266,6 +266,7 @@ public sealed partial class Catalog
                     variant=kind=="Wrestler"?"HCTP attire "+id[2]:"HCTP layer "+id[3];
                     if(UltimateFree)variant=id switch{
                         "0340"=>"Undertaker · long-haired biker",
+                        "0300"=>"Undertaker · bandana biker",
                         "8000"=>"Sting · black and white","8010"=>"Sting · Wolfpac",
                         "8020"=>"Sting · black and white shirt","8030"=>"Sting · red tights",
                         "8040"=>"Surfer Sting","8090"=>"Sting · alternate 90",_=>variant};

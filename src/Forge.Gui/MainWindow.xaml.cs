@@ -68,6 +68,7 @@ public partial class MainWindow:Window
             if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
+            if(args.Length==4 && args[2]=="--search" && catalog!=null)Search.Text=args[3];
             if(args.Contains("--belts") && catalog?.Reviewed==true){
                 Kind.SelectedIndex=2;
                 Titles(this,new RoutedEventArgs());
@@ -287,7 +288,7 @@ public partial class MainWindow:Window
         LongHairBox.IsChecked=c.LongBikerHair;
         if(pick){
             SlotSummary.Text=options.Length+" / 4 SELECTED";
-            SlotNote.Text=item.Family=="03"?"0340 biker first · 7210 Ministry second with legend music and shared video.":"Check 1–4 looks for export. Uncheck one to swap it. This outfit only uses the preview for a single export.";
+            SlotNote.Text=item.Family=="03"?"0340 biker · 0300 bandana · 7210 Ministry with legend audio and shared video.":"Check 1–4 looks for export. Uncheck one to swap it. This outfit only uses the preview for a single export.";
         }
         if(item.Kind=="Wrestler")OutfitThumbs(c,slots);
     }

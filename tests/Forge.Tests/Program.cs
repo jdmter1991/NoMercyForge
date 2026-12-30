@@ -165,8 +165,8 @@ internal static class Program
             var groups=families.RootElement.GetProperty("families").EnumerateArray();
             var types=groups.Single(g=>g.GetProperty("id").GetString()==parent).GetProperty("variants");
             Check(types[0].GetProperty("wrestler").GetString()==parent &&
-                types[1].GetProperty("wrestler").GetString()==dark &&
-                types[2].GetProperty("variant").GetInt32()==2,"biker, Ministry, optional biker look");
+                types[1].GetProperty("wrestler").GetString()==parent && types[1].GetProperty("variant").GetInt32()==2 &&
+                types[2].GetProperty("wrestler").GetString()==dark,"biker, bandana, Ministry");
         }
     }
     static void Materials(string path)

@@ -70,8 +70,10 @@ public static class SharedSlots
         foreach(var dark in rows.Values.Where(x=>x.Id.EndsWith(MinistrySuffix,StringComparison.Ordinal))){
             string parent=dark.Id[..^MinistrySuffix.Length];
             if(!rows.TryGetValue(parent,out var biker))continue;
-            var variants=new List<object>{ new{wrestler=parent,variant=1},new{wrestler=dark.Id,variant=1} };
-            for(int i=2;i<=biker.Outfits.Length;i++)variants.Add(new{wrestler=parent,variant=i});
+            var variants=new List<object>();
+            for(int i=1;i<=biker.Outfits.Length;i++)variants.Add(new{wrestler=parent,variant=i});
+            int after=biker.Outfits.TakeWhile(id=>id is "0340" or "0300").Count();
+            variants.Insert(Math.Max(1,after),new{wrestler=dark.Id,variant=1});
             if(parent=="undertaker"){
                 linkedStock=true;
                 for(int i=1;i<=4;i++)variants.Add(new{wrestler="undertaker_1999",variant=i});

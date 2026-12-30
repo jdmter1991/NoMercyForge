@@ -46,7 +46,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(c.Hctp){
             if(c.PickedLooks(e) is { } picks)return picks;
             var looks=c.AvailableLooks(e);
-            if(c.UltimateFree && e.Family=="03")return looks.Where(x=>x.BikerFirst || x.MinistryLook).ToArray();
+            if(c.UltimateFree && e.Family=="03")return looks.Where(x=>x.BikerFirst || x.Id=="0300" || x.MinistryLook).ToArray();
             if(c.UltimateFree && e.Family=="80")
                 return looks.Where(x=>x.Id is "8000" or "8020" or "8040").ToArray();
             if(c.UltimateFree && looks.Any(x=>!x.Id.EndsWith("90",StringComparison.Ordinal)))

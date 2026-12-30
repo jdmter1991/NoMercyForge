@@ -32,7 +32,7 @@ public static class MatchLineup
     }
 
     // Only the descriptor and entrance commands depend on the pack's startup order.
-    static void Rebind(string src,string dest,int oldBase,int newBase,int count,bool live){
+    static void Rebind(string src,string dest,int oldBase,int newBase,int count,bool live,bool nativeInput){
         byte[] data=File.ReadAllBytes(Path.Combine(src,"hd.bin"));
         using var meta=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(src,"hd.json")));
         int start=meta.RootElement.GetProperty("dl_off").GetInt32(),size=meta.RootElement.GetProperty("dl_bytes").GetInt32();
@@ -42,8 +42,8 @@ public static class MatchLineup
             if(BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(i))!=0x64000102)continue;
             var payload=data.AsSpan(i+4,4);
             uint original=BinaryPrimitives.ReadUInt32BigEndian(payload);
-            int old=(int)(original>>4)&255;
-            Require(old>oldBase && old<=oldBase+count && seen.Add(old) && original==SmoothWardrobe.Payload(old),"Invalid entrance layer.");
+            int old=(int)(original>>4)&(nativeInput?4095:255);
+            Require(old>oldBase && old<=oldBase+count && seen.Add(old) && original==(nativeInput?0x1f010000u|((uint)old<<4):SmoothWardrobe.Payload(old)),"Invalid entrance layer.");
             BinaryPrimitives.WriteUInt32BigEndian(payload,live?(0x1f010000u|(uint)((newBase+old-oldBase)<<4)):SmoothWardrobe.Payload(newBase+old-oldBase));
         }
         Require(seen.Count==count,"Missing entrance layer.");
@@ -61,7 +61,7 @@ public static class MatchLineup
         int slot=0,gear=0;
         foreach(var pick in picks){
             cancel.ThrowIfCancellationRequested();
-            var pack=SmoothRoster.Open(pick.Pack.Folder);
+            var pack=pick.Pack.NativeHD!=null?pick.Pack:SmoothRoster.Open(pick.Pack.Folder);
             var e=pack.Entries.Single(x=>x.Id==pick.Entry.Id);
             Require(e.Outfits.SequenceEqual(pick.Entry.Outfits) &&
                 e.EntrancePieces.SequenceEqual(pick.Entry.EntrancePieces),"Source changed. Reload the library.");
@@ -83,7 +83,7 @@ public static class MatchLineup
                     if(HoganChain.IsFile(name))Copy(main,target,name);
                 }
             foreach(string name in new[]{"theme.wav","titantron.m2v"})
-                if(File.Exists(pack.Media(e,name)))Copy(Path.Combine(pack.Folder,"Media",e.Id),live?target:Path.Combine(destination,"Media",e.Id),name);
+                if(File.Exists(pack.Media(e,name)))Copy(Path.GetDirectoryName(pack.Media(e,name))!,live?target:Path.Combine(destination,"Media",e.Id),name);
             var model=JsonNode.Parse(File.ReadAllBytes(Path.Combine(main,"model/model.json")))!.AsObject();
             if(File.Exists(Path.Combine(main,"photo.png")))Copy(main,target,"photo.png");
             var costumes=new JsonArray();
@@ -91,11 +91,11 @@ public static class MatchLineup
             foreach(int type in types){
                 cancel.ThrowIfCancellationRequested();
                 int original=e.FirstSlot+type,offset=firstGear+e.EntrancePieces.Take(type).Sum();
-                string src=Model(pack.Wrestlers,original),dest=Model(root,slot);
+                string src=pack.NativeHD==null?Model(pack.Wrestlers,original):Path.Combine(pack.NativeHD,original.ToString(System.Globalization.CultureInfo.InvariantCulture)),dest=Model(root,slot);
                 string hd=live?Path.Combine(destination,"HD",slot.ToString(System.Globalization.CultureInfo.InvariantCulture)):dest;
-                if(!live || target==dest)Copy(src,dest,"photo.bin");
+                if(!live || target==dest)Copy(pack.NativeHD==null?src:main,dest,"photo.bin");
                 foreach(string name in new[]{"hd.json","pictures.pak"})Copy(src,hd,name);
-                if(live && File.Exists(Path.Combine(src,"Entrance","hd.json"))){
+                if(File.Exists(Path.Combine(src,"Entrance","hd.json"))){
                     foreach(string part in new[]{"hd.bin","hd.json","pictures.pak"})
                         Copy(Path.Combine(src,"Entrance"),Path.Combine(hd,"Entrance"),part);
                 }
@@ -105,9 +105,9 @@ public static class MatchLineup
                     string mapped=costumes.Count==0?"titantron.m2v":$"titantron_c{costumes.Count}.m2v";
                     File.Copy(pack.Media(e,alt),Path.Combine(output,mapped),true);
                 }
-                Rebind(src,hd,offset,gear,e.EntrancePieces[type],live);
+                Rebind(src,hd,offset,gear,e.EntrancePieces[type],live,pack.NativeHD!=null);
                 for(int j=1;j<=e.EntrancePieces[type];j++){
-                    string before=Path.Combine(pack.Wrestlers,"Wardrobe",$"forge_layer_{offset+j:D2}");
+                    string before=Path.Combine(pack.Wardrobe,pack.NativeHD!=null?$"forge_layer_{offset+j:D4}":$"forge_layer_{offset+j:D2}");
                     gear++;
                     string id=live?$"forge_layer_{gear:D4}":$"forge_layer_{gear:D2}";
                     hidden.Add(id);
@@ -120,7 +120,7 @@ public static class MatchLineup
                     Profile(src,dest,id);
                 }
                 var bytes=File.ReadAllBytes(Path.Combine(main,$"model/c{type}.bin"));
-                Require(bytes.Length==0x270 && bytes[0x264]==0xe0+original,"Invalid outfit descriptor.");
+                Require(bytes.Length==0x270 && bytes[0x264]==(pack.NativeHD!=null?0xe0:0xe0+original),"Invalid outfit descriptor.");
                 if(live)BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(0x264),0xe0000000u|((uint)slot<<8));
                 else bytes[0x264]=(byte)(0xe0+slot);
                 slot++;

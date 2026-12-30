@@ -55,7 +55,6 @@ public partial class MainWindow:Window
 
         OutputMode.SelectionChanged+=SwitchOutput;
         if(Integrated){Directory.CreateDirectory(ExportRoot);folderPath=ExportRoot;}else{
-            LiveButton.Visibility=Visibility.Collapsed;
             folderPath=Path.Combine(AppContext.BaseDirectory,"Export");
         }
         OutputMode.SelectedIndex=1;
@@ -64,17 +63,7 @@ public partial class MainWindow:Window
         Closing+=(_,ev)=>{if(busy){job.Cancel();ev.Cancel=true;vm.Status="Finishing the current operation safely…";}else thumbs.Cancel();};
         Loaded+=async (_,_)=>{
             if(args.Length<1)return;
-            if(args.Length>=3 && args[0] is "--library" or "--capture-library"){
-                ChooseLineup(this,new RoutedEventArgs());
-                if(args[0]=="--capture-library")Close();
-                return;
-            }
-            if(args.Length==4 && args[0]=="--capture-play"){
-                lastRoster=args[2];installPath=args[1];
-                SmoothPlay(this,new RoutedEventArgs());
-                Close();
-                return;
-            }
+
             if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
@@ -91,10 +80,10 @@ public partial class MainWindow:Window
     }
     async Task Work(string label,Func<CancellationToken,Task> run){
         if(busy)return;
-        Body.IsEnabled=Paths.IsEnabled=SmoothButton.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
+        Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
         try{await run(job.Token);if(vm.Status==label)vm.Status="Ready";}
         catch(Exception ex){Error(ex);}
-        finally{Body.IsEnabled=Paths.IsEnabled=SmoothButton.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
+        finally{Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
     }
     void Stop(object sender,RoutedEventArgs e){job.Cancel();thumbs.Cancel();}
     async void BrowsePac(object sender,RoutedEventArgs e){
@@ -164,7 +153,7 @@ public partial class MainWindow:Window
         if(previousFolderMode)folderPath=GamePath.Text;else installPath=GamePath.Text;
         previousFolderMode=FolderMode;
         lastRoster=null;
-        CopyHint.Text="Copy the contents of Export into Ultimate No Mercy. Use Play / Lineup for larger selections or source-quality media.";
+        CopyHint.Text="Copy the contents of Export into your Ultimate No Mercy folder.";
         GamePath.Text=FolderMode?folderPath:installPath;
         GamePath.IsReadOnly=FolderMode;
         BrowseDestination.IsEnabled=!FolderMode;
@@ -287,7 +276,7 @@ public partial class MainWindow:Window
         SlotSummary.Text=slots.Length+" OUTFIT SLOT"+(slots.Length==1?"":"S");
         OnlySelected.IsChecked=false;
         OnlySelected.Visibility=slots.Length>1?Visibility.Visible:Visibility.Collapsed;
-        SlotNote.Text="Smooth Play pairs each outfit with its mapped entrance accessories. Unmapped outfits use their ring gear.";
+        SlotNote.Text="Each outfit includes its mapped entrance accessories. Unmapped outfits use their ring gear.";
         if(item.Kind=="Wrestler")OutfitThumbs(c,slots);
     }
     async void Outfit(object sender,SelectionChangedEventArgs e){

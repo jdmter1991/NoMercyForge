@@ -6,9 +6,9 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 [Download No Mercy Forge for Windows](https://github.com/jdmter1991/NoMercyForge/releases/latest). One download includes the editor, exporter and optional launch helper.
 
-Forge writes active models to `wrestlers/Forge`, title art to `texturepacks/NoMercyForge_SYM_Titles` and stages to `arenas`. Only selected assets are exported. The numbered `Smooth Play` folders retain every exported outfit and any mapped source media. Stock 0.88.1 registers up to 14 HD outfits and 24 entrance pieces at startup. New selections take priority, followed by earlier exports that fit. Re-exporting the same ID uses its latest version.
+Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-For a full disc, choose **Export wrestlers… → Separate source-game category → Select all models → Export source group**. Forge adds independent entries under **SHUT YOUR MOUTH** or **HCTP 2003**, keeping the original No Mercy wrestlers. Check rows marked **Check ID** before exporting. Use **--source-game** in place of **--matches** on the CLI. Open **Play / Lineup… → + Add export** for each game. Choose across game categories and click **Launch lineup**. Forge stages the selected models before startup, with 14 HD outfits and 24 entrance pieces per session. Exit the game to change picks.
+Open **Export wrestlers…**, check the desired rows and confirm. **Separate source-game category** keeps the original wrestlers. Turn it off to replace matched stock wrestlers.
 
 ## Start here
 
@@ -16,25 +16,24 @@ For a full disc, choose **Export wrestlers… → Separate source-game category 
 2. Open `NoMercyForge.exe` and choose your ISO. Select **Forge export folder** to write beside Forge in `Export`, or **Ultimate No Mercy folder** to write directly into the initialized game.
 3. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves unless you opt in to changes. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI.
 4. Use **Export wrestler** for a single wrestler. Pick **This outfit only** to keep just the selected look. Every mapped outfit receives its own entrance gear. The full-detail body stays active for the whole match.
-5. Open **Title belts** to preview or export championship textures. Title synchronization is a separate operation for installed profiles. It does not update a portable Smooth Play roster.
-6. Turn on **Smooth Motion** and **Full Entrances** in Ultimate No Mercy. Open **Play / Lineup… → Numbered rosters & shortcuts…** in Forge, choose your game folder and roster, then select **Launch game** or **Create shortcut…**. The shortcut launches the companion and game together.
+5. Open **Title belts** to preview or export championship textures.
+6. Enable **Smooth Motion** and **Full Entrances** in Ultimate No Mercy.
 
-## One Smooth Play export
+## Game compatibility
 
-Close the game. Copy the contents of Forge's `Export` directory into the game directory. When updating an earlier overlay, move its old `wrestlers/Forge` folder aside first to avoid leftover outfits. Keep other mods and built-in folders intact. Avoid overwriting existing numbered rosters. Direct export automatically replaces an unchanged Forge collection and refuses to replace edited files.
+Copy the contents of Export, including dot-prefixed files, into the game folder. Use a clean destination for the first export. When migrating from 0.4.0, move the old `wrestlers/Forge` outside the game first and re-export your selection. Keep a backup of earlier exports. Avoid merging two versions of the same collection.
 
-For the installed collection, run `wrestlers/Forge/Play.cmd` inside the game. This sets WCW_MEDIA=0 for one launch so all HD outfits load in order. Double-clicking the stock EXE can load models on demand and mix up outfit indices. Use **Play / Lineup…** in Forge for a different selection or source-quality media. Forge minimizes during play. Exit the game to change the selection.
+Forge checks the game executable for `UNM_NATIVE_ROSTER_V1`. A supported native client reads its HD catalog under `.forge` and starts normally without a launcher or Forge process. For folder export, first select the intended game under **Ultimate No Mercy folder**, then switch back. If Forge cannot identify a supported native client, it uses the stock format.
 
-- Each roster supports up to 14 custom HD outfits on the tested GitHub build. Larger selections split between wrestlers. One character’s outfits stay together. If a batch needs more than 24 separate entrance pieces it also starts another roster.
-- **Source-quality media** starts with Forge by default. Stereo themes play at the disc sample rate. The full-screen TitanTron uses the original 352 × 240, 29.97 fps SYM video in a separate window over the foreground game during the video step. Enable full-screen TitanTrons and use windowed or borderless mode. The moving arena screen stays in the client’s native format.
-- For native playback, turn off the source-media box in **Play / Lineup…**. Forge supplies 10,787 Hz mono VADPCM and 64 × 64 indexed video at 7.5 fps. The stock client can show an original video for a replacement or a black full-screen segment for a new wrestler. Keep Forge playback enabled for disc media. If playing without Forge, you can turn off Full Screen TitanTrons while keeping the arena screen on. Arena and title data still go under `arenas` and `texturepacks`.
+Stock 0.88.1 can register 14 HD outfits and 24 entrance pieces at startup. Check the active count after export. Additional selected models stay under `wrestlers/Forge/_extra` and cannot be selected in that session. To prioritize a wrestler, export that wrestler again before launching. The helper cannot raise engine limits.
+On stock 0.88.1, run `wrestlers/Forge/Ultimate No Mercy.cmd` inside the game. It sets eager HD loading for this launch and automatically starts the media helper when mapped media and `NoMercyForge/NoMercyForge.exe` are present. The original EXE cannot start Forge by itself. Without the helper the game uses its own media formats.
 
 To test the two wrestlers together, create the parent folder and run the first export below. `--first-outfit 0320` makes the yellow-bandanna Hogan Type 1 and retains the other outfits. Leave it out to keep the default Hollywood order.
 
 ```powershell
 New-Item -ItemType Directory -Force ./Mod | Out-Null
 ./forge.exe export-folder --source game.iso --out ./Mod --matches --select 0322,0000 --first-outfit 0320
-./forge.exe smooth-play --source ./Mod/Export --game "path to Ultimate No Mercy" --companion
+
 ./forge.exe export-folder --source game.iso --out ./Mod --titles
 ```
 
@@ -118,7 +117,7 @@ Use **Face** to inspect a close-up. Drag to orbit, right-drag to pan, scroll to 
 
 **Roster mapping** opens the per-character comparison. Save or open a version 1 JSON project of the form `{ "Version": 1, "Build": "...", "Decisions": [...] }`. Action values are `Add`, `Upgrade` and `Skip`. Double-click a row to review the selected action in single export. The batch dialog independently checks the installed roster and uses its own selection. Swapped profiles on the modified disc require visual review, especially WSM, Jazz, Molly Holly and Michael Cole. Odd lower-detail variants and duplicate models do not consume additional outfit slots.
 
-**Install history** covers earlier managed installs, arenas and titles. To remove the active Forge models, close the game and move `wrestlers/Forge` outside the game. Keep the numbered library for future use.
+**Install history** covers earlier managed installs, arenas and titles.
 
 ## CLI and builds
 
@@ -140,11 +139,11 @@ $rom = "path to USA Rev 1.z64"
 .\forge.exe titles --source $source --game $game --apply
 .\forge.exe verify --game $game --titles
 .\forge.exe titles --source $source --game $game --undo
-.\forge.exe smooth-play --source $game --roster 1 --game $game --companion
+
 .\scripts\Hogan.ps1 -Source $source -Game $game
 ```
 
-The smoke script is read-only unless you pass `-Install`. For one wrestler, use `plan` then `install` with `--entry 0322` or `--entry 0070 --upgrade --no-theme --no-video`. Single CLI exports add by default. Use `--upgrade` explicitly to request a replacement. `--sym-size` selects SYM sizing. `--one-outfit` restricts a single CLI export. `--donor ID` overrides the suggested base for additions other than Hogan. Use `smooth-play --source PATH` to validate and list the roster. The old verify and rollback commands still apply to earlier managed profiles. The arena ID is `sym_2002_stage00`.
+The smoke script is read-only unless you pass `-Install`. For one wrestler, use `plan` then `install` with `--entry 0322` or `--entry 0070 --upgrade --no-theme --no-video`. Single CLI exports add by default. Use `--upgrade` explicitly to request a replacement. `--sym-size` selects SYM sizing. `--one-outfit` restricts a single CLI export. `--donor ID` overrides the suggested base for additions other than Hogan. The old verify and rollback commands still apply to earlier managed profiles. The arena ID is `sym_2002_stage00`.
 
 `convert --source $source --entry 0322 --glb --out ".\inspect.glb"` exports a local scene. `extract --source $source --entry 0322 --member 2 --out ".\model.yobj"` extracts a decoded member. Other useful commands include `map` for the whole identity table and `titles` without flags for a title dry run. The CLI writes JSON. Exit codes are 0 for success, 2 for arguments, 3 for validation, 4 for I/O, 130 for cancellation and 1 for other failures.
 
@@ -161,7 +160,7 @@ Keep any locally derived assets, saves, screenshots, paths and logs out of versi
 
 ## How the companion works
 
-The launcher points the unmodified game at the numbered roster for one session. On v0.88.1, the setting that registers all HD outfits at startup also selects the older media player. Forge includes the fallback media and keeps a single copy of each original theme and video under `Media`. No second wrestler tree is exported.
+The stock launcher sets WCW_MEDIA=0 for one game session. The helper reads mapped source media from `wrestlers/Forge/_media` and exits with the game.
 
 The optional companion prepares the stereo WAVs and the full-screen video segment before launching. It reads only the client-generated log and entrance state CSV for that session. It uses a private temporary copy of the roster with silent fallback tracks for themes that opened successfully. Match sounds remain under game control. The companion closes and clears its temporary files on normal game exit. A forced shutdown may leave a `ForgePlay-*` directory in the Windows temporary folder. No service or background monitor is installed.
 

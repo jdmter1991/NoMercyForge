@@ -11,7 +11,7 @@ public sealed class CopyExport : IDisposable
     readonly SmoothExport smooth;
     readonly HashSet<string> wrestlers=new(StringComparer.OrdinalIgnoreCase);
     readonly bool gameTarget;
-    public int Count=>wrestlers.Count+folders.Count(f=>f!=Active && !f.StartsWith(SmoothExport.Root+Path.DirectorySeparatorChar,StringComparison.Ordinal));
+    public int Count=>wrestlers.Count+folders.Count(f=>f!=Active && f!=CatalogPath && f!=IndexPath);
     public string? FirstRoster{get;private set;}
     public CopyExport(string parent):this(parent,false){}
     public static CopyExport ForGame(string game)=>new(game,true);
@@ -27,15 +27,10 @@ public sealed class CopyExport : IDisposable
             Require(game || !File.Exists(Path.Combine(node.FullName,"Ultimate No Mercy.exe")) ||
                 string.Equals(node.FullName,Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)),StringComparison.OrdinalIgnoreCase) && string.Equals(Destination,Path.Combine(AppContext.BaseDirectory,"Export"),StringComparison.OrdinalIgnoreCase) || string.Equals(Destination,Path.Combine(node.FullName,"Forge","Export"),StringComparison.OrdinalIgnoreCase),"Choose a folder outside the game.");
         }
-        var root=new DirectoryInfo(Path.Combine(Destination,SmoothExport.Root));
-        Require(root.LinkTarget==null && !File.Exists(root.FullName),"Smooth Play must be a regular folder.");
-        int number=0;
-        if(root.Exists)foreach(var entry in root.EnumerateDirectories("Roster *"))
-            if(int.TryParse(entry.Name.AsSpan(7),out int n)&&n>number)number=n;
-        Require(number<9999,"Choose another Smooth Play destination.");
+
         stage=Path.Combine(game?Destination:Path.GetDirectoryName(Destination)!,".forge-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
-        smooth=new SmoothExport(stage,number);
+        smooth=new SmoothExport(stage,0);
     }
     void Add(string relative,Dictionary<string,byte[]> files){
         Require(!gameTarget || relative.StartsWith("arenas"+Path.DirectorySeparatorChar,StringComparison.Ordinal),"Use the title installer for this game folder.");
@@ -89,7 +84,7 @@ public sealed class CopyExport : IDisposable
     public int LibraryCount{get;private set;}
     public string Summary=>ActiveCount==0?Destination:
         $"{ActiveCount} of {LibraryCount} active   /   {Path.Combine(Destination,Active)}"+
-        (ActiveCount<LibraryCount?"   •   Play / Lineup for more":"");
+        (ActiveCount<LibraryCount?"   •   Stock limit reached. Re-export preferred wrestlers to prioritize them.":"");
 
     static IEnumerable<string> Inventory(string root){
         foreach(var path in Directory.EnumerateFileSystemEntries(root).Order(StringComparer.Ordinal)){
@@ -113,32 +108,92 @@ public sealed class CopyExport : IDisposable
         }
         return Convert.ToHexString(hash.GetHashAndReset());
     }
-    void PrepareActive(CancellationToken cancel){
-        var picks=new List<LineupPick>();
+    const string Key="464F52474500000000000001";
+    static readonly string CatalogPath=Path.Combine(".forge",Key,"HD");
+    static readonly string IndexPath=Path.Combine("wrestlers",".forge-library");
+    public static bool Native(string? game){
+        if(string.IsNullOrWhiteSpace(game))return false;
+        string exe=Path.Combine(game,"Ultimate No Mercy.exe");
+        if(!File.Exists(exe))return false;
+        using var file=File.OpenRead(exe);
+        ReadOnlySpan<byte> tag="UNM_NATIVE_ROSTER_V1"u8;
+        byte[] buffer=new byte[131072];
+        int carry=0,n;
+        while((n=file.Read(buffer,carry,buffer.Length-carry))>0){
+            var data=buffer.AsSpan(0,carry+n);
+            if(data.IndexOf(tag)>=0)return true;
+            carry=Math.Min(tag.Length-1,data.Length);
+            data[^carry..].CopyTo(buffer);
+        }
+        return false;
+    }
+
+    void PrepareActive(CancellationToken cancel,bool native){
+        var active=Path.Combine(stage,Active);
+        var previous=Path.Combine(Destination,Active);
+        var index=Path.Combine(Destination,IndexPath);
+        var existingHD=Path.Combine(Destination,CatalogPath);
+        foreach(var path in new[]{Path.Combine(Destination,"wrestlers"),previous,Path.Combine(Destination,".forge"),Path.GetDirectoryName(existingHD)!,existingHD})
+            Require(new DirectoryInfo(path).LinkTarget==null,"Linked export directory.");
+        Require(new FileInfo(index).LinkTarget==null && !Directory.Exists(index),"Invalid native catalog index.");
+        bool oldNative=File.Exists(index);
+        if(oldNative)Require(native && File.ReadAllText(index)==Key && Directory.Exists(previous) && Directory.Exists(existingHD),
+            "This folder already contains a different engine catalog. Use a clean destination.");
+        if(Directory.Exists(previous)){
+            var marker=Path.Combine(previous,Marker);
+            Require(File.Exists(marker) && Fingerprint(previous)==File.ReadAllText(marker),"The Forge collection has external changes. Move it aside before exporting.");
+            Require(File.Exists(Path.Combine(previous,"Roster.json")),"Move the old 0.4.0 wrestlers/Forge folder aside before exporting.");
+        }
         var ids=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var library=Path.Combine(Destination,SmoothExport.Root);
-        var previous=Directory.Exists(library)?SmoothRoster.Folders(library).Reverse():Enumerable.Empty<string>();
-        foreach(var folder in smooth.Packs.Select(n=>Path.Combine(stage,SmoothExport.Root,n)).Concat(previous)){
-            cancel.ThrowIfCancellationRequested();
-            Require(!File.GetAttributes(folder).HasFlag(FileAttributes.ReparsePoint),"Linked roster folder.");
-            foreach(var file in Inventory(folder))cancel.ThrowIfCancellationRequested();
-            foreach(var pick in MatchLineup.Library(folder)){
-                if(!ids.Add(pick.Entry.Id))continue;
-                if(MatchLineup.Problem([..picks,pick])==null)picks.Add(pick);
+        var groups=new List<List<LineupPick>>{new()};
+        IEnumerable<string> sources=smooth.Packs.Select(n=>Path.Combine(stage,SmoothExport.Root,n));
+        if(!oldNative && Directory.Exists(previous))sources=sources.Concat(SmoothRoster.Folders(previous));
+        IEnumerable<LineupPick> ReadPrevious(){
+            if(!oldNative)yield break;
+            var rows=System.Text.Json.JsonSerializer.Deserialize<SmoothEntry[]>(File.ReadAllBytes(Path.Combine(previous,"Roster.json")))!;
+            var pack=new SmoothPack(previous,rows){NativeHD=existingHD};
+            foreach(var row in rows){
+                Require(row.Id.Length>0 && Package.SafeId(row.Id)==row.Id && row.FirstSlot>=0 && row.Outfits.Length is >=1 and <=4 &&
+                    row.EntrancePieces.Length==row.Outfits.Length,"Invalid native roster entry.");
+                yield return new(pack,row);
             }
         }
+        foreach(var pick in sources.SelectMany(MatchLineup.Library).Concat(ReadPrevious())){
+            cancel.ThrowIfCancellationRequested();
+            if(!ids.Add(pick.Entry.Id))continue;
+            var group=native?groups[0]:groups.FirstOrDefault(g=>MatchLineup.Problem([..g,pick])==null);
+            if(group==null){group=new();groups.Add(group);}
+            group.Add(pick);
+        }
         LibraryCount=ids.Count;
-        ActiveCount=picks.Count;
-        var temp=Path.Combine(stage,".lineup");
-        var pack=MatchLineup.Build(temp,picks,cancel);
-        var active=Path.Combine(stage,Active);
-        Directory.CreateDirectory(Path.GetDirectoryName(active)!);
-        Directory.Move(Path.Combine(pack.Wrestlers,"Forge"),active);
-        var gear=Path.Combine(pack.Wrestlers,"Wardrobe");
-        if(Directory.Exists(gear))Directory.Move(gear,Path.Combine(active,"Wardrobe"));
-        File.Move(Path.Combine(pack.Wrestlers,"families.json"),Path.Combine(active,"families.json"));
-        // Stock lazy loading can assign different HD indices when the user changes Type.
-        File.WriteAllText(Path.Combine(active,"Play.cmd"),"""
+        ActiveCount=groups[0].Count;
+        for(int i=0;i<groups.Count;i++){
+            string temp=Path.Combine(stage,".lineup");
+            var pack=MatchLineup.Build(temp,groups[i],cancel,native);
+            string dest=i==0?active:Path.Combine(active,"_extra",i.ToString("D3"),"Forge");
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            Directory.Move(Path.Combine(pack.Wrestlers,"Forge"),dest);
+            var gear=Path.Combine(pack.Wrestlers,"Wardrobe");
+            if(Directory.Exists(gear))Directory.Move(gear,Path.Combine(dest,"Wardrobe"));
+            File.Move(Path.Combine(pack.Wrestlers,"families.json"),Path.Combine(dest,"families.json"));
+            File.Move(Path.Combine(temp,"Roster.json"),Path.Combine(dest,"Roster.json"));
+            if(Directory.Exists(Path.Combine(temp,"Media")))Directory.Move(Path.Combine(temp,"Media"),Path.Combine(dest,"_media"));
+            if(native){
+                string hd=Path.Combine(stage,CatalogPath);
+                Directory.CreateDirectory(Path.GetDirectoryName(hd)!);
+                Directory.Move(Path.Combine(temp,"HD"),hd);
+                File.WriteAllText(Path.Combine(hd,Marker),Fingerprint(hd));
+                folders.Add(CatalogPath);
+                if(!oldNative){
+                    Require(!Directory.Exists(existingHD),"Native model directory is occupied.");
+                    File.WriteAllText(Path.Combine(stage,IndexPath),Key);
+                    folders.Add(IndexPath);
+                }
+            }
+            Directory.Delete(temp,true);
+        }
+        if(!native){
+            File.WriteAllText(Path.Combine(active,"Ultimate No Mercy.cmd"),"""
 @echo off
 setlocal DisableDelayedExpansion
 pushd "%~dp0..\.."
@@ -148,64 +203,67 @@ if not exist "Ultimate No Mercy.exe" (
   popd
   exit /b 1
 )
-set "WCW_CONTENT_DIR=%CD%\content"
-set "WCW_WRESTLERS_DIR=%CD%\wrestlers"
+if exist "NoMercyForge\NoMercyForge.exe" if exist "wrestlers\Forge\_media\" (
+  "NoMercyForge\NoMercyForge.exe" --play "%CD%" "%CD%\wrestlers\Forge"
+  popd
+  exit /b
+)
 set "WCW_MEDIA=0"
 "Ultimate No Mercy.exe"
 popd
 """.ReplaceLineEndings("\r\n")+"\r\n",System.Text.Encoding.ASCII);
+            FirstRoster=Path.Combine(Destination,Active);
+        }
         File.WriteAllText(Path.Combine(active,Marker),Fingerprint(active));
-        Directory.Delete(temp,true);
         folders.Add(Active);
+        Directory.Delete(Path.Combine(stage,SmoothExport.Root),true);
     }
-    public string Commit(CancellationToken cancel=default,bool integrated=false){
+    public string Commit(CancellationToken cancel=default,bool integrated=false,string? targetGame=null){
         cancel.ThrowIfCancellationRequested();
         Require(Count>0,"No files to export");
         smooth.Finish();
-        foreach(string name in smooth.Packs){
-            string relative=Path.Combine(SmoothExport.Root,name);
-            folders.Add(relative);
-            FirstRoster??=Path.Combine(Destination,relative);
+        if(smooth.Packs.Count>0){
+            var target=gameTarget?Destination:!string.IsNullOrWhiteSpace(targetGame)?targetGame:Directory.GetParent(Path.GetDirectoryName(Destination)!)?.FullName;
+            PrepareActive(cancel,integrated || Native(target));
         }
-        if(smooth.Packs.Count>0 && !(integrated && !gameTarget))PrepareActive(cancel);
         cancel.ThrowIfCancellationRequested();
-        if(!Directory.Exists(Destination)){Directory.Move(stage,Destination);return Destination;}
-        string? existing=null;
-        foreach(var relative in folders){
-            string current=Destination;
-            foreach(string part in relative.Split(Path.DirectorySeparatorChar)){
-                current=Path.Combine(current,part);
-                var d=new DirectoryInfo(current);
-                Require(!File.Exists(current) && d.LinkTarget==null && (!d.Exists || !d.Attributes.HasFlag(FileAttributes.ReparsePoint)),"Cannot merge into a file or link");
-            }
-            if(relative==Active && Directory.Exists(current)){
-                var marker=Path.Combine(current,Marker);
-                Require(File.Exists(marker) && Fingerprint(current)==File.ReadAllText(marker),
-                    "The Forge folder contains unmanaged or edited files. Move it aside before exporting.");
-                existing=current;
-                continue;
-            }
-            Require(!Directory.Exists(current),"Already exported. Choose another parent folder for "+relative);
+        var backups=new Stack<string>();
+        var moved=new Stack<string>();
+        void Move(string from,string to,string relative){
+            var dest=Path.Combine(to,relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            if(relative==IndexPath)File.Move(Path.Combine(from,relative),dest);
+            else Directory.Move(Path.Combine(from,relative),dest);
         }
         var backup=Path.Combine(stage,".previous");
-        Stack<string> moved=new();
-        cancel.ThrowIfCancellationRequested();
-        if(existing!=null)Directory.Move(existing,backup);
         try{
             foreach(var relative in folders){
-                var path=Path.Combine(Destination,relative);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                Directory.Move(Path.Combine(stage,relative),path);
+                cancel.ThrowIfCancellationRequested();
+                string current=Destination;
+                foreach(string part in relative.Split(Path.DirectorySeparatorChar)){
+                    current=Path.Combine(current,part);
+                    var d=new DirectoryInfo(current);
+                    Require(!File.Exists(current) && d.LinkTarget==null && (!d.Exists || !d.Attributes.HasFlag(FileAttributes.ReparsePoint)),"Cannot merge into a file or link");
+                }
+                if(Directory.Exists(current)){
+                    var marker=Path.Combine(current,Marker);
+                    Require((relative==Active || relative==CatalogPath) && File.Exists(marker) && Fingerprint(current)==File.ReadAllText(marker),
+                        "Existing or edited files at "+relative+". Move them aside before exporting.");
+                    Move(Destination,backup,relative);
+                    backups.Push(relative);
+                }
+                Move(stage,Destination,relative);
                 moved.Push(relative);
             }
         }catch{
-            foreach(var relative in moved)Directory.Move(Path.Combine(Destination,relative),Path.Combine(stage,relative));
-            if(existing!=null)Directory.Move(backup,existing);
+            foreach(var relative in moved)Move(Destination,stage,relative);
+            foreach(var relative in backups)Move(backup,Destination,relative);
             throw;
         }
-        if(existing!=null)Directory.Delete(backup,true);
+        if(Directory.Exists(backup))Directory.Delete(backup,true);
         return Destination;
     }
+
     public void Dispose(){
         if(!Directory.Exists(Path.Combine(stage,".previous")) && Directory.Exists(stage) && new DirectoryInfo(stage).LinkTarget==null)Directory.Delete(stage,true);
     }

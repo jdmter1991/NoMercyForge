@@ -1,12 +1,12 @@
 # No Mercy Forge for Windows
 
-Forge writes active models to `wrestlers/Forge`, title art to `texturepacks/NoMercyForge_SYM_Titles` and stages to `arenas`. Only selected assets are exported. The numbered `Smooth Play` folders retain every exported outfit and any mapped source media. Stock 0.88.1 registers up to 14 HD outfits and 24 entrance pieces at startup. New selections take priority, followed by earlier exports that fit. Re-exporting the same ID uses its latest version.
+Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.4.0) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.5.0) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
-1. Download **NoMercyForge-0.4.0-win-x64.zip** under release assets. Extract the whole ZIP to a new folder. Keep the two executables, DLLs and FFmpeg together.
+1. Download **NoMercyForge-0.5.0-win-x64.zip** under release assets. Extract the whole ZIP to a new folder. Keep the two executables, DLLs and FFmpeg together.
 2. Run your own portable Ultimate No Mercy build once. Complete its normal ROM setup and reach the main menu. Close the game.
 3. Locate your **WWF No Mercy (USA) (Rev 1)** ROM. Forge can read the original .z64, .v64 or .n64. For automatic detection, keep it beside the ISO or in the game's roms folder. You can also use **Choose ROM…** under **Moves + CPU**. The ROM supplies move data and CPU settings.
 4. Choose your source ISO. Use **SYM 2024 FIXES** or reviewed NTSC Shut Your Mouth for mapped entrances, themes and TitanTrons. Reviewed PAL SYM supports models and mapped entrance pieces. Reviewed NTSC Here Comes the Pain supports models and up to four full outfits. HCTP entrance gear and media are unmapped. Opening an archive in PAC Editor does not establish that its game supports roster conversion.
@@ -29,7 +29,7 @@ Forge writes active models to `wrestlers/Forge`, title art to `texturepacks/NoMe
 ## 3. Try Hogan against The Rock
 
 1. For a small mixed roster, turn **Separate source-game category** off. Use the search field to find Hogan. Check his row. Clear the search, find The Rock and check his row.
-2. Choose **Selected only**. You should see Hogan as a new entry and The Rock as a stock replacement. A replacement applies within this numbered roster. To keep both versions of The Rock available in one match, follow section 4 instead.
+2. Choose **Selected only** and verify that Hogan is a new entry and The Rock replaces his stock slot.
 3. Review the outfit IDs. A checked wrestler includes their available outfits. The entry uses one selection box and the game's Type choices. SYM FIXES defaults to Kurt Angle with hair at 0052. Hogan's 0322 is Hollywood, 0320 has the yellow bandanna and 0324 the red bandanna.
 4. Use **Export name** to correct a modified disc's label if needed. The limit is 20 printable ASCII characters. The last word supplies the abbreviated name, up to 10 characters. A name edit does not change move or media assignments.
 5. On Hogan's row choose **Moves + CPU**. Verify the ROM, enable **Use mapped No Mercy moves and taunts**, choose **Big Boot → Ear Cup → Running Leg Drop**, select **Suggested tendencies** and click **Apply to all outfits**. Strong Lariat is available as an alternative. The CPU may also use a direct grapple or reverse a whip.
@@ -43,36 +43,29 @@ Forge writes active models to `wrestlers/Forge`, title art to `texturepacks/NoMe
 3. Review rows marked **Check ID**. These can be duplicate, alternate, placeholder or unverified profiles. Preview the source model, rename it or uncheck it. For example, HCTP 6300 has an uncertain identity and defaults to **UNVERIFIED 6300**. Counts refer to entries, not necessarily different people.
 4. To choose only a few wrestlers, click **Clear all**, search for each name and check its row. **Select all models** selects the entire source list, including entries outside the search. Use **Selected only** to review. Switching the category option off restores the prior mixed selection.
 5. Choose media and move settings. Click **Export source group**. Forge assigns game-specific IDs and labels the in-game group **SHUT YOUR MOUTH** or **HCTP 2003**. Each source family gets its own entry with outfits kept together.
-6. Leave the numbered folders together. They are storage for the library. You can pick across every folder without searching for a roster number.
+6. Check the export summary for the active wrestler count.
 7. Repeat with another disc to add the selected wrestlers to the same library.
 8. In Ultimate No Mercy, turn off **F2 → Game Settings → Merge Same Wrestlers** and restart the game if matching identities share a box. A custom select_pages.json must allow unlisted entries to be appended or explicitly include the source game. Forge leaves your existing select pages and settings alone.
 
-### Pick across games in Smooth Play
+### Engine detection
 
-1. Open **Play / Lineup…** and choose **Game folder…**. Select the initialized folder containing Ultimate No Mercy.exe.
-2. Use **+ Add export** for each source-game export. Select its parent, Export folder or Smooth Play folder to include every numbered roster. A single Roster folder limits the import to that folder. Existing 0.2.8 source-group exports work. Mixed and replacement exports use **Numbered rosters & shortcuts…**.
-3. Choose **Shut Your Mouth** or **Here Comes the Pain**. Search and check the wrestlers you want. Switch games to add opponents. **Selected only** shows your picks across games. **Clear picks** resets the lineup. **Clear library** forgets the folders without deleting exports. Forge remembers folders between launches. If the same ID occurs twice, the last imported version wins.
-4. Keep **All outfits** or pick a specific Type. A single chosen outfit becomes Type 1 in the client. Check the counters below the list. The client can register 14 full outfits and 24 entrance pieces at startup. Choose individual outfits to fit a larger match.
-5. Turn on Smooth Motion and Full Entrances in the game. Keep **Source-quality entrance media** checked in Forge when available. Choose **Launch lineup**. Forge creates a temporary roster using your selections and the original No Mercy roster. Each imported wrestler stays under the source game's category. Choose your participants in Superstar Select.
-6. Exit the client to change the lineup. The full catalog is available in Forge before launch. The stock client registers HD slots only at startup. Forge removes the session copy after exit.
+Forge checks the game executable for `UNM_NATIVE_ROSTER_V1`. A supported native client reads its HD catalog under `.forge` and starts normally without a launcher or Forge process. For folder export, first select the intended game under **Ultimate No Mercy folder**, then switch back. If Forge cannot identify a supported native client, it uses the stock format.
 
-For command-line use, run `forge lineup --source "SYM export" --source "HCTP export"` to list IDs. Add `--pick sym_032_hollywood_hulk_hogan,hctp_39_john_cena:1 --out "New match"` to save a standalone lineup with all Hogan outfits and Cena's first Type. Start it with `forge smooth-play --source "New match" --game "B:\Ultimate No Mercy" --companion`. Choose a new output directory each time.
+Stock 0.88.1 can register 14 HD outfits and 24 entrance pieces at startup. Check the active count after export. Additional selected models stay under `wrestlers/Forge/_extra` and cannot be selected in that session. To prioritize a wrestler, export that wrestler again before launching. The helper cannot raise engine limits.
 
-## 5. Start a match from a numbered roster
+## 5. Start a match
 
-1. In Ultimate No Mercy, enable **Smooth Motion** and **Full Entrances**. For full-screen video, also enable **Full Screen TitanTrons** and choose windowed or borderless mode. Close the client before switching rosters.
-2. Click **Play / Lineup… → Numbered rosters & shortcuts…** in Forge. Use **Game folder** to choose the client. Use **Roster folder** to choose the export parent, Smooth Play folder or one numbered roster.
-3. Select a roster from the dropdown. Check its wrestler names, Type numbers and gear annotations.
-4. Leave **Play source-quality entrance media with Forge** on if available. Forge handles the stereo theme and full-screen video. The arena screen uses the game's native resolution. Click **Launch game**. **Create shortcut…** is available when source media is enabled and present.
+1. For native support, open Ultimate No Mercy normally.
+2. On stock 0.88.1, run `wrestlers/Forge/Ultimate No Mercy.cmd` inside the game. It sets eager HD loading for this launch and automatically starts the media helper when mapped media and `NoMercyForge/NoMercyForge.exe` are present. The original EXE cannot start Forge by itself. Without the helper the game uses its own media formats.
+3. Enable Smooth Motion and Full Entrances in the game.
+4. Open Exhibition and choose a match.
 5. Select the wrestlers and change Type to inspect the outfits. For a source category, browse the added pages at the end of Superstar Select. For a replacement, choose the original stock slot.
 6. To perform Hogan's finisher, activate SPECIAL. Hold A to grapple and press C-Down to whip. Flick the analog stick as the opponent rebounds. On the default PC pad use A, B and the right stick. The catch depends on timing. The direct front SPECIAL is also available.
 7. Re-export older models to receive the new hand poses. The 0.2.8 combo opens Hogan's palm as his arm rises. Finger clearance is estimated from hand geometry. Unusual body sizes or holds can still intersect.
 
 ### Copy to another portable installation
 
-Close the game. Copy the contents of Forge's `Export` directory into the game directory. When updating an earlier overlay, move its old `wrestlers/Forge` folder aside first to avoid leftover outfits. Keep other mods and built-in folders intact. Avoid overwriting existing numbered rosters. Direct export automatically replaces an unchanged Forge collection and refuses to replace edited files.
-
-For the installed collection, run `wrestlers/Forge/Play.cmd` inside the game. This sets WCW_MEDIA=0 for one launch so all HD outfits load in order. Double-clicking the stock EXE can load models on demand and mix up outfit indices. Use **Play / Lineup…** in Forge for a different selection or source-quality media. Forge minimizes during play. Exit the game to change the selection.
+Copy the contents of Export, including dot-prefixed files, into the game folder. Use a clean destination for the first export. When migrating from 0.4.0, move the old `wrestlers/Forge` outside the game first and re-export your selection. Keep a backup of earlier exports. Avoid merging two versions of the same collection.
 
 ## 6. Change an outfit or texture
 
@@ -108,7 +101,7 @@ Use **--matches** instead of **--source-game** for the mixed workflow. With no s
 | Symptom | Check |
 | --- | --- |
 | The stock version disappeared | Re-export with Separate source-game category checked. Confirm Merge Same Wrestlers is off. |
-| A wrestler is missing | Add the whole Smooth Play folder and check Selected only. Check the current roster in Smooth Play and any custom page filters. |
+| A wrestler is missing | Check the active count, the source-game category and the game's custom page filters. |
 | No combo or CPU fields | Use Choose ROM… to select USA Rev 1 and verify the move profile. |
 | Missing entrance clothing | Check the Type's gear annotation. Only mapped entrance pieces appear. The Rock's default SYM attire intentionally has no shades. |
 | Video looks low resolution | Launch with source-quality media enabled. Native video is 64 × 64. The in-arena screen stays native. |
@@ -122,8 +115,8 @@ For a bug report include the Forge version, client build, disc profile, model ID
 2. In **No Mercy export**, choose **Championship stories…**. Forge also checks sibling files named `SYM 2024 FIXES.iso`, `WWE Smackdown Shut Your Mouth.iso` and `WWE Smackdown Here Comes The Pain.iso`. Use **+ Add ISO** for other locations before choosing roles.
 3. Pick one championship. **Include alternates** expands the list to possible substitutes. Changing paths or adding discs resets the selection. These are [community-documented branches](https://gamefaqs.gamespot.com/boards/914112-wwf-no-mercy/60178963), independent of your save. Random opponents, shared attires and custom stories may differ. No script is changed.
 4. Choose a preferred disc. Other discs fill missing matches. Check individual roles or **Select matched** and review each source dropdown. Unmatched roles stay original. The FIXES disc uses Shane McMahon for the Orton slot. The original slot's media can differ on modified discs.
-5. Keep themes and TitanTrons enabled if wanted. **Export replacements** writes every outfit to the corresponding stock ID in numbered Smooth Play rosters. It does not create separate wrestlers.
-6. On the official game use **Play / Lineup… → Numbered rosters & shortcuts…** and launch the desired roster. Enable Smooth Motion and Full Entrances. Only the launched roster is active. If you need specific opponents together, export just those roles within the 14-outfit and 24-entrance-piece limits. Restart with another lineup to switch.
+5. Keep themes and TitanTrons enabled if wanted. **Export replacements** writes the selected wrestlers with their stock IDs.
+6. Follow section 5 to start the game.
 
 ## Assign and preview championship models
 

@@ -63,7 +63,7 @@ public partial class MainWindow
         ExportButton.Content=item.Kind=="Stage" && item.Hctp?"Export arena folder…":item.Kind=="Wrestler"?"Export wrestler":item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
         ExportButton.IsEnabled=catalog.Reviewed && (item.Kind=="Belt" || item.Kind=="Wrestler" && !skip && (!upgrade || match?.Status is "Ready" or "Installed") || ArenaExport.Supported(item));
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
-        vm.Advice=item.Kind=="Belt"?"Choose Assign belts to preview this model on a champion or change any of the five titles.":ArenaExport.Supported(item) && item.Hctp?"Experimental HCTP arena. Export to an external folder, then copy into the game. Missing surfaces are omitted.":ArenaExport.Supported(item)?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
+        vm.Advice=item.Kind=="Belt"?"Choose Assign belts to preview this model on a champion or change any of the five titles.":ArenaExport.Supported(item) && item.Hctp?"Experimental HCTP arena. The selected destination receives the arena files. Missing surfaces are omitted.":ArenaExport.Supported(item)?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
             (match?.Status=="Installed"?"Already installed. Undo before changing options.":style.SourceMoves || style.SourceLogic?"Keeps the original ID and applies your moves and CPU choices.":"Keeps the original ID, stats and moves. Open Moves + CPU to change the setup.") :
             Package.IsHogan(item)?(!style.SourceMoves?"Hogan will inherit the base moves.":
                 style.BootLegDrop!=false && catalog.LogicRom!=null?"Front SPECIAL   •   Big Boot → Ear Cup → Running Leg Drop   /   S damage. All outfits.":
@@ -75,7 +75,7 @@ public partial class MainWindow
         var identity=upgrade?match?.Target:Package.NewId(item);
         if(item.Kind=="Wrestler" && !skip && identity!=null && active.Contains(identity)){
             TargetLabel.Text="INSTALLED    /    "+item.Name.ToUpperInvariant();
-            vm.Advice="Your previous installation stays in place. Smooth Play creates a separate roster.";
+            vm.Advice="Forge updates its own collection and keeps the original game folders.";
             History.SelectedItem=identity;
         }
         if(SizeOf(item) is {} fit){
@@ -112,7 +112,7 @@ public partial class MainWindow
             if(ChooseOutput() is not string parent)return;
             using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
             string label=catalog.Edits.Name(entry) is {Length:>0} name?name:entry.Name;
-            string detail=entry.Kind=="Wrestler"?"Updates wrestlers/Forge and keeps the full selection in Smooth Play.":FolderMode?"The game folder will stay untouched.":"Adds an experimental arena under arenas. Check alignment in game.";
+            string detail=entry.Kind=="Wrestler"?"Updates wrestlers/Forge with the selected model and mapped gear.":FolderMode?"The game folder will stay untouched.":"Adds an experimental arena under arenas. Check alignment in game.";
             if(MessageBox.Show(this,$"Export {label} to {output.Destination}?\n\n{detail}","Review export",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             if(entry.Kind=="Stage"){
                 var stands=CrowdPath();
@@ -123,7 +123,7 @@ public partial class MainWindow
                 if(Integrated && FolderMode && entry.Kind=="Wrestler" && pack.Replace==null)pack=pack.AsSourceEntry(entry,catalog.Game);
                 await Task.Run(()=>output.Add(pack,token),token);
             }
-            string destination=await Task.Run(()=>output.Commit(token,Integrated),token);
+            string destination=await Task.Run(()=>output.Commit(token,targetGame:installPath),token);
             await FinishLiveExport(destination,output.FirstRoster,token);
             vm.Status="Exported   /   "+output.Summary;
             return;
@@ -164,7 +164,7 @@ public partial class MainWindow
         var tracker=new Progress<string>(text=>{if(busy)vm.Status=text;});
         bool sourceGame=dlg.SourceGame;
         await Task.Run(()=>output.AddMatches(c,picked,token,tracker,theme,video,sourceGame:sourceGame),token);
-        var dest=await Task.Run(()=>output.Commit(token,Integrated),token);
+        var dest=await Task.Run(()=>output.Commit(token,targetGame:installPath),token);
         await FinishLiveExport(dest,output.FirstRoster,token);
         vm.Status=$"{output.Count} wrestlers ready   /   "+output.Summary;
     });

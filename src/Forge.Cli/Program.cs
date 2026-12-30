@@ -61,12 +61,11 @@ object Run(){
     if(op is "help" or "--help" or "-h")return new {
         usage="forge OPERATION --source PATH [--entry CH2/EMD2/0322] [--game PORTABLE] [--out PATH]",
         editor="pac-list, pac-extract or pac-inject --source ARCHIVE --out NEW_FILE [--target MEMBER] [--unpack] [--inject FILE] [--editor PATH_TO_pac_CMD.exe for list/extract]",
-        lineup="lineup --source EXPORT [--source OTHER] [--pick ID,ID:TYPE --out NEW_FOLDER]",
-        play="smooth-play --source EXPORT [--roster 1] [--game PORTABLE] [--companion]",
+
         hogan="--hogan-special boot-drop|lariat. A verified USA Rev 1 ROM enables Hogan’s Irish whip SPECIAL, Big Boot, ear cup and running Leg Drop. Strong Lariat is the fallback.",
         cpu="New wrestlers use a verified Rev 1 ROM beside the source, in --game/roms or via --rom. Use --source-moves for upgrades, --inherit-cpu to retain stock logic, --cpu v1,...,v13 for one --entry.",
-        smooth="Wrestlers use Smooth Play. Use --first-outfit 0320 to set a preferred Type 1 in an export.",
-        operations="lineup smooth-play export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
+        outfit="Use --first-outfit 0320 to set a preferred Type 1 in an export.",
+        operations="export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
         flags="--stands FILE.w13d --member NUMBER (decimal) --matches | --source-game [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));
@@ -122,8 +121,7 @@ object Run(){
             else export.Add(Package.Create(c,input,Option("donor"),Flag("upgrade")?Package.Candidate(input):null,
                 !Flag("one-outfit"),null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"),folderLooks:true),stop.Token,Option("first-outfit"));
         }
-        var folder=export.Commit(stop.Token,Flag("live") && op=="export-folder");
-        if(Flag("live") && op=="export-folder" && export.FirstRoster!=null)LivePlay.Activate(folder,stop.Token);
+        var folder=export.Commit(stop.Token,targetGame:Option("game"));
         return new{folder,export.Count,export.FirstRoster,export.ActiveCount,export.LibraryCount};
     }
     if(op=="titles"){
@@ -140,8 +138,7 @@ object Run(){
         }
         using var export=CopyExport.ForGame(Need("game"));
         export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"),sourceGame:sourceGame);
-        var folder=export.Commit(stop.Token,Flag("live") && op=="export-folder");
-        if(Flag("live") && op=="export-folder" && export.FirstRoster!=null)LivePlay.Activate(folder,stop.Token);
+        var folder=export.Commit(stop.Token,targetGame:Option("game"));
         return new{folder,export.Count,export.FirstRoster,export.ActiveCount,export.LibraryCount};
     }
     if(op=="map" || op=="plan" && Flag("all")){
@@ -227,7 +224,7 @@ object Run(){
     if(op=="plan")return new{action="Update Forge wrestler collection",p.Identity,p.Donor,destination=Path.Combine(Need("game"),"wrestlers","Forge"),stockFoldersPreserved=true};
     using(var output=op=="install"?CopyExport.ForGame(Need("game")):new CopyExport(Need("out"))){
         output.Add(p,stop.Token,Option("first-outfit"));
-        return new{folder=output.Commit(stop.Token),p.Identity,p.Donor,output.FirstRoster};
+        return new{folder=output.Commit(stop.Token,targetGame:Option("game")),p.Identity,p.Donor,output.FirstRoster};
     }
 }
 try{Print(Run());}

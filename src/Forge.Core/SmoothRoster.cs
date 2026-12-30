@@ -6,9 +6,12 @@ namespace Forge.Core;
 
 public sealed record SmoothPack(string Folder,SmoothEntry[] Entries)
 {
-    public string Wrestlers=>Path.Combine(Folder,"wrestlers");
+    internal string? NativeHD {get;init;}
+    public bool Installed=>Path.GetFileName(Folder)=="Forge" && File.Exists(Path.Combine(Folder,"families.json"));
+    public string Wrestlers=>Installed?Path.GetDirectoryName(Folder)!:Path.Combine(Folder,"wrestlers");
+    public string Wardrobe=>Path.Combine(Installed?Folder:Wrestlers,"Wardrobe");
     public string Title=>Path.GetFileName(Folder)+(Entries.FirstOrDefault()?.SourceGame is string game?"   /   "+game:"")+"   /   "+Entries.Length+" wrestlers   /   "+Entries.Sum(e=>e.Outfits.Length)+" outfits";
-    public string Media(SmoothEntry e,string file)=>Path.Combine(Folder,"Media",e.Id,file);
+    public string Media(SmoothEntry e,string file)=>NativeHD!=null?Path.Combine(Folder,$"model_{e.FirstSlot:D2}",file):Path.Combine(Folder,Installed?"_media":"Media",e.Id,file);
 }
 
 public static class SmoothRoster
@@ -17,7 +20,12 @@ public static class SmoothRoster
     public static string[] Folders(string path){
         if(string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))return [];
         string source=Path.GetFullPath(path);
-        if(Manifest(source))return [source];
+        foreach(var active in new[]{source,Path.Combine(source,"wrestlers","Forge"),Path.Combine(source,"Export","wrestlers","Forge")}){
+            if(!Manifest(active))continue;
+            string extra=Path.Combine(active,"_extra");
+            if(!Directory.Exists(extra))return [active];
+            return [active,..Directory.EnumerateDirectories(extra).Order().Select(d=>Path.Combine(d,"Forge")).Where(Manifest)];
+        }
         if(Path.GetFileName(source)=="wrestlers" && Path.GetDirectoryName(source) is string parent && Manifest(parent))return [parent];
         foreach(var root in new[]{Path.Combine(source,"Export",SmoothExport.Root),Path.Combine(source,SmoothExport.Root),source}){
             if(!Directory.Exists(root))continue;
@@ -59,7 +67,7 @@ public static class SmoothRoster
         }
         Require(pieces<=SmoothWardrobe.Capacity,"Too many entrance attachments.");
         for(int i=1;i<=pieces;i++){
-            string dir=Path.Combine(pack.Wrestlers,"Wardrobe",$"forge_layer_{i:D2}");
+            string dir=Path.Combine(pack.Wardrobe,$"forge_layer_{i:D2}");
             foreach(string part in new[]{"off.w13w","gear.w13w","wrestler.json"})
                 Require(File.Exists(Path.Combine(dir,part)),"Incomplete entrance layer "+i);
         }

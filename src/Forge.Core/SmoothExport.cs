@@ -15,9 +15,7 @@ internal sealed class SmoothExport
 {
     internal const string Root="Smooth Play";
     readonly string stage;
-    readonly HashSet<string> ids=new(StringComparer.OrdinalIgnoreCase);
     readonly List<string> hidden=[];
-    readonly List<string> contents=[];
     SmoothWardrobe wardrobe=new();
     int slot,pack;
     public List<string> Packs{get;}=[];
@@ -53,7 +51,6 @@ internal sealed class SmoothExport
         }
         if(slot+models.Length>14 || wardrobe.Count+looks.Sum(x=>x.Length)>SmoothWardrobe.Capacity)Finish();
         if(slot==0)pack++;
-        ids.Add(p.Identity);
         string[] outfits=models.Select(m=>Path.GetFileNameWithoutExtension(m).Split('_').Last()).ToArray();
         int[] pieces=looks.Select(l=>l.Length).ToArray();
         string label=profile["name"]?.GetValue<string>()??p.Identity.Replace('_',' ').ToUpperInvariant();
@@ -63,13 +60,7 @@ internal sealed class SmoothExport
         entries.Add(new(p.Identity,label,slot,outfits,pieces,p.Files.ContainsKey("theme.wav"),p.Files.ContainsKey("titantron.m2v")){
             FrontSpecial=special,HasCpuSettings=hasCpu,SourceGame=p.SourceCategory
         });
-        if(p.SourceCategory!=null && entries.Count==1)contents.Add(p.SourceCategory+"   /   Separate wrestlers, original No Mercy roster retained");
-        contents.Add(label+"   |   "+string.Join("   /   ",outfits.Select((m,i)=>$"Type {i+1}  {m}"+(pieces[i]>0?" + entrance":""))));
-        if(special!=null){
-            contents.Add("    Front SPECIAL   /   "+special+"   /   S damage");
-            contents.Add("    Taunt with full spirit. Hold A for a front grapple and flick the stick during SPECIAL.");
-            if(chain)contents.Add("    For the Irish whip SPECIAL, grapple with A, press C-Down and flick the stick as they rebound. Hogan boots them, cups his ear and runs for the leg drop.");
-        }
+
         profile.Remove("wwe13_models");profile.Remove("entrance_model");
         var files=new Dictionary<string,byte[]>();
         files["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(profile);
@@ -129,35 +120,11 @@ internal sealed class SmoothExport
     }
     public bool Finish(){
         if(slot==0)return false;
-        foreach(string id in Install.StockIds.Except(ids)){
-            Write(Path.Combine(Roster,"No Mercy",id),"wrestler.json",JsonSerializer.SerializeToUtf8Bytes(new{id,builtin=id}));
-        }
+
         Write(Roster,"families.json",JsonSerializer.SerializeToUtf8Bytes(new{hidden=hidden.Select(wrestler=>new{wrestler})}));
-        string script="""
-@echo off
-setlocal DisableDelayedExpansion
-pushd "%~dp0..\.."
-if not exist "Ultimate No Mercy.exe" (
-  echo Copy the Smooth Play folder beside Ultimate No Mercy.exe first.
-  pause
-  popd
-  exit /b 1
-)
-if exist "NoMercyForge\NoMercyForge.exe" (
-  "NoMercyForge\NoMercyForge.exe" --play "%CD%" "%~dp0."
-  popd
-  exit /b
-)
-set "WCW_CONTENT_DIR=%CD%\content"
-set "WCW_WRESTLERS_DIR=%~dp0wrestlers"
-set "WCW_MEDIA=0"
-"Ultimate No Mercy.exe"
-popd
-""";
-        Write(Folder,"Play.cmd",Encoding.ASCII.GetBytes(script.ReplaceLineEndings("\r\n")+"\r\n"));
-        Write(Folder,"Roster.txt",Encoding.UTF8.GetBytes(string.Join(Environment.NewLine,contents)));
+
         Write(Folder,"Roster.json",JsonSerializer.SerializeToUtf8Bytes(entries,new JsonSerializerOptions{WriteIndented=true}));
         Packs.Add(Path.GetFileName(Folder));
-        ids.Clear();hidden.Clear();contents.Clear();entries.Clear();wardrobe=new();slot=0;return true;
+        hidden.Clear();entries.Clear();wardrobe=new();slot=0;return true;
     }
 }

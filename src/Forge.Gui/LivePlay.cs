@@ -59,16 +59,10 @@ public partial class MainWindow
         }
     }
 
-    async Task FinishLiveExport(string destination,string? first,CancellationToken cancel){
-        lastRoster=first;
-        if(!Integrated || !FolderMode)return;
-        if(first!=null){
-            vm.Status="Updating in-game categories…";
-            await Task.Run(()=>LivePlay.Activate(destination,cancel),cancel);
-        }
-        File.WriteAllText(RootFile,Path.GetFullPath(destination));
+    Task FinishLiveExport(string destination,string? first,CancellationToken cancel){
+        if(Integrated && FolderMode)File.WriteAllText(RootFile,Path.GetFullPath(destination));
+        return Task.CompletedTask;
     }
-
     void LaunchLive(object sender,RoutedEventArgs e){
         if(busy)return;
         if(!Integrated){ChooseLineup(sender,e);return;}

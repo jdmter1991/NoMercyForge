@@ -177,7 +177,7 @@ internal static class Program
             export.Add(independent);export.Commit();
             var roster=SmoothRoster.Open(export.FirstRoster!);
             Check(roster.Entries.Single().SourceGame=="Shut Your Mouth" &&
-                File.Exists(Path.Combine(roster.Wrestlers,"No Mercy","kane","wrestler.json")),"stock and source coexist");
+                !Directory.Exists(Path.Combine(roster.Wrestlers,"No Mercy")),"stock and source coexist");
             using var json=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(roster.Wrestlers,"Forge","model_00","wrestler.json")));
             Check(json.RootElement.GetProperty("group").GetString()=="SHUT YOUR MOUTH" &&
                 !json.RootElement.TryGetProperty("replaces",out _),"separate game category");
@@ -233,19 +233,20 @@ internal static class Program
         Reject<InvalidDataException>(()=>SmoothRoster.Open(pack.Folder),"incomplete legacy finisher");
         foreach(string part in new[]{"pivot","shift"})File.WriteAllBytes(Path.Combine(motion,part+".bin"),[1,2,3,4,5]);
         Check(SmoothRoster.Open(pack.Folder).Entries.Length==2,"legacy finisher compatibility");
+        foreach(string part in new[]{"pivot","shift"})File.Delete(Path.Combine(motion,part+".bin"));
         File.WriteAllBytes(index,Index(false));
         Check(pack.Entries[1].Outfits.SequenceEqual(new[]{"0002","0001","0000"}),"preferred outfit");
         Check(pack.Entries[0].EntrancePieces[0]==1 && pack.Entries[1].EntrancePieces.All(n=>n==0),"entrance independence");
-        var dir=Path.Combine(pack.Wrestlers,"Wardrobe","forge_layer_01");
+        var dir=Path.Combine(pack.Wardrobe,"forge_layer_01");
         Check(File.Exists(Path.Combine(dir,"gear.w13w")) && File.ReadAllBytes(Path.Combine(dir,"off.w13w")).Length==44 &&
-            File.ReadAllText(Path.Combine(pack.Wrestlers,"families.json")).Contains("forge_layer_01"),"hidden accessory and empty match mesh");
+            File.ReadAllText(Path.Combine(pack.Folder,"families.json")).Contains("forge_layer_01"),"hidden accessory and empty match mesh");
         Check(!Directory.EnumerateFiles(pack.Wrestlers,"sym_*.w13w",SearchOption.AllDirectories).Any(),"no weighted body export");
         using(var export=new CopyExport(root)){
             for(int i=0;i<5;i++)export.Add(Make("person_"+i,4));
             export.Commit();
         }
         var all=SmoothRoster.Folders(root).Select(SmoothRoster.Open).ToArray();
-        Check(all.Select(p=>p.Entries.Length).SequenceEqual(new[]{2,3,2}),"append and split without splitting a wrestler");
+        Check(all.Sum(p=>p.Entries.Length)==7 && all.Length==2 && !Directory.Exists(Path.Combine(path,"Smooth Play")),"all selections kept without duplicate roster folders");
         using(var export=new CopyExport(root)){
             Reject<InvalidDataException>(()=>export.Add(stock with{Files=new(){["../escape"]=[7]}}),"unsafe file");
             Reject<InvalidDataException>(()=>export.Add(stock,firstOutfit:"9999"),"invalid type");
@@ -255,8 +256,16 @@ internal static class Program
         Reject<InvalidDataException>(()=>new CopyExport(root),"export inside game");
         Directory.CreateDirectory(Path.Combine(root,"content"));
         using(var game=CopyExport.ForGame(root)){game.Add(stock);game.Commit();}
-        Check(File.Exists(Path.Combine(root,"Smooth Play","Roster 01","Play.cmd")) &&
+        Check(!Directory.Exists(Path.Combine(root,"Smooth Play")) && File.Exists(Path.Combine(root,"wrestlers","Forge","Ultimate No Mercy.cmd")) &&
             File.Exists(Path.Combine(root,"wrestlers","Forge","model_00","hd.bin")),"game export active");
+        var native=Directory.CreateDirectory(Path.Combine(root,"Native")).FullName;
+        File.WriteAllText(Path.Combine(native,"Ultimate No Mercy.exe"),"UNM_NATIVE_ROSTER_V1");
+        Directory.CreateDirectory(Path.Combine(native,"content"));
+        using(var target=CopyExport.ForGame(native)){target.Add(stock);target.Commit();}
+        using(var target=CopyExport.ForGame(native)){target.Add(independent);target.Commit();Check(target.ActiveCount==2,"native append");}
+        Check(File.Exists(Path.Combine(native,"wrestlers",".forge-library")) &&
+            !Directory.EnumerateFiles(native,"*.cmd",SearchOption.AllDirectories).Any() &&
+            !Directory.Exists(Path.Combine(native,"Smooth Play")),"native data only");
         File.WriteAllText(Path.Combine(root,"wrestlers","Forge","mine.txt"),"custom");
         using var blocked=CopyExport.ForGame(root);
         blocked.Add(stock);

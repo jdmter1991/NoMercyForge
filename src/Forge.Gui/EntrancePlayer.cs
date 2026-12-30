@@ -241,6 +241,11 @@ internal sealed class EntrancePlayer:IDisposable
             }
             try{
                 if(args.Length!=3)throw new ArgumentException("Expected --play GAME ROSTER.");
+                if(CopyExport.Native(args[1])){
+                    using var client=Process.Start(new ProcessStartInfo(Path.Combine(args[1],"Ultimate No Mercy.exe")){WorkingDirectory=args[1],UseShellExecute=false});
+                    app.Shutdown(client==null?1:0);
+                    return;
+                }
                 var pack=SmoothRoster.Open(args[2]);
                 Log("preparing "+pack.Title);
                 using var player=new EntrancePlayer(pack,Log,test);
@@ -252,7 +257,7 @@ internal sealed class EntrancePlayer:IDisposable
                 Log($"game exited {exit}");
             }catch(Exception e){
                 exit=1;
-                if(test)Log(e.ToString());else MessageBox.Show(e.Message,"No Mercy Forge • Smooth Play");
+                if(test)Log(e.ToString());else MessageBox.Show(e.Message,"No Mercy Forge");
             }finally{app.Shutdown(exit);}
         };
         app.Run();

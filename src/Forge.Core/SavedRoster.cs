@@ -64,7 +64,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
             c.Edits.Replace(a,t,t with{Rgba=p});
         }
     }
-    public string Export(Dictionary<string,string> paths,string dest,bool game,string? target,CancellationToken token,IProgress<string>? log=null,string? hdFolder=null){
+    public string Export(Dictionary<string,string> paths,string dest,bool game,string? target,CancellationToken token,IProgress<string>? log=null,string? hdFolder=null,IReadOnlyDictionary<string,Surface>? hdMaps=null){
         Validate();
         if(game){
             Require(CopyExport.Protocol(dest)==2,"Choose the HD folders v2 engine.");
@@ -84,7 +84,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         }
         if(HdUndisputed){
             log?.Report("Reading original SYM HD Undisputed textures for the WWF Championship");
-            discs[TitleDisc].WorldTitleOverride=Undisputed.Read(discs["OriginalSYM"],hdFolder,token);
+            discs[TitleDisc].WorldTitleOverride=Undisputed.Read(discs["OriginalSYM"],hdFolder,token,hdMaps);
         }
         int count=0;
         foreach(var (name,c) in discs){

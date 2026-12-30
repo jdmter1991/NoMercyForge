@@ -1,8 +1,8 @@
 <Window x:Class="Forge.Gui.RosterLists" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Forge   /   Export saved lists" Width="980" Height="866" MinHeight="570" MinWidth="780" Background="#101B2A" Foreground="#E7F1FF" WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14">
  <Window.Resources>
-  <Style TargetType="Button"><Setter Property="Padding" Value="14,7"/><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Background" Value="#D7E8FC"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="#112842"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-  <Style TargetType="TextBox"><Setter Property="Padding" Value="7,5"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+  <Style TargetType="Button"><Setter Property="Padding" Value="14,7"/><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Background" Value="#2B405A"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="#EEF5FF"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style TargetType="TextBox"><Setter Property="Background" Value="#0C1521"/><Setter Property="Foreground" Value="#E1EDFC"/><Setter Property="BorderBrush" Value="#334960"/><Setter Property="Padding" Value="7,5"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
  </Window.Resources>
  <DockPanel Margin="24">
   <StackPanel DockPanel.Dock="Top">
@@ -21,8 +21,8 @@
   <StackPanel Name="Actions" DockPanel.Dock="Bottom">
    <CheckBox Name="Goodfather" Margin="0,10,0,0" Foreground="White">Show The Goodfather first in the vanilla Godfather slot</CheckBox>
    <StackPanel Orientation="Horizontal" Margin="0,6"><CheckBox Name="Belts" VerticalAlignment="Center" Foreground="White">Export championship belts from</CheckBox><ComboBox Name="BeltDisc" Margin="10,0" Padding="6,3" SelectedIndex="0"><ComboBoxItem>SYM 2024 FIXES</ComboBoxItem><ComboBoxItem>Original SYM (PAL)</ComboBoxItem></ComboBox></StackPanel>
-   <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><CheckBox Name="HdWorld" IsEnabled="{Binding IsChecked,ElementName=Belts}" VerticalAlignment="Center" Foreground="White">HD Undisputed Championship from original SYM   •   WWF Championship only</CheckBox><Button Click="PickHD">Choose PNGs…</Button></StackPanel>
-   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button IsCancel="True">Close</Button><Button Name="Go" Background="#62E6BF" Click="Confirm" Padding="24,10">Export selected</Button></StackPanel>
+   <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><CheckBox Name="HdWorld" IsEnabled="{Binding IsChecked,ElementName=Belts}" VerticalAlignment="Center" Foreground="White">HD Undisputed Championship   •   SYM HD pack   •   WWF Championship only</CheckBox></StackPanel>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button IsCancel="True">Close</Button><Button Name="Go" Background="#62E6BF" Foreground="#09241F" Click="Confirm" Padding="24,10">Export selected</Button></StackPanel>
   </StackPanel>
   <Grid>
   <DockPanel Name="Running" Visibility="Collapsed">
@@ -37,7 +37,7 @@
    </StackPanel>
    <TextBox Name="Journal" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Padding="14" Background="#091421" Foreground="#E1F1FF" BorderThickness="0"/>
   </DockPanel>
-  <ListView Name="Rows" Background="#F4F8FD" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+  <ListView Name="Rows" Background="#141F2E" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto">
    <ListView.View><GridView AllowsColumnReorder="False">
     <GridViewColumn Width="44"><GridViewColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Click="Toggle" Padding="4"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
     <GridViewColumn Header="Source" Width="113" DisplayMemberBinding="{Binding Pick.Disc}"/>

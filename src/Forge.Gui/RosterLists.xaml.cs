@@ -56,7 +56,6 @@ public partial class RosterLists:Window
     static string HistoryFile=>Path.Combine(SavedRoster.Folder,"sources.local");
     readonly Dictionary<string,(long Timestamp,long Size,Catalog Source)> verified=new(StringComparer.OrdinalIgnoreCase);
     readonly CancellationTokenSource lifetime=new();
-    string? hdFolder;
     public Task ScanTask{get;private set;}=Task.CompletedTask;
     static IEnumerable<string> NearbyImages(string folder){
         try{return Directory.GetFiles(folder,"*.iso",SearchOption.TopDirectoryOnly);}
@@ -65,7 +64,7 @@ public partial class RosterLists:Window
     void Remember(){
         try{
             var paths=Paths().Values.Where(File.Exists);
-            File.WriteAllLines(HistoryFile,paths.Concat(hdFolder==null?[]:new[]{hdFolder}));
+            File.WriteAllLines(HistoryFile,paths);
         }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){ScanState.Text="Paths could not be saved. "+ex.Message;}
     }
     async Task Discover(string? chosen=null){
@@ -73,7 +72,6 @@ public partial class RosterLists:Window
         ScanState.Text="Checking disc images…";
         try{
             var remembered=File.Exists(HistoryFile)?File.ReadAllLines(HistoryFile):[];
-            hdFolder??=remembered.FirstOrDefault(Directory.Exists);
             var prior=Paths();
             var roots=prior.Values.Concat(remembered).Where(File.Exists).Select(p=>Path.GetDirectoryName(Path.GetFullPath(p))!)
                 .Prepend(AppContext.BaseDirectory).Append(Path.Combine(AppContext.BaseDirectory,"ISOs"))
@@ -109,12 +107,6 @@ public partial class RosterLists:Window
         }catch(OperationCanceledException){}
         catch(Exception ex){ScanState.Text=ex.Message;}
         finally{Go.IsEnabled=SourceTools.IsEnabled=true;}
-    }
-    void PickHD(object sender,RoutedEventArgs e){
-        var picker=new OpenFolderDialog{Title="Original SYM HD replacement PNGs"};
-        if(picker.ShowDialog(this)!=true)return;
-        hdFolder=picker.FolderName;HdWorld.IsChecked=Belts.IsChecked=true;Remember();
-        ScanState.Text="HD textures   /   "+hdFolder;
     }
     void Browse(object sender,RoutedEventArgs e){
         var picker=new OpenFileDialog{Filter="PS2 disc image|*.iso"};
@@ -184,8 +176,7 @@ public partial class RosterLists:Window
             foreach(var path in Paths())if(list.Needs(path.Key) && !File.Exists(path.Value))throw new InvalidDataException("Choose the "+path.Key+" disc.");
             if(MessageBox.Show(this,$"Export {list.Items.Length} wrestlers"+(list.Titles?" and SYM titles":"")+"? Matching Forge entries will be replaced.\n\n"+Destination.Text,"Export saved list",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             var paths=Paths();
-            if(list.HdUndisputed && !Directory.Exists(hdFolder??Path.Combine(AppContext.BaseDirectory,"TexturePacks","SYM-Titles")))
-                throw new InvalidDataException("Choose the original SYM HD PNG folder first.");
+            var hdMaps=list.HdUndisputed?TitleTextures.UndisputedMaps():null;
             Remember();
             active=new CancellationTokenSource();var token=active.Token;
             Actions.Visibility=SourceTools.Visibility=Rows.Visibility=Back.Visibility=Done.Visibility=Visibility.Collapsed;
@@ -202,7 +193,7 @@ public partial class RosterLists:Window
                 if(message.StartsWith("Verifying"))Meter.IsIndeterminate=true;
             });
             try{
-                Summary=await Task.Run(()=>list.Export(paths,destination,gameMode,target,token,progress,hdFolder),token);
+                Summary=await Task.Run(()=>list.Export(paths,destination,gameMode,target,token,progress,hdMaps:hdMaps),token);
                 Meter.Value=Meter.Maximum;
                 Activity.Text=$"Export complete   /   {list.Items.Length} wrestlers"+(list.Titles?" and five championships":"");
                 Write(Activity.Text);Write(Summary);

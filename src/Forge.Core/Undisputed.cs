@@ -5,8 +5,21 @@ namespace Forge.Core;
 internal static class Undisputed
 {
     // Only the two PAL material maps. No user art is embedded in the binary.
-    public static Asset Read(Catalog source,string? folder,CancellationToken cancel){
+    public static Asset Read(Catalog source,string? folder,CancellationToken cancel,IReadOnlyDictionary<string,Surface>? maps=null){
         Require(source.Pal && source.Reviewed,"The HD Undisputed option needs original PAL SYM.");
+        if(maps!=null){
+            Require(maps.ContainsKey("n70") && maps.ContainsKey("n70_2"),"Missing HD Undisputed strap or plate.");
+            var previous=source.TitleTextures;
+            bool enabled=source.UseHdTitles;
+            try{
+                source.TitleTextures=maps;
+                source.UseHdTitles=true;
+                return TitleModels.Read(source,"0172");
+            }finally{
+                source.TitleTextures=previous;
+                source.UseHdTitles=enabled;
+            }
+        }
         string root=string.IsNullOrEmpty(folder)?Path.Combine(AppContext.BaseDirectory,"TexturePacks","SYM-Titles"):folder;
         Require(Directory.Exists(root),"Choose a SYM title PNG folder with the Undisputed strap and plate.");
         Surface ReadMap(string prefix,string name,int height){

@@ -32,7 +32,9 @@ public partial class MainWindow:Window
     static readonly string[] kinds=["Wrestler","Accessory","Belt","Stage","Prop","Export"];
     [STAThread] public static void Main(string[] args){
         if(args.Length==2 && args[0]=="--session" && int.TryParse(args[1],out var pid)){Environment.ExitCode=Session(pid);return;}
-        var app=new Application();
+#pragma warning disable WPF0001 // WPF marks setting ThemeMode in code as experimental.
+        var app=new Application { ThemeMode=ThemeMode.Dark };
+#pragma warning restore WPF0001
         app.DispatcherUnhandledException+=(_,e)=>{MessageBox.Show(e.Exception.Message,"No Mercy Forge");e.Handled=true;};
 
         if(args.Length>0 && args[0]=="--play"){EntrancePlayer.Run(app,args);return;}

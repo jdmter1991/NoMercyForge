@@ -18,7 +18,14 @@ internal static class TitleTextures
         ("n75","8c58c07e","344bf4e2","3304284b"),
         ("n78","ccb4a9d3","d46065c4","6d8d14ed")
     ];
-    public static string Pack(Catalog c)=>Path.Combine(AppContext.BaseDirectory,"TexturePacks",c.Hctp?"HCTP-Titles":"SYM-Titles");
+    static string SymPack=>Path.Combine(AppContext.BaseDirectory,"TexturePacks","SYM-Titles");
+    public static string Pack(Catalog c)=>c.Hctp?Path.Combine(AppContext.BaseDirectory,"TexturePacks","HCTP-Titles"):SymPack;
+    static IReadOnlyDictionary<string,Surface>? loadedSym;
+    public static IReadOnlyDictionary<string,Surface> UndisputedMaps(){
+        if(loadedSym is {} current)return current;
+        if(!Directory.Exists(SymPack))throw new InvalidDataException("Load the SYM HD pack in Title belts or install it in "+SymPack);
+        return ReadSym(SymPack,true);
+    }
     // HCTP HD 2.1, matched against SLUS-20787 palettes. Prefer PNG when both are supplied.
     static readonly (string Model,bool Strap,string FileName)[] pain=[
         ("2001",true,"adfd1d385381abc7-157bd21dd7c4a239-00005e13.dds"),
@@ -78,6 +85,10 @@ internal static class TitleTextures
     public static void Load(Catalog c,string path){
         if(c.Reviewed && c.Hctp){LoadPain(c,path);return;}
         if(!c.Reviewed || !c.Pal)return;
+        var pack=ReadSym(path,false);
+        c.TitleTextures=loadedSym=pack;
+    }
+    static IReadOnlyDictionary<string,Surface> ReadSym(string path,bool worldOnly){
         var files=Directory.GetFiles(path,"*.png");
         var textures=new Dictionary<string,Surface>();
         foreach(var (material,strap,plate,icon) in maps){
@@ -87,9 +98,10 @@ internal static class TitleTextures
                 if(matching.Length!=1)throw new InvalidDataException($"Expected one PNG starting with {prefix} for {name}.");
                 textures[name]=Png(matching[0],name,aspect,2048);
             }
-            Read(strap,material,2);Read(plate,material+"_2",1);Read(icon,material+"_icon",1,true);
+            Read(strap,material,2);Read(plate,material+"_2",1);if(worldOnly)break;
+            Read(icon,material+"_icon",1,true);
         }
-        c.TitleTextures=textures;
+        return textures;
     }
 }
 

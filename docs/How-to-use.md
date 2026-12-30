@@ -6,11 +6,27 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 
 ## 1. Prepare your files
 
-1. Download **NoMercyForge-0.6.0-win-x64.zip** under release assets. Extract the ZIP where you want the tool installed. It contains one `NoMercyForge` folder. Open `NoMercyForge.exe` inside it.
-2. Run your own portable Ultimate No Mercy build once. Complete its normal ROM setup and reach the main menu. Close the game.
-3. Locate your **WWF No Mercy (USA) (Rev 1)** ROM. Forge can read the original .z64, .v64 or .n64. For automatic detection, keep it beside the ISO or in the game's roms folder. You can also use **Choose ROM…** under **Moves + CPU**. The ROM supplies move data and CPU settings.
-4. Choose your source ISO. Use **SYM 2024 FIXES** or reviewed NTSC Shut Your Mouth for mapped entrances, themes and TitanTrons. Reviewed PAL SYM supports models and mapped entrance pieces. Reviewed NTSC Here Comes the Pain supports models and up to four full outfits. HCTP entrance gear and media are unmapped. Opening an archive in PAC Editor does not establish that its game supports roster conversion.
-5. Choose a writable output directory with room for models and media. A portable example is `D:\ForgeExports\SYM`. The app and release do not include game files.
+### Windows x64 downloads
+
+| Download | Where it goes |
+| --- | --- |
+| [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
+| [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
+| [Forge 0.6.0 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.0/NoMercyForge-0.6.0-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.0) | Extract the NoMercyForge folder separately. |
+
+The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
+
+### Install the matched versions
+
+1. Run Ultimate No Mercy 0.88.1 once with your own **WWF No Mercy (USA) (Rev 1)** ROM. Reach the main menu, quit and duplicate the complete game folder. Keep the original as a backup.
+2. Extract the HD ZIP separately. From its `UNM-HD` folder, copy only `Ultimate No Mercy.exe` into the duplicate, replacing the executable there. For future game updates, wait for a matching HD version.
+3. Extract Forge separately and run **NoMercyForge.exe**. Open your supported PS2 ISO, select **Ultimate No Mercy folder** and browse to the duplicate containing the HD executable. Keep the game closed during export.
+
+### Prepare the export
+
+1. Locate your **WWF No Mercy (USA) (Rev 1)** ROM. Forge can read the original .z64, .v64 or .n64. For automatic detection, keep it beside the ISO or in the game's roms folder. You can also use **Choose ROM…** under **Moves + CPU**. The ROM supplies move data and CPU settings.
+2. Choose your source ISO. Use **SYM 2024 FIXES** or reviewed NTSC Shut Your Mouth for mapped entrances, themes and TitanTrons. Reviewed PAL SYM supports models and mapped entrance pieces. Reviewed NTSC Here Comes the Pain supports models and up to four full outfits. HCTP entrance gear and media are unmapped. Opening an archive in PAC Editor does not establish that its game supports roster conversion.
+3. Choose a writable output directory with room for models and media. A portable example is `D:\ForgeExports\SYM`. The app and release do not include game files.
 
 ## 2. Load a source and pick a destination
 
@@ -51,7 +67,9 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 
 ## Native folder export
 
-1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy/tree/hd-folder-support). Use the same game version as the engine build.
+After exporting, follow these steps to verify your installation. Close Forge and run **Ultimate No Mercy.exe** directly. Enable **Full Entrances**, **Smooth Motion** and texture packs for title graphics. Check Superstar Select for your source category. You can play without Forge or the source ISO. To roll back, start the untouched original installation.
+
+1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1). Use the same game version as the engine build.
 2. Open your own ISO. Choose **Export wrestlers…**, check only the entries you want, and review the media and outfit columns. Leave the separate source-game category checked to keep the original roster. For an existing slot, turn that option off and choose its replacement.
 3. Export titles and supported arenas separately to the same destination. The arena layout and title graphics use the existing game loaders. Turn on texture packs and full entrances in the game. A title picture replacement changes waist and menu art. It does not create an extra championship slot or guarantee a new 3D belt on every champion.
 4. Close Forge. Start Ultimate No Mercy.exe normally. The V2 client reads the collection at startup, binds models when slots change and plays mapped media itself. Keep the initialized game and exported files. The source ISO is needed only for conversion.

@@ -1,6 +1,6 @@
 # Historical V1 prototypes
 
-For current native folder support use the [maintained engine branch](https://github.com/jdmter1991/ultimate-no-mercy/tree/hd-folder-support). The following patches are historical and are not required for V2.
+For current native folder support use the [HD engine release](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1). The following patches are historical and are not required for V2.
 
 # Optional engine integration
 

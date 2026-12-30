@@ -2,9 +2,17 @@
 
 A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth and Here Comes the Pain and the Ultimate No Mercy PC port. The C# library, desktop app and CLI read local files. The portable tool includes the .NET runtime. It contains no game, ROM, game-derived graphics, videos or music.
 
-## [Windows guide](docs/How-to-use.md)
+## Windows x64 downloads
 
-[Download No Mercy Forge for Windows](https://github.com/jdmter1991/NoMercyForge/releases/latest). One download includes the editor, exporter and optional launch helper.
+| Download | Where it goes |
+| --- | --- |
+| [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
+| [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
+| [Forge 0.6.0 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.0/NoMercyForge-0.6.0-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.0) | Extract the NoMercyForge folder separately. |
+
+The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
+
+[Step-by-step Windows guide](https://github.com/jdmter1991/NoMercyForge/blob/main/docs/How-to-use.md)
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
@@ -12,12 +20,13 @@ Open **Export wrestlers…**, check the desired rows and confirm. **Separate sou
 
 ## Start here
 
-1. Extract the ZIP to your preferred location. It creates a single `NoMercyForge` folder containing `NoMercyForge.exe` and its dependencies. Use an initialized, separate portable copy of Ultimate No Mercy. Let it import your WWF No Mercy (USA) (Rev 1) ROM once and close it.
-2. Open `NoMercyForge.exe` and choose your ISO. Select **Forge export folder** to write beside Forge in `Export`, or **Ultimate No Mercy folder** to write directly into the initialized game.
-3. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves unless you opt in to changes. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI.
-4. Use **Export wrestler** for a single wrestler. Pick **This outfit only** to keep just the selected look. Every mapped outfit receives its own entrance gear. The full-detail body stays active for the whole match.
-5. Open **Title belts** to preview or export championship textures.
-6. Enable **Smooth Motion** and **Full Entrances** in Ultimate No Mercy.
+1. Run Ultimate No Mercy 0.88.1 once with your own **WWF No Mercy (USA) (Rev 1)** ROM. Reach the main menu, quit and duplicate the complete game folder. Keep the original as a backup.
+2. Extract the HD ZIP separately. From its `UNM-HD` folder, copy only `Ultimate No Mercy.exe` into the duplicate, replacing the executable there. For future game updates, wait for a matching HD version.
+3. Extract Forge separately and run **NoMercyForge.exe**. Open your supported PS2 ISO, select **Ultimate No Mercy folder** and browse to the duplicate containing the HD executable. Keep the game closed during export.
+4. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves unless you opt in to changes. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI.
+5. Use **Export wrestler** for a single wrestler. Pick **This outfit only** to keep just the selected look. Every mapped outfit receives its own entrance gear. The full-detail body stays active for the whole match.
+6. Open **Title belts** to preview or export championship textures.
+7. Close Forge and run **Ultimate No Mercy.exe** directly. Enable **Full Entrances**, **Smooth Motion** and texture packs for title graphics. Check Superstar Select for your source category. You can play without Forge or the source ISO. To roll back, start the untouched original installation.
 
 ## Play after export
 
@@ -29,7 +38,7 @@ Copy the contents of Export, including dot-prefixed files, into the game folder.
 
 ## Native folder export
 
-1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy/tree/hd-folder-support). Use the same game version as the engine build.
+1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1). Use the same game version as the engine build.
 2. Open your own ISO. Choose **Export wrestlers…**, check only the entries you want, and review the media and outfit columns. Leave the separate source-game category checked to keep the original roster. For an existing slot, turn that option off and choose its replacement.
 3. Export titles and supported arenas separately to the same destination. The arena layout and title graphics use the existing game loaders. Turn on texture packs and full entrances in the game. A title picture replacement changes waist and menu art. It does not create an extra championship slot or guarantee a new 3D belt on every champion.
 4. Close Forge. Start Ultimate No Mercy.exe normally. The V2 client reads the collection at startup, binds models when slots change and plays mapped media itself. Keep the initialized game and exported files. The source ISO is needed only for conversion.

@@ -219,10 +219,12 @@ public partial class MainWindow:Window
             var source=SourcePath.Text;
             var opened=await Task.Run(()=>new Catalog(source,token),token);
             catalog=opened;
-            TitleTextureTools.Visibility=opened.Pal?Visibility.Visible:Visibility.Collapsed;
+            TitlePackFolder.Content=opened.Hctp?"Load pack…":"Load PNGs…";
+            TitleTextureTools.Visibility=opened.Pal || opened.Hctp?Visibility.Visible:Visibility.Collapsed;
             HdTitles.IsChecked=false;
-            if(opened.Pal && Directory.Exists(TitleTextures.Pack)){
-                try{await Task.Run(()=>TitleTextures.Load(opened,TitleTextures.Pack),token);}
+            var pack=TitleTextures.Pack(opened);
+            if((opened.Pal || opened.Hctp) && Directory.Exists(pack)){
+                try{await Task.Run(()=>TitleTextures.Load(opened,pack),token);}
                 catch(Exception ex) when(ex is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException){
                     MessageBox.Show(this,ex.Message,"Optional HD pack skipped");
                 }
@@ -299,6 +301,7 @@ public partial class MainWindow:Window
                         note=$"W13W round trip   •   {b.Scene.Vertices.Length:N0} vertices   •   {f.Mapped} mapped joints   •   {f.Inherited} inherited\nNeutral error {f.MaxBindError:G3}   •   maximum discarded influence {f.MaxDroppedWeight:P2}";
                     }catch(Exception ex){note="Export blocked. "+ex.Message;}
                 }else note=item.Kind switch{
+                    "Belt" when c.Hctp && c.UseHdTitles=>TitleTextures.Status(c,item.Id)+" • Use Title belts to assign and export this model.",
                     "Belt"=>"Use Title belts to replace corresponding No Mercy championships. Save package creates local previews.",
                     "Stage" when c.Hctp=>ArenaExport.Supported(item)?"Experimental W13A export via Export folder. Stock ring and collision. Unresolved textures and unsupported effects are omitted.":"Stage preview and GLB only. No supported ring layout.",
                     "Stage"=>"Surroundings only. No Mercy supplies the playable ring. Stage 0000 can be added as a selectable W13A arena.",

@@ -19,7 +19,7 @@ public partial class TitleReview:Window
         var ids=TitleModels.Defaults(c);
         return ids.Select((id,i)=>{
             var belt=c.Decode(c.Find("BG/SOBJ/"+id));
-            var art=Viewer.Pixels(BeltArt.Create(belt).MenuHD);
+            var art=Viewer.Pixels(TitleModels.Pictures(belt).MenuHD);
             var held=recorded.Where(x=>x.Slot==new[]{"world","tag","ic","european","hardcore"}[i]).ToArray();
             string Display(string id)=>id==Package.Hollywood?"Hollywood Hulk Hogan":c.Roster.FirstOrDefault(e=>Package.Candidate(e)==id)?.Name??id.Replace('_',' ');
             var label=held.Length==0?"No holder recorded":string.Join(" + ",held.Select(r=>Display(r.Holder)));
@@ -50,9 +50,9 @@ public partial class TitleReview:Window
             ExportTitles.Content="Export 5 title textures";
             TitleInfo.Text=(c.Pal?"PAL disc":"HCTP")+" • Menu and waist textures only. The 3D fitting is a preview. Saved champions and entrance files stay unchanged.";
         }
-        HdPack.Visibility=c.Pal?Visibility.Visible:Visibility.Collapsed;
+        HdPack.Visibility=c.Pal || c.Hctp?Visibility.Visible:Visibility.Collapsed;
         HdPack.IsEnabled=c.TitleTextures.Count>0;
-        PackIcon.Visibility=c.TitleTextures.Count>0?Visibility.Visible:Visibility.Collapsed;
+        PackIcon.Visibility=c.Pal && c.TitleTextures.Count>0?Visibility.Visible:Visibility.Collapsed;
         HdPack.IsChecked=c.UseHdTitles;
         rows=options;
         models=c.Entries.Where(x=>x.Kind=="Belt" && x.Length>0).OrderBy(x=>x.Id).ToArray();
@@ -68,7 +68,7 @@ public partial class TitleReview:Window
         Viewer.Draw(Orbit,row.Belt,false,false,false,-1,false);
         yaw=pitch=0;zoom=DefaultZoom();View(s,e);
         int n=++revision;
-        SelectedTitle.Text=row.Title;MenuArt.Source=row.Picture;Wearer.Text=row.Caption+(source.UseHdTitles?(row.Belt.Source.Id=="0077"?"   •   Original Big Gold artwork":"   •   HD pack"):"");
+        SelectedTitle.Text=row.Title;MenuArt.Source=row.Picture;Wearer.Text=row.Caption+(source.UseHdTitles?"   •   "+TitleTextures.Status(source,row.Belt.Source.Id):"");
         Preview.Source=null;views=null;Loading.Text="Fitting belt…";View(s,e);
         try{
             var output=await Task.Run(()=>BeltExport.Previews(row.Belt,Package.Entrance(source,row.Wearer)??source.Decode(row.Wearer),400));

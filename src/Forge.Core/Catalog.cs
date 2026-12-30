@@ -304,9 +304,13 @@ public sealed class Catalog
         if(!Hctp && (entry.Key=="CH/EMD/0029" || Pal && entry.Key is "CH/EMD/0024" or "CH/EMD/0025") && id==2 && scene.TextureNames.Contains("hhh13") &&
             !textures.Any(t=>string.Equals(t.Name,"hhh13",StringComparison.OrdinalIgnoreCase)))
             textures.Add(SymTexture.Decode(Member(Find("CH/EMD/0022"),9)).Single(t=>t.Name=="hhh13"));
-        if(Pal && UseHdTitles && !baseTextures && entry.Kind=="Belt" && entry.Id!="0077"){
-            for(int i=0;i<textures.Count;i++)
-                if(TitleTextures.TryGetValue(textures[i].Name,out var hd))textures[i]=TitleModels.SolidMaterial(hd);
+        if((Pal || Hctp) && UseHdTitles && !baseTextures && entry.Kind=="Belt" && entry.Id!="0077"){
+            for(int i=0;i<textures.Count;i++){
+                var map=textures[i];
+                var key=Hctp?PainTitles.Key(entry.Id,map.Width==2*map.Height):map.Name;
+                if(TitleTextures.TryGetValue(key,out var hd))
+                    textures[i]=TitleModels.SolidMaterial(hd with {Name=map.Name});
+            }
         }
         Edits.Apply(entry,id,textures);
         if(!baseTextures && Reviewed && !Hctp && entry.Kind=="Accessory" && entry.Id is "0326" or "0327" or "0328")

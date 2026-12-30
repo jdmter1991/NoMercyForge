@@ -114,7 +114,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel>
             <DockPanel><TextBlock FontWeight="Bold" FontSize="18" Text="No Mercy export"/><Button HorizontalAlignment="Right" FontSize="12" Background="#2A5057" Padding="10,6" Name="TitleButton" Click="Titles">Assign belts</Button></DockPanel>
-            <DockPanel Name="TitleTextureTools" Visibility="Collapsed" Margin="0,6,0,0"><Button DockPanel.Dock="Right" FontSize="12" Click="PickTitleTextures" Padding="9,5">Load PNGs…</Button><CheckBox Name="HdTitles" Content="HD title textures" Click="HdChanged"/></DockPanel>
+            <DockPanel Name="TitleTextureTools" Visibility="Collapsed" Margin="0,6,0,0"><Button Name="TitlePackFolder" DockPanel.Dock="Right" FontSize="12" Click="PickTitleTextures" Padding="9,5">Load PNGs…</Button><CheckBox Name="HdTitles" Content="HD title textures" Click="HdChanged"/></DockPanel>
             <Button Content="Championship stories…" Click="Stories" Margin="0,9,0,2" Background="#27485B" Foreground="#A1F9EB"/><TextBlock Text="SELECTED WRESTLER" TextTrimming="CharacterEllipsis" Name="TargetLabel" Margin="0,8,0,5" Style="{StaticResource label}"/>
             <StackPanel Name="ArenaTools" Visibility="Collapsed">
               <TextBlock Text="ARENA CROWD" Style="{StaticResource label}" Margin="0,6"/>

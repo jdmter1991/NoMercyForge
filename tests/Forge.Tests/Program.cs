@@ -41,6 +41,15 @@ internal static class Program
         var material=TitleModels.SolidMaterial(png);
         Check(material.Rgba.SequenceEqual(new byte[]{3,4,5,255,6,7,8,255,9,10,11,255}) && png.Rgba[3]==128 && png.Rgba[11]==0,"opaque leather without changing pack");
         Check(Enumerable.Range(2001,27).Count(n=>TitleModels.PainName(n.ToString())!=null)==26 && TitleModels.PainName("2012")=="European","HCTP props and closed title models");
+        Check(PainTitles.Key("2001",false)==PainTitles.Key("2019",false) &&
+            PainTitles.Key("2019",false)!=PainTitles.Key("2020",false) &&
+            PainTitles.Art("2012")!="2003" && PainTitles.Art("2014")!="2005","HCTP aliases and distinct plates");
+        var dds=new byte[128+128*128];
+        "DDS "u8.CopyTo(dds);dds[4]=124;dds[12]=dds[16]=128;"DXT5"u8.CopyTo(dds.AsSpan(84));
+        dds[137]=248;dds[138]=31;dds[140]=0xe4;
+        var bc=PainTitles.DecodeDds("plate",dds,false);
+        Check(bc.Rgba.Take(16).SequenceEqual(new byte[]{255,0,0,255,0,0,255,255,170,0,85,255,85,0,170,255}),"BC3 color survives transparent material");
+        try{PainTitles.DecodeDds("plate",dds.AsSpan(0,dds.Length-1),false);throw new Exception("Truncated BC3 accepted");}catch(InvalidDataException){}
         string[] ids=["0070","0071","0072","0073","0075","0077","0078","0172","0173","0174","0175","0176","0177"];
         foreach(bool fixes in new[]{false,true}){
             Check(ids.All(i=>TitleModels.Name(i,fixes)!=null) && ids.Count(TitleModels.Flat)==7,"seven props and six waist models");

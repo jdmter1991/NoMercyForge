@@ -177,6 +177,10 @@ For a bug report include the Forge version, client build, disc profile, model ID
 
 ### Optional HD title textures
 
+For **Here Comes the Pain (SLUS-20787)**, extract your HCTP HD 2.1 archive. Open the reviewed disc, choose **Load pack…** and select the extracted **SLUS-20787/replacements** folder. For automatic detection, place the 17 matching files listed in [TitleTextures.cs](../src/Forge.Gui/TitleTextures.cs) or the replacements folder inside `TexturePacks/HCTP-Titles` beside NoMercyForge.exe. The source pack is optional and supplied separately.
+
+Enable **HD title textures** in the browser or title assignment window. Review the selected model, assign it to a No Mercy title and export. The setting affects both waist and menu pictures. WWE, US, Hardcore, Women's, WWE Tag Team, Cruiserweight, World Heavyweight and World Tag Team have HD straps and plates. Intercontinental retains its disc strap with the HD plate. European and the alternate Women's model retain their original art. Switching off HD restores the disc artwork for subsequent exports.
+
 For the reviewed PAL original, put the matching PCSX2 PNGs in `TexturePacks/SYM-Titles` beside the portable editor, or use **Load PNGs…** in No Mercy export. The editor detects this pack when you open the disc. Use **HD title textures** to compare against disc art in the browser or Assign belts. The selector affects all matching models on that disc. FIXES and Big Gold retain their own textures. Six optional padded icons are available in the preview dropdown. The stock game uses the rendered strap and plate for its full-width menu picture.
 
 The public build includes the loader. Supply your own pack. The plate and strap pairs must use their PCSX2 filenames. The 8-character filename prefixes in `src/Forge.Gui/TitleTextures.cs` identify the supported set.

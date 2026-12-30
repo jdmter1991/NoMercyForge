@@ -2,7 +2,7 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.3) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.4) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
@@ -12,7 +12,7 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.3 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.3/NoMercyForge-0.6.3-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.3) | Extract the NoMercyForge folder separately. |
+| [Forge 0.6.4 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.4/NoMercyForge-0.6.4-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.4) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 
@@ -177,9 +177,31 @@ For a bug report include the Forge version, client build, disc profile, model ID
 
 ### Optional HD title textures
 
-For **Here Comes the Pain (SLUS-20787)**, extract your HCTP HD 2.1 archive. Open the reviewed disc, choose **Load pack…** and select the extracted **SLUS-20787/replacements** folder. For automatic detection, place the 17 matching files listed in [TitleTextures.cs](../src/Forge.Gui/TitleTextures.cs) or the replacements folder inside `TexturePacks/HCTP-Titles` beside NoMercyForge.exe. The source pack is optional and supplied separately.
+#### Here Comes the Pain HD 2.1 (SLUS-20787)
 
-Enable **HD title textures** in the browser or title assignment window. Review the selected model, assign it to a No Mercy title and export. The setting affects both waist and menu pictures. WWE, US, Hardcore, Women's, WWE Tag Team, Cruiserweight, World Heavyweight and World Tag Team have HD straps and plates. Intercontinental retains its disc strap with the HD plate. European and the alternate Women's model retain their original art. Switching off HD restores the disc artwork for subsequent exports.
+The ZIP includes the texture loader. Supply your own HCTP HD 2.1 pack and original supported HCTP disc. The title loader does not read a .7z directly.
+
+1. Extract the HD archive. Find `WWE HERE COMES THE PAIN 2.1/SLUS-20787/replacements`. Keep the original filenames and extensions, including both PNG and DDS files.
+2. Open the reviewed HCTP ISO in **NoMercyForge.exe**. In the export panel choose **Load pack…** and select that **replacements** folder. For automatic detection on future launches, put the folder or just the 17 files below in `TexturePacks/HCTP-Titles` beside **NoMercyForge.exe** and reopen the disc. Use the separate SYM folder for SYM.
+3. Enable **HD title textures**. Open **Title belts**, choose each destination slot and assign a source model. Check the preview label for HD coverage. Turning the option off restores disc art for the next export.
+4. Export to your game or an export folder. If using a folder, copy the contents of **Export** into the game directory, retaining the **texturepacks** structure. Only one Forge title set occupies those five slots at a time. Back up any existing custom set first.
+5. The export contains five menu and five waist pictures. Champion saves and entrance models stay unchanged. All eight complete sets include a strap and center plate. Intercontinental retains its original strap. European and the alternate Women's model retain both original maps.
+
+If HD is unavailable, confirm the disc region and check the folder for missing files. Keep the two DDS files as DDS. Selecting **Load pack…** again reports the missing filename.
+
+| Title | Strap | Center plate |
+| --- | --- | --- |
+| WWE | `adfd1d385381abc7-157bd21dd7c4a239-00005e13.dds` | `659b39c5cf838d4c-55fa97bb74f4f405-00005dd3.png` |
+| Intercontinental | Disc | `46a57f79b0cf136a-ce9c6f9297153b11-00005dd3.png` |
+| United States | `981923e0cd3cf121-114a5917642c101f-00005e13.dds` | `1f2c036259c89647-287d9e46233c2ce6-00005dd3.png` |
+| Hardcore | `6f138455f0aef128-9b4c735a49fde1ff-00005e13.png` | `b7e6d3f9d9d38805-7ceb36a8b5c6aa1f-00005dd3.png` |
+| Women’s | `591deb839f49c03d-aaf01db80843d266-00005e13.png` | `35b3927112643f75-3c10f7e8d321c833-00005dd3.png` |
+| WWE Tag Team | `b4cf5aacf1b23ee9-4b98baa2dc913436-00005e13.png` | `321ee1d8e21dccfa-cf9fc41ca50c2f8d-00005dd3.png` |
+| Cruiserweight | `cae31e7941dddaea-c812e859e98ab23f-00005e13.png` | `2f4fa3d07a40888e-31a93870cbe8f58a-00005dd3.png` |
+| World Heavyweight | `97faac61d8725eb2-b618d164fdd29641-00005e13.png` | `2f80e3e4821f2c2d-bd8ed5ae88059240-00005dd3.png` |
+| World Tag Team | `b51419e8be6d4123-31f9a351918c501e-00005e13.png` | `d695e04582874be6-48d70666535497c4-00005dd3.png` |
+
+#### Shut Your Mouth PAL
 
 For the reviewed PAL original, put the matching PCSX2 PNGs in `TexturePacks/SYM-Titles` beside the portable editor, or use **Load PNGs…** in No Mercy export. The editor detects this pack when you open the disc. Use **HD title textures** to compare against disc art in the browser or Assign belts. The selector affects all matching models on that disc. FIXES and Big Gold retain their own textures. Six optional padded icons are available in the preview dropdown. The stock game uses the rendered strap and plate for its full-width menu picture.
 

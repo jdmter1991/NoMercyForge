@@ -4,11 +4,13 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 ## Windows x64 downloads
 
+**New in 0.6.4** · [Load HCTP HD belt textures](docs/How-to-use.md#optional-hd-title-textures) from your own extracted HD 2.1 pack.
+
 | Download | Where it goes |
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.3 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.3/NoMercyForge-0.6.3-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.3) | Extract the NoMercyForge folder separately. |
+| [Forge 0.6.4 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.4/NoMercyForge-0.6.4-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.4) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 

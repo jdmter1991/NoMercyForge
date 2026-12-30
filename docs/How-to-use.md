@@ -2,7 +2,7 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.2) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.3) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
@@ -12,7 +12,7 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.2 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.2/NoMercyForge-0.6.2-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.2) | Extract the NoMercyForge folder separately. |
+| [Forge 0.6.3 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.3/NoMercyForge-0.6.3-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.3) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 
@@ -66,6 +66,9 @@ The HD download is an **executable upgrade** for 0.88.1. Keep the base package's
 ### Engine detection
 
 ### Replacing Benoit and shared costumes
+
+**Upgrading to 0.6.3**
+Re-export the affected wrestlers to update existing collections. Use your Rev 1 ROM and check **Moves + CPU** before exporting. Jerry Lawler, Jim Ross, Ivory, Debra, Earl Hebner and Michael Cole now have separate suggested moves and CPU tendencies. Forge uses native substitutions for moves that lack an exact match and keeps the base moves in unmapped slots. Lawler uses his own Type's height preset. Re-export Goldberg and Scott Steiner from HCTP to apply their corrected sizes.
 
 With the HD engine installed, choose **Ultimate No Mercy folder**, open **Export wrestlers…**, turn off **Separate source-game category**, select **Chris Benoit** and export. Restart the game and check **WWF No Mercy → Superstars 1**. On a base 0.88.1 installation, Forge routes the visible box to the HD outfits while retaining the engine's original replacement record. Existing users can re-export Benoit over their Forge collection. The other wrestlers remain installed.
 

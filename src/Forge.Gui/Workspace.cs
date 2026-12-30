@@ -12,6 +12,9 @@ public abstract class Notify : INotifyPropertyChanged
 public sealed class Card(Entry entry) : Notify
 {
     public Entry Entry=>entry;
+    public System.Windows.Visibility PickVisibility{get;init;}=System.Windows.Visibility.Collapsed;
+    bool picked;
+    public bool Picked{get=>picked;set=>Set(ref picked,value);}
     public string Number{get;init;}="";
     public string Display=>entry.ReplacementName??entry.Name;
     public string Detail=>entry.Id+"    "+(entry.ReplacementName!=null?entry.Name:entry.Id=="0322"?"Hollywood":entry.Kind);

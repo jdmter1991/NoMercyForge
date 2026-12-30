@@ -42,6 +42,15 @@ The HD download is an **executable upgrade** for 0.88.1. Keep the base package's
 4. Check the destination and preview a wrestler. If the source is unrecognized, check the disc version before exporting.
 5. Choose **Export wrestlers…** at the top. The destination picker may appear before the roster review. Check the destination shown in the dialog.
 
+### HCTP Ultimate Edition V1 Free
+
+Open the patched USA ISO with the regular source picker. This build recognizes the V1 Final Update archive set. Keep the original ISO separate. Other patch revisions need their own verification.
+
+- Search for Sting (8000), André (search Andre, 8200), Ultimate Warrior (7700) or Road Dogg (4100).
+- Click a thumbnail to preview it. Check one to four looks per wrestler. Uncheck a look to make space for a fifth option. Checks last until the source is reloaded. **This outfit only** uses the preview for a single export.
+- Open **Export wrestlers** and select the wrestlers you want. Keep the separate game category enabled for HCTP ULTIMATE. Turn it off to use the stock replacements offered by Forge.
+- Verify modded outfits visually. Profile names can cover multiple personas. HCTP theme and titantron export are unavailable. Arena support is experimental.
+
 ## 3. Try Hogan against The Rock
 
 1. For a small mixed roster, turn **Separate source-game category** off. Use the search field to find Hogan. Check his row. Clear the search, find The Rock and check his row.

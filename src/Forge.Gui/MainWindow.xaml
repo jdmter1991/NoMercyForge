@@ -142,11 +142,12 @@
             <TextBlock Text="{Binding Advice}" Margin="0,5,0,4" TextWrapping="Wrap" FontSize="13" Foreground="#C0CFE3"/>
             <StackPanel Name="OutfitTools" Visibility="Collapsed">
               <DockPanel Margin="0,5,0,4"><TextBlock Name="SlotSummary" Style="{StaticResource label}" Text="OUTFIT SLOTS"/><CheckBox Name="OnlySelected" HorizontalAlignment="Right" FontSize="12" ToolTip="Single wrestler export only. Include matching entrance accessories when available.">This outfit only</CheckBox></DockPanel>
-              <ListBox Name="Attire" SelectionChanged="Outfit" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+              <ListBox Name="Attire" SelectionChanged="Outfit" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                 <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                 <ListBox.ItemTemplate><DataTemplate>
                   <StackPanel ToolTip="{Binding Entry.Variant}">
                     <Image Width="49" Height="49" Source="{Binding Thumb}"/>
+                    <CheckBox HorizontalAlignment="Center" Visibility="{Binding PickVisibility}" IsChecked="{Binding Picked,Mode=OneWay}" Click="PickUltimateLook" ToolTip="Include this outfit in single and batch exports"/>
                     <TextBlock Text="{Binding Number}" FontSize="12" Margin="0,3,0,0" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                     <TextBlock Text="{Binding Entry.Id}" FontSize="11" Foreground="#C9DAF1" HorizontalAlignment="Center"/>
                   </StackPanel>

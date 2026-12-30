@@ -55,7 +55,18 @@ public sealed class Catalog
     public bool Pal{get;private set;}
     internal readonly System.Collections.Concurrent.ConcurrentDictionary<string,float> StandingRatios=new();
     public string ModelPrefix=>Hctp?"hcp_":Pal?"pal_":"sym_";
-    public string Game=>Hctp?"Here Comes the Pain":"Shut Your Mouth";
+    public bool UltimateFree {get;}
+    readonly Dictionary<string,Entry[]> outfitPicks=new();
+    public Entry[] AvailableLooks(Entry e)=>Entries.Where(x=>x.Kind=="Wrestler" && x.Length>0 && x.Family==e.Family)
+        .OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+    public void PickLooks(Entry e,Entry[] picks){
+        Require(UltimateFree && picks.Length is >=1 and <=4 && picks.Distinct().Count()==picks.Length &&
+            picks.All(AvailableLooks(e).Contains),"Select one to four outfits from this wrestler.");
+        outfitPicks[e.Family]=picks.ToArray();
+    }
+    internal Entry[]? PickedLooks(Entry e)=>outfitPicks.GetValueOrDefault(e.Family)?.ToArray();
+    public const string UltimateGame="HCTP Ultimate Edition V1 Free";
+    public string Game=>UltimateFree?UltimateGame:Hctp?"Here Comes the Pain":"Shut Your Mouth";
     public string Volume {get;private set;}="";
     public bool Reviewed {get;private set;}
     public string Source {get;}
@@ -150,7 +161,8 @@ public sealed class Catalog
         foreach(string arc in archives.Keys.OrderBy(x=>x=="M"?0:1).ThenBy(x=>x,StringComparer.Ordinal)){
             cancel.ThrowIfCancellationRequested();
             var a=archives[arc];
-            Require(a.Size is >0 and <=100663296,"Archive size outside SYM limits");
+            // Ultimate Edition V1 has an expanded CH2. Only accept it after checking the full archive fingerprint below.
+            Require(a.Size is >0 and <=100663296 || (arc=="CH2" && a.Size==163569664),"Archive size outside SYM limits");
             using var file=File.OpenRead(a.Path);file.Position=a.Offset;
             using var digest=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             byte[] buf=new byte[1<<20];
@@ -171,7 +183,9 @@ public sealed class Catalog
         }
 
         Build=Convert.ToHexStringLower(fingerprint.GetHashAndReset());
-        Hctp=Build=="729a0ede8dba6929e82989174a7a0f387c1e6e5b5d62d8342667a797a337cc34";
+        UltimateFree=Build=="bfe4f2014ed258974e7b0bb419271407fd85599f3db1d41a01df5e24f16d1ff5";
+        Require(UltimateFree || !archives.TryGetValue("CH2",out var ch2) || ch2.Size<=100663296,"Unknown expanded CH2 archive");
+        Hctp=UltimateFree || Build=="729a0ede8dba6929e82989174a7a0f387c1e6e5b5d62d8342667a797a337cc34";
         Pal=Build=="030180b13b5950669d40e36815b3bc8bcb7092a752cee7bf18878c7a90a1527b";
         Reviewed=matched==5 || Hctp || Pal;
         foreach(var arc in archives.Keys.OrderBy(x=>x=="M"?0:1)){
@@ -238,7 +252,7 @@ public sealed class Catalog
                     name=names.GetValueOrDefault(id[..2],"Unassigned "+id[..2]);
                     kind=id.StartsWith("99")?"Data":id.EndsWith("0")?"Wrestler":"Accessory";
                     variant=kind=="Wrestler"?"HCTP attire "+id[2]:"HCTP layer "+id[3];
-                    if(id=="6300")name="Unverified duplicate of The Rock";
+                    if(!UltimateFree && id=="6300")name="Unverified duplicate of The Rock";
                 }else if(group=="CHAR" && bytes>=288){
                     name=Label(Read(a.Path,a.Offset+pos+248,40),0,40);
                     names[id]=name;kind="Profile";

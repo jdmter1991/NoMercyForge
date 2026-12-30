@@ -274,13 +274,33 @@ public partial class MainWindow:Window
         editing=item.Kind=="Wrestler"?item:null;
         ExportName.Text=editing==null?"":c.Edits.Name(item);
         var options=item.Kind=="Wrestler" && c.Reviewed?Package.Slots(c,item):[item];
-        var slots=options.Select((entry,i)=>new Card(entry){Number="Slot "+(i+1)}).ToArray();
+        bool pick=c.UltimateFree && item.Kind=="Wrestler";
+        var slots=(pick?c.AvailableLooks(item):options).Select((entry,i)=>new Card(entry){
+            Number=pick?"Look "+(i+1):"Slot "+(i+1),Picked=options.Contains(entry),
+            PickVisibility=pick?Visibility.Visible:Visibility.Collapsed}).ToArray();
         Attire.ItemsSource=slots;Attire.SelectedItem=slots.FirstOrDefault(x=>x.Entry.Id==item.Id)??slots[0];
         SlotSummary.Text=slots.Length+" OUTFIT SLOT"+(slots.Length==1?"":"S");
         OnlySelected.IsChecked=false;
         OnlySelected.Visibility=slots.Length>1?Visibility.Visible:Visibility.Collapsed;
         SlotNote.Text="Each outfit includes its mapped entrance accessories. Unmapped outfits use their ring gear.";
+        if(pick){
+            SlotSummary.Text=options.Length+" / 4 SELECTED";
+            SlotNote.Text="Check 1–4 looks for export. Uncheck one to swap it. This outfit only uses the preview for a single export.";
+        }
         if(item.Kind=="Wrestler")OutfitThumbs(c,slots);
+    }
+    void PickUltimateLook(object sender,RoutedEventArgs e){
+        if(sender is not CheckBox {DataContext:Card card} box || catalog?.UltimateFree!=true || Attire.ItemsSource is not Card[] cards)return;
+        var chosen=cards.Where(x=>x==card?box.IsChecked==true:x.Picked).Select(x=>x.Entry).ToArray();
+        if(chosen.Length is <1 or >4){
+            box.SetCurrentValue(CheckBox.IsCheckedProperty,(bool?)card.Picked);
+            SlotNote.Text=chosen.Length==0?"Keep at least one look selected.":"Four slots are full. Uncheck one before choosing another.";
+            return;
+        }
+        catalog.PickLooks(card.Entry,chosen);
+        card.Picked=box.IsChecked==true;
+        SlotSummary.Text=chosen.Length+" / 4 SELECTED";
+        SlotNote.Text="Export order   "+string.Join("   ",chosen.Select(x=>x.Id));
     }
     async void Outfit(object sender,SelectionChangedEventArgs e){
         if(Attire.SelectedItem is not Card card || catalog==null)return;

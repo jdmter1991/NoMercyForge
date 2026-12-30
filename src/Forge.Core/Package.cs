@@ -22,10 +22,11 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             "Create an independent wrestler before assigning a source category.");
         var profile=JsonNode.Parse(Files["wrestler.json"])!.AsObject();
         Require(!profile.ContainsKey("replaces") && !profile.ContainsKey("builtin"),"Invalid source-game entry.");
-        string id=(entry.Hctp?"hctp_":"sym_")+entry.Family+"_"+SafeId(entry.Name);
+        bool ultimate=game==Catalog.UltimateGame;
+        string id=(ultimate?"hctpu_":entry.Hctp?"hctp_":"sym_")+entry.Family+"_"+SafeId(entry.Name);
         id=id[..Math.Min(id.Length,63)].TrimEnd('_');
         profile["id"]=id;
-        profile["group"]=entry.Hctp?"HCTP 2003":"SHUT YOUR MOUTH";
+        profile["group"]=ultimate?"HCTP ULTIMATE":entry.Hctp?"HCTP 2003":"SHUT YOUR MOUTH";
         profile["source"]=new JsonObject{["game"]=game,["code"]=entry.Family};
         var files=new Dictionary<string,byte[]>(Files,Files.Comparer){
             ["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(profile)
@@ -42,7 +43,10 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
     public static Entry[] Slots(Catalog c,Entry e){
         Require(e.Kind=="Wrestler","Select a wrestler to resolve outfit slots");
         if(c.Hctp){
-            var looks=c.Entries.Where(x=>x.Kind=="Wrestler" && x.Family==e.Family).OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+            if(c.PickedLooks(e) is { } picks)return picks;
+            var looks=c.AvailableLooks(e);
+            if(c.UltimateFree && looks.Any(x=>!x.Id.EndsWith("90",StringComparison.Ordinal)))
+                looks=looks.Where(x=>!x.Id.EndsWith("90",StringComparison.Ordinal)).ToArray();
             Require(looks.Length>0,"Review HCTP attire slots");
             return looks.Take(4).ToArray();
         }

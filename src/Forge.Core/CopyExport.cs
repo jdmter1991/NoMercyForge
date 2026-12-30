@@ -192,28 +192,7 @@ public sealed class CopyExport : IDisposable
             }
             Directory.Delete(temp,true);
         }
-        if(!native){
-            File.WriteAllText(Path.Combine(active,"Ultimate No Mercy.cmd"),"""
-@echo off
-setlocal DisableDelayedExpansion
-pushd "%~dp0..\.."
-if not exist "Ultimate No Mercy.exe" (
-  echo Copy the contents of Export into the game folder first.
-  pause
-  popd
-  exit /b 1
-)
-if exist "NoMercyForge\NoMercyForge.exe" if exist "wrestlers\Forge\_media\" (
-  "NoMercyForge\NoMercyForge.exe" --play "%CD%" "%CD%\wrestlers\Forge"
-  popd
-  exit /b
-)
-set "WCW_MEDIA=0"
-"Ultimate No Mercy.exe"
-popd
-""".ReplaceLineEndings("\r\n")+"\r\n",System.Text.Encoding.ASCII);
-            FirstRoster=Path.Combine(Destination,Active);
-        }
+        if(!native)FirstRoster=Path.Combine(Destination,Active);
         File.WriteAllText(Path.Combine(active,Marker),Fingerprint(active));
         folders.Add(Active);
         Directory.Delete(Path.Combine(stage,SmoothExport.Root),true);

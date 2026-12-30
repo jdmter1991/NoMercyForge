@@ -60,9 +60,10 @@ public partial class MainWindow:Window
         OutputMode.SelectedIndex=1;
         GamePath.TextChanged+=(_,_)=>{CrowdStatus();if(FolderMode)return;game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
         SourcePath.TextChanged+=(_,_)=>{ExportButton.IsEnabled=false;BatchLabel.Text="LOAD SOURCE";};
+        Closed+=(_,_)=>RememberGame();
         Closing+=(_,ev)=>{if(busy){job.Cancel();ev.Cancel=true;vm.Status="Finishing the current operation safely…";}else thumbs.Cancel();};
         Loaded+=async (_,_)=>{
-            if(args.Length<1)return;
+            if(args.Length<1){RestoreGame();return;}
 
             if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
@@ -80,10 +81,10 @@ public partial class MainWindow:Window
     }
     async Task Work(string label,Func<CancellationToken,Task> run){
         if(busy)return;
-        Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
+        Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
         try{await run(job.Token);if(vm.Status==label)vm.Status="Ready";}
         catch(Exception ex){Error(ex);}
-        finally{Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
+        finally{Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
     }
     void Stop(object sender,RoutedEventArgs e){job.Cancel();thumbs.Cancel();}
     async void BrowsePac(object sender,RoutedEventArgs e){
@@ -153,7 +154,7 @@ public partial class MainWindow:Window
         if(previousFolderMode)folderPath=GamePath.Text;else installPath=GamePath.Text;
         previousFolderMode=FolderMode;
         lastRoster=null;
-        CopyHint.Text="Copy the contents of Export into your Ultimate No Mercy folder.";
+        CopyHint.Text="Launch Game uses this export directly. You can also copy its contents into Ultimate No Mercy.";
         GamePath.Text=FolderMode?folderPath:installPath;
         GamePath.IsReadOnly=FolderMode;
         BrowseDestination.IsEnabled=!FolderMode;

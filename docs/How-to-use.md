@@ -2,11 +2,11 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.5.0) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.5.1) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
-1. Download **NoMercyForge-0.5.0-win-x64.zip** under release assets. Extract the whole ZIP to a new folder. Keep the two executables, DLLs and FFmpeg together.
+1. Download **NoMercyForge-0.5.1-win-x64.zip** under release assets. Extract the whole ZIP to a new folder. Keep the two executables, DLLs and FFmpeg together.
 2. Run your own portable Ultimate No Mercy build once. Complete its normal ROM setup and reach the main menu. Close the game.
 3. Locate your **WWF No Mercy (USA) (Rev 1)** ROM. Forge can read the original .z64, .v64 or .n64. For automatic detection, keep it beside the ISO or in the game's roms folder. You can also use **Choose ROM…** under **Moves + CPU**. The ROM supplies move data and CPU settings.
 4. Choose your source ISO. Use **SYM 2024 FIXES** or reviewed NTSC Shut Your Mouth for mapped entrances, themes and TitanTrons. Reviewed PAL SYM supports models and mapped entrance pieces. Reviewed NTSC Here Comes the Pain supports models and up to four full outfits. HCTP entrance gear and media are unmapped. Opening an archive in PAC Editor does not establish that its game supports roster conversion.
@@ -55,8 +55,8 @@ Stock 0.88.1 can register 14 HD outfits and 24 entrance pieces at startup. Check
 
 ## 5. Start a match
 
-1. For native support, open Ultimate No Mercy normally.
-2. On stock 0.88.1, run `wrestlers/Forge/Ultimate No Mercy.cmd` inside the game. It sets eager HD loading for this launch and automatically starts the media helper when mapped media and `NoMercyForge/NoMercyForge.exe` are present. The original EXE cannot start Forge by itself. Without the helper the game uses its own media formats.
+1. Open NoMercyForge.exe and click **Launch Game**. Leave the ISO field empty. Forge detects a game installed above its folder or asks for the initialized game directory. It remembers your selection. **Ultimate No Mercy folder** plays installed files. **Forge export folder** stages that export for the session, keeping installed files intact. If a native catalog is already installed, play it directly or use a clean game for a different portable roster.
+2. Forge minimizes while you play. It loads the exported HD outfits at startup for stock 0.88.1 and handles exported entrance media automatically. Native V1 clients play the exported catalog themselves. Keep the initialized game files and exported assets. Source discs are only needed for new conversions.
 3. Enable Smooth Motion and Full Entrances in the game.
 4. Open Exhibition and choose a match.
 5. Select the wrestlers and change Type to inspect the outfits. For a source category, browse the added pages at the end of Superstar Select. For a replacement, choose the original stock slot.
@@ -104,7 +104,7 @@ Use **--matches** instead of **--source-game** for the mixed workflow. With no s
 | A wrestler is missing | Check the active count, the source-game category and the game's custom page filters. |
 | No combo or CPU fields | Use Choose ROM… to select USA Rev 1 and verify the move profile. |
 | Missing entrance clothing | Check the Type's gear annotation. Only mapped entrance pieces appear. The Rock's default SYM attire intentionally has no shades. |
-| Video looks low resolution | Launch with source-quality media enabled. Native video is 64 × 64. The in-arena screen stays native. |
+| Video looks low resolution | Use Launch Game after exporting mapped media. Native video is 64 × 64. The in-arena screen stays native. |
 | Export failed | Read the entry ID and message. Check the source profile, available space, destination permissions and supported donor. Retry a small selection in a new folder. |
 
 For a bug report include the Forge version, client build, disc profile, model ID, outfit Type and the exact message. Keep disc images, ROMs and personal game data out of reports.

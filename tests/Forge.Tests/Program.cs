@@ -256,7 +256,7 @@ internal static class Program
         Reject<InvalidDataException>(()=>new CopyExport(root),"export inside game");
         Directory.CreateDirectory(Path.Combine(root,"content"));
         using(var game=CopyExport.ForGame(root)){game.Add(stock);game.Commit();}
-        Check(!Directory.Exists(Path.Combine(root,"Smooth Play")) && File.Exists(Path.Combine(root,"wrestlers","Forge","Ultimate No Mercy.cmd")) &&
+        Check(!Directory.Exists(Path.Combine(root,"Smooth Play")) && !File.Exists(Path.Combine(root,"wrestlers","Forge","Ultimate No Mercy.cmd")) &&
             File.Exists(Path.Combine(root,"wrestlers","Forge","model_00","hd.bin")),"game export active");
         var native=Directory.CreateDirectory(Path.Combine(root,"Native")).FullName;
         File.WriteAllText(Path.Combine(native,"Ultimate No Mercy.exe"),"UNM_NATIVE_ROSTER_V1");
@@ -266,6 +266,14 @@ internal static class Program
         Check(File.Exists(Path.Combine(native,"wrestlers",".forge-library")) &&
             !Directory.EnumerateFiles(native,"*.cmd",SearchOption.AllDirectories).Any() &&
             !Directory.Exists(Path.Combine(native,"Smooth Play")),"native data only");
+        using(var launch=new GameLaunch(native,null))Check(launch.Media==null,"native launch without companion");
+        using(var launch=new GameLaunch(root,null))Check(launch.Start.Environment["WCW_MEDIA"]=="0","stock eager launch");
+        string staged;
+        using(var launch=new GameLaunch(root,path)){
+            staged=launch.Start.Environment["WCW_WRESTLERS_DIR"]!;
+            Check(File.Exists(Path.Combine(staged,"Forge","model_02","hd.bin")),"portable launch without source");
+        }
+        Check(!Directory.Exists(staged),"portable session cleanup");
         File.WriteAllText(Path.Combine(root,"wrestlers","Forge","mine.txt"),"custom");
         using var blocked=CopyExport.ForGame(root);
         blocked.Add(stock);

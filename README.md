@@ -19,6 +19,10 @@ Open **Export wrestlers…**, check the desired rows and confirm. **Separate sou
 5. Open **Title belts** to preview or export championship textures.
 6. Enable **Smooth Motion** and **Full Entrances** in Ultimate No Mercy.
 
+## Play after export
+
+Open NoMercyForge.exe and click **Launch Game**. Leave the ISO field empty. Forge detects a game installed above its folder or asks for the initialized game directory. It remembers your selection. **Ultimate No Mercy folder** plays installed files. **Forge export folder** stages that export for the session, keeping installed files intact. If a native catalog is already installed, play it directly or use a clean game for a different portable roster.
+
 ## Game compatibility
 
 Copy the contents of Export, including dot-prefixed files, into the game folder. Use a clean destination for the first export. When migrating from 0.4.0, move the old `wrestlers/Forge` outside the game first and re-export your selection. Keep a backup of earlier exports. Avoid merging two versions of the same collection.
@@ -26,7 +30,7 @@ Copy the contents of Export, including dot-prefixed files, into the game folder.
 Forge checks the game executable for `UNM_NATIVE_ROSTER_V1`. A supported native client reads its HD catalog under `.forge` and starts normally without a launcher or Forge process. For folder export, first select the intended game under **Ultimate No Mercy folder**, then switch back. If Forge cannot identify a supported native client, it uses the stock format.
 
 Stock 0.88.1 can register 14 HD outfits and 24 entrance pieces at startup. Check the active count after export. Additional selected models stay under `wrestlers/Forge/_extra` and cannot be selected in that session. To prioritize a wrestler, export that wrestler again before launching. The helper cannot raise engine limits.
-On stock 0.88.1, run `wrestlers/Forge/Ultimate No Mercy.cmd` inside the game. It sets eager HD loading for this launch and automatically starts the media helper when mapped media and `NoMercyForge/NoMercyForge.exe` are present. The original EXE cannot start Forge by itself. Without the helper the game uses its own media formats.
+Forge minimizes while you play. It loads the exported HD outfits at startup for stock 0.88.1 and handles exported entrance media automatically. Native V1 clients play the exported catalog themselves. Keep the initialized game files and exported assets. Source discs are only needed for new conversions.
 
 To test the two wrestlers together, create the parent folder and run the first export below. `--first-outfit 0320` makes the yellow-bandanna Hogan Type 1 and retains the other outfits. Leave it out to keep the default Hollywood order.
 
@@ -160,7 +164,7 @@ Keep any locally derived assets, saves, screenshots, paths and logs out of versi
 
 ## How the companion works
 
-The stock launcher sets WCW_MEDIA=0 for one game session. The helper reads mapped source media from `wrestlers/Forge/_media` and exits with the game.
+Forge sets WCW_MEDIA=0 for one game session. The helper reads mapped source media from `wrestlers/Forge/_media` and exits with the game.
 
 The optional companion prepares the stereo WAVs and the full-screen video segment before launching. It reads only the client-generated log and entrance state CSV for that session. It uses a private temporary copy of the roster with silent fallback tracks for themes that opened successfully. Match sounds remain under game control. The companion closes and clears its temporary files on normal game exit. A forced shutdown may leave a `ForgePlay-*` directory in the Windows temporary folder. No service or background monitor is installed.
 

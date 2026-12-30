@@ -65,9 +65,9 @@ public sealed class CompanionSession : IDisposable
     public SmoothPack Pack{get;}
     public Process Client{get;}
     public string Folder=>temp;
-    public CompanionSession(string game,SmoothPack pack,IReadOnlySet<string> readyThemes){
+    public CompanionSession(string game,SmoothPack pack,IReadOnlySet<string> readyThemes,ProcessStartInfo? launch=null){
         Pack=pack;
-        var start=SmoothRoster.Game(game,pack.Wrestlers);
+        var start=launch??SmoothRoster.Game(game,pack.Wrestlers);
         temp=Directory.CreateTempSubdirectory("ForgePlay-").FullName;
         log=Path.Combine(temp,"client.log");state=Path.Combine(temp,"entrance.csv");
         try{
@@ -78,7 +78,7 @@ public sealed class CompanionSession : IDisposable
                 var silent=pack.Entries.Where(e=>e.HasTheme && readyThemes.Contains(e.Id))
                     .Select(e=>Path.Combine("Forge",$"model_{e.FirstSlot:D2}","theme.bin"))
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                CopyModels(pack.Wrestlers,roster,silent);
+                CopyModels(start.Environment["WCW_WRESTLERS_DIR"]??pack.Wrestlers,roster,silent);
                 start.Environment["WCW_WRESTLERS_DIR"]=roster;
             }
             start.Environment["WCW_LOG_FILE"]=log;

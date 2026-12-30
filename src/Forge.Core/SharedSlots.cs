@@ -39,6 +39,7 @@ public static class SharedSlots
         }
         return changed?tree.ToJsonString(new JsonSerializerOptions{WriteIndented=true}):original;
     }
+    internal const string MinistrySuffix="_forge_ministry";
     public static byte[] Families(IEnumerable<SmoothEntry> roster,IEnumerable<string> hidden){
         var rows=roster.ToDictionary(x=>x.Id);
         var hide=hidden.Select(wrestler=>(object)new{wrestler}).ToList();
@@ -65,10 +66,22 @@ public static class SharedSlots
                         variants.Add(new{wrestler=hd.Id,variant=n});
             families.Add(new{id="forge_"+host,unlisted="off",variants});
         }
+        bool linkedStock=false;
+        foreach(var dark in rows.Values.Where(x=>x.Id.EndsWith(MinistrySuffix,StringComparison.Ordinal))){
+            string parent=dark.Id[..^MinistrySuffix.Length];
+            if(!rows.TryGetValue(parent,out var biker))continue;
+            var variants=new List<object>{ new{wrestler=parent,variant=1},new{wrestler=dark.Id,variant=1} };
+            for(int i=2;i<=biker.Outfits.Length;i++)variants.Add(new{wrestler=parent,variant=i});
+            if(parent=="undertaker"){
+                linkedStock=true;
+                for(int i=1;i<=4;i++)variants.Add(new{wrestler="undertaker_1999",variant=i});
+            }
+            families.Add(new{id=parent,unlisted="off",variants});
+        }
         if(families.Count==0)return JsonSerializer.SerializeToUtf8Bytes(new{hidden=hide});
         // Supplying a family list disables the engine's implicit default pairs.
         foreach(var (id,other) in new[]{("undertaker","undertaker_1999"),("big_show","the_giant")})
-            families.Add(new{id,variants=new[]{id,other}.SelectMany(wrestler=>Enumerable.Range(1,4).Select(variant=>new{wrestler,variant}))});
+            if(!linkedStock || id!="undertaker")families.Add(new{id,variants=new[]{id,other}.SelectMany(wrestler=>Enumerable.Range(1,4).Select(variant=>new{wrestler,variant}))});
         return JsonSerializer.SerializeToUtf8Bytes(new{families,hidden=hide});
     }
 }

@@ -287,7 +287,7 @@ public partial class MainWindow:Window
         LongHairBox.IsChecked=c.LongBikerHair;
         if(pick){
             SlotSummary.Text=options.Length+" / 4 SELECTED";
-            SlotNote.Text="Check 1–4 looks for export. Uncheck one to swap it. This outfit only uses the preview for a single export.";
+            SlotNote.Text=item.Family=="03"?"0340 biker first · 7210 Ministry second with legend music and shared video.":"Check 1–4 looks for export. Uncheck one to swap it. This outfit only uses the preview for a single export.";
         }
         if(item.Kind=="Wrestler")OutfitThumbs(c,slots);
     }

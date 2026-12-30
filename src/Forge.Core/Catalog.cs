@@ -11,8 +11,9 @@ public sealed record Entry(string Key,string Archive,string Group,string Id,long
     public bool Fixes{get;init;}
     public string? ReplacementName=>Fixes && Kind=="Wrestler"?Family switch{"041"=>"Scott Hall","061"=>"Shane McMahon",_=>null}:null;
     public bool BikerFirst{get;init;}
+    public bool MinistryLook{get;init;}
     public bool PreferredOutfit=>BikerFirst || !Hctp && (Id=="0322" || Fixes && Id=="0052");
-    public string Family=>Id[..Math.Min(Id.Length,Hctp?2:3)];
+    public string Family=>MinistryLook?"03":Id[..Math.Min(Id.Length,Hctp?2:3)];
 }
 public sealed record Asset(Entry Source,int Member,Scene Scene,List<Surface> Textures){
     public string[] OpaqueCorrections{get;init;}=[];
@@ -59,7 +60,7 @@ public sealed partial class Catalog
     public bool UltimateFree {get;}
     readonly Dictionary<string,Entry[]> outfitPicks=new();
     public Entry[] AvailableLooks(Entry e)=>Entries.Where(x=>x.Kind=="Wrestler" && x.Length>0 && x.Family==e.Family)
-        .OrderByDescending(x=>x.BikerFirst).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+        .OrderByDescending(x=>x.BikerFirst).ThenByDescending(x=>x.MinistryLook).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
     public void PickLooks(Entry e,Entry[] picks){
         Require(UltimateFree && picks.Length is >=1 and <=4 && picks.Distinct().Count()==picks.Length &&
             picks.All(AvailableLooks(e).Contains),"Select one to four outfits from this wrestler.");
@@ -75,7 +76,7 @@ public sealed partial class Catalog
     public Entry Find(string id)
     {
         if(index.TryGetValue(id,out var exact))return exact;
-        var list=Entries.Where(e=>e.Id==id && e.Kind is "Wrestler" or "Belt" or "Accessory").ToArray();
+        var list=Entries.Where(e=>!e.MinistryLook && e.Id==id && e.Kind is "Wrestler" or "Belt" or "Accessory").ToArray();
         if(list.Length!=1)throw new InvalidDataException("Use an unambiguous archive/group/id key for "+id);
         return list[0];
     }
@@ -193,6 +194,13 @@ public sealed partial class Catalog
         Reviewed=matched==5 || Hctp || Pal;
         foreach(var arc in archives.Keys.OrderBy(x=>x=="M"?0:1)){
             if(!arc.StartsWith("Export:") && !(Hctp && arc=="MENU"))Parse(arc,archives[arc]);
+        }
+        if(UltimateFree){
+            // Keep the original legend profile independently selectable. The alias
+            // uses the biker roster identity but retains 7210's own geometry and cues.
+            var ministry=Find("7210") with {Key="Undertaker/Ministry/7210",MinistryLook=true,
+                Name=Find("0340").Name,Variant="Ministry of Darkness · legend audio 169 / shared video 057"};
+            index.Add(ministry.Key,ministry);
         }
         foreach(var e in Roster)if(e.ReplacementName is string label)Edits.Rename(e,label);
         if(!Reviewed && index.Keys.Any(k=>!k.StartsWith("Export:")) && matched!=archives.Count)
@@ -347,7 +355,7 @@ public sealed partial class Catalog
             }
         }
         var asset=new Asset(entry,id,scene,textures){OpaqueCorrections=solid.ToArray()};
-        return UltimateFree && LongBikerHair && entry.Kind=="Wrestler" && entry.Family=="03" && entry.Id!="0340" && member==null && !baseTextures
+        return UltimateFree && LongBikerHair && !entry.MinistryLook && entry.Kind=="Wrestler" && entry.Family=="03" && entry.Id!="0340" && member==null && !baseTextures
             ?BikerHair(asset):asset;
     }
 }

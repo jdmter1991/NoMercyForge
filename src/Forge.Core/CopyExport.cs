@@ -53,7 +53,19 @@ public sealed class CopyExport : IDisposable
         Require(p.Identity==Package.SafeId(p.Identity) && p.Identity.Length>0,"Invalid wrestler ID");
         Require(p.Files.Keys.All(k=>HoganChain.IsFile(k) || k.Length>0 && k is not ("." or "..") && k.IndexOfAny(Path.GetInvalidFileNameChars())<0),"Invalid package path.");
         Require(!wrestlers.Contains(p.Identity),"Duplicate wrestler in this roster.");
-        smooth.Add(p,cancel,firstOutfit);
+        if(p.Ministry is Package ministry){
+            Require(firstOutfit!="7210","Choose the Ministry outfit alone to export it first.");
+            string id=p.Identity+SharedSlots.MinistrySuffix;
+            var profile=System.Text.Json.Nodes.JsonNode.Parse(ministry.Files["wrestler.json"])!.AsObject();
+            profile["id"]=id;
+            profile["name"]="THE UNDERTAKER";
+            profile["short_name"]="UNDERTAKER";
+            var files=new Dictionary<string,byte[]>(ministry.Files){
+                ["wrestler.json"]=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(profile)
+            };
+            smooth.Add(p,cancel,firstOutfit);
+            smooth.Add(ministry with{Identity=id,Files=files,SourceCategory=p.SourceCategory},cancel);
+        }else smooth.Add(p,cancel,firstOutfit);
         wrestlers.Add(p.Identity);
     }
     public void Add(ArenaPackage p)=>Add(Path.Combine("arenas",p.Folder),p.Files());
@@ -201,6 +213,10 @@ public sealed class CopyExport : IDisposable
             var rows=System.Text.Json.JsonSerializer.Deserialize<SmoothEntry[]>(File.ReadAllBytes(Path.Combine(previous,"Roster.json")))!;
             var pack=new SmoothPack(previous,rows){NativeHD=existingHD};
             foreach(var row in rows){
+                // If this export explicitly removes Ministry, do not resurrect it
+                // from the existing destination as an unrelated wrestler.
+                if(row.Id.EndsWith(SharedSlots.MinistrySuffix,StringComparison.Ordinal) &&
+                   wrestlers.Contains(row.Id[..^SharedSlots.MinistrySuffix.Length]))continue;
                 Require(row.Id.Length>0 && Package.SafeId(row.Id)==row.Id && row.FirstSlot>=0 && row.Outfits.Length is >=1 and <=4 &&
                     row.EntrancePieces.Length==row.Outfits.Length,"Invalid native roster entry.");
                 yield return new(pack,row);

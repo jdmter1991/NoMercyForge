@@ -157,6 +157,17 @@ internal static class Program
         Check(existing.Contains(rock) && existing.Contains(lawler) && !existing.Contains(ross),"stock and independent shared identities");
         Check(existing.Contains(Model("1400","Lita")) && existing.Contains(Model("8000","Sting")),"source categories");
         Check(!existing.Contains(Model("8200","Andre The Giant")),"new match");
+        foreach(var parent in new[]{"undertaker","hctpu_03_undertaker"}){
+            string dark=parent+SharedSlots.MinistrySuffix;
+            SmoothEntry[] pair=[new(parent,"UNDERTAKER",0,["0340","0300"],[0,0],true,true),
+                new(dark,"THE UNDERTAKER",2,["7210"],[0],true,true)];
+            using var families=JsonDocument.Parse(SharedSlots.Families(pair,[]));
+            var groups=families.RootElement.GetProperty("families").EnumerateArray();
+            var types=groups.Single(g=>g.GetProperty("id").GetString()==parent).GetProperty("variants");
+            Check(types[0].GetProperty("wrestler").GetString()==parent &&
+                types[1].GetProperty("wrestler").GetString()==dark &&
+                types[2].GetProperty("variant").GetInt32()==2,"biker, Ministry, optional biker look");
+        }
     }
     static void Materials(string path)
     {

@@ -10,6 +10,7 @@ namespace Forge.Core;
 public sealed record Package(string Identity, string Donor, string? Replace, Dictionary<string,byte[]> Files)
 {
     internal sealed record FolderLook(string Model,string Name,string ShortName,int Height,byte[]? Entrance);
+    internal Package? Ministry {get;init;}
     internal FolderLook[]? FolderLooks {get;init;}
     public string? SourceCategory {get;init;}
 
@@ -45,7 +46,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(c.Hctp){
             if(c.PickedLooks(e) is { } picks)return picks;
             var looks=c.AvailableLooks(e);
-            if(c.UltimateFree && e.Family=="03")return looks.Where(x=>x.BikerFirst).ToArray();
+            if(c.UltimateFree && e.Family=="03")return looks.Where(x=>x.BikerFirst || x.MinistryLook).ToArray();
             if(c.UltimateFree && e.Family=="80")
                 return looks.Where(x=>x.Id is "8000" or "8020" or "8040").ToArray();
             if(c.UltimateFree && looks.Any(x=>!x.Id.EndsWith("90",StringComparison.Ordinal)))
@@ -117,6 +118,14 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         var files=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         var models=new List<string>();
         Entry[] entries=alternatives?Slots(c,e):[e];
+        Package? ministry=null;
+        if(folderLooks && entries.Length>1 && entries.SingleOrDefault(x=>x.MinistryLook) is Entry dark){
+            // A native family can switch audio as well as video. Keep the two profiles
+            // together on the select screen, each with its own media and portrait.
+            ministry=Create(c,dark,donor,null,false,pelvis,theme,video,cancel,belt,useSymSize,false);
+            entries=entries.Where(x=>!x.MinistryLook).ToArray();
+            e=entries[0];
+        }
         foreach(var entry in entries){
             cancel.ThrowIfCancellationRequested();
             var asset=c.Decode(entry);
@@ -200,7 +209,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
                 return new FolderLook(models[i],full,shortName,size.HeightCode,extra);
             }).ToArray();
         }
-        return new(replace??id,donor,replace,files){FolderLooks=looks};
+        return new(replace??id,donor,replace,files){FolderLooks=looks,Ministry=ministry};
     }
     public void Export(string path){
         Directory.CreateDirectory(path);

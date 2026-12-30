@@ -31,7 +31,7 @@ public sealed partial class Catalog
 
     internal int? EntranceCue(Entry e,bool video)
     {
-        if(!Hctp || e.Kind!="Wrestler" || !cues.TryGetValue(e.Family,out var pair))return null;
+        if(!Hctp || e.Kind!="Wrestler" || !cues.TryGetValue(e.MinistryLook?"72":e.Family,out var pair))return null;
         int cue=video?pair.Video:pair.Music;
         return clips.ContainsKey((video,cue))?cue:null;
     }

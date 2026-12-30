@@ -12,7 +12,7 @@ internal static class Program
         (string Name, Action Run)[] suites =
         [
             ("Export names and isolated texture edits", CustomExports),
-            ("SYM title models", TitleCatalog),
+            ("Shared stock Types", SharedTypes),("SYM title models", TitleCatalog),
             ("Championship casts", ChampionshipCasts),("YOBJ and GLB", GeometryTests.Run),
             ("Textures and portraits", TextureTests.Run),
             ("Weighted models, moves and video", UnmTests.Run),
@@ -57,6 +57,18 @@ internal static class Program
         Check(Championship.Paths[0].Targets(false).Contains("the_rock"),"world championship");
         var orton=new Entry("CH2/EMD2/0610","CH2","EMD2","0610",0,1,"Randy Orton","Wrestler","");
         Check(Package.Candidate(orton)=="randy_orton" && Package.Candidate(orton with{Fixes=true})=="shane_mcmahon","FIXES stock identity");
+    }
+    static void SharedTypes(){
+        SmoothEntry Row(string id,params string[] outfits)=>new("forge_type_"+id,id,0,outfits,new int[outfits.Length],false,false);
+        using var doc=JsonDocument.Parse(SharedSlots.Families([Row("jim_ross","0520"),Row("jerry_lawler","5300","5330"),Row("ivory","0600"),Row("debra","0540"),Row("michael_cole","5000")],["extra"]));
+        var root=doc.RootElement;
+        string Read(string host)=>string.Join(",",root.GetProperty("families").EnumerateArray().Single(x=>x.GetProperty("id").GetString()=="forge_"+host).GetProperty("variants").EnumerateArray().Select(x=>x.GetProperty("wrestler").GetString()+x.GetProperty("variant").GetInt32()));
+        Check(Read("jim_ross")=="jim_ross1,forge_type_jim_ross1,forge_type_jerry_lawler1,jim_ross3,jim_ross4,forge_type_jerry_lawler2","Lawler and extra look preserve Patterson and Brisco");
+        Check(Read("ivory")=="ivory1,forge_type_ivory1,ivory2,forge_type_ivory2,ivory4","Jacqueline variants");
+        Check(Read("terri")=="terri1,forge_type_debra1,terri3,forge_type_debra2","Debra and Terri");
+        Check(Read("earl_hebner")=="earl_hebner1,earl_hebner2,earl_hebner3,forge_type_michael_cole1","Cole");
+        Check(root.GetProperty("hidden").GetArrayLength()==8,"Only replaced Types plus prior hidden rows");
+        Check(SharedSlots.Label("jerry_lawler")=="jim_ross · Type 2","Show owner and slot");
     }
     static void CustomExports(){
         var e=new Entry("CH2/EMD2/0610","CH2","EMD2","0610",0,1,"Randy Orton","Wrestler","");

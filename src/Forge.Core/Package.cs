@@ -95,7 +95,9 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             "Hogan cannot inherit from Kane. Choose jim_ross for the Brisco and Patterson base.");
         Require(!hogan || replace!=null || donor==Unm.HoganBase,
             "The Hogan preset requires jim_ross, the Brisco and Patterson roster entry.");
-        Require(replace==null || replace==Candidate(e),"Upgrade target differs from the reviewed source identity");
+        string person=Candidate(e);
+        bool shared=folderLooks && replace!=null && SharedSlots.Host(person)==replace;
+        Require(replace==null || replace==person || shared,"Upgrade target differs from the reviewed source identity");
         var fight=FightPlan.Review(c,e,donor,replace!=null);
         Require(!hogan || !fight.Options.SourceMoves || fight.Options.BootLegDrop!=true || fight.ChainActive,
             "Big Boot → Leg Drop requires your verified No Mercy USA Rev 1 ROM.");
@@ -146,8 +148,18 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(fight.ChainActive)
             foreach(var (name,bytes) in c.Records!.ChainFiles)files.Add(name,(byte[])bytes.Clone());
         if(fight.Packed!=null)meta["moveset"]=Convert.ToHexString(fight.Packed);
-        if(replace!=null){
+        if(shared){
+            id=SharedSlots.Member(person);
+            meta["id"]=id;
+            meta["class"]=person switch{
+                "ivory" or "jacqueline" or "debra" or "terri" or "mae_young" or "fabulous_moolah"=>"woman",
+                "earl_hebner"=>"referee","jim_ross" or "jerry_lawler" or "michael_cole" or "howard_finkel"=>"announcer",
+                _=>"wrestler"};
+            meta.Remove("group");meta.Remove("source");
+            replace=null;
+        }else if(replace!=null){
             meta["replaces"]=replace;meta["id"]=replace;
+            meta.Remove("class"); // Inherit the stock roster tag from the game's numeric ID.
             meta.Remove("nick");meta.Remove("name");meta.Remove("short_name");meta.Remove("keep_relations");meta.Remove("group");meta.Remove("source");
         }
         c.Edits.ApplyName(e,meta);

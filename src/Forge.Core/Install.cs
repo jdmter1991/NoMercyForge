@@ -156,6 +156,8 @@ public sealed partial class Install
         var matches=Map(c,[],true).ToArray();
         return matches.Select(m=>{
             var slots=m.Outfits.Select(o=>c.Find(o).Id).ToArray();
+            if(m.Target==null && m.Recommendation=="Add" && SharedSlots.Host(Package.Candidate(c.Find(m.Key))) is string host)
+                return new Upgrade(m.Key,m.Name,host,slots,"Ready",SharedSlots.Label(Package.Candidate(c.Find(m.Key))));
             if(m.Target==null){
                 var entry=c.Find(m.Key);
                 return m.Recommendation=="Add" && matches.Count(x=>Package.NewId(c.Find(x.Key))==Package.NewId(entry))==1

@@ -78,6 +78,15 @@ public static class MatchLineup
             }
             foreach(string name in new[]{"wrestler.json","model/part.bin","moves.json","theme.bin","theme.meta","video.bin"})
                 if((!live || name is not ("theme.bin" or "video.bin" or "theme.meta")) && File.Exists(Path.Combine(main,name)))Copy(main,target,name);
+            // Earlier Forge exports assigned "wrestler" even to stock women and officials.
+            if(Install.StockIds.Contains(e.Id)){
+                var profilePath=Path.Combine(target,"wrestler.json");
+                var profile=JsonNode.Parse(File.ReadAllBytes(profilePath))!.AsObject();
+                if((string?)profile["replaces"]==e.Id && (string?)profile["class"]=="wrestler"){
+                    profile.Remove("class");
+                    File.WriteAllBytes(profilePath,JsonSerializer.SerializeToUtf8Bytes(profile));
+                }
+            }
             string moves=Path.Combine(main,"moves");
             if(Directory.Exists(moves))
                 foreach(string file in Directory.EnumerateFiles(moves)){
@@ -139,7 +148,7 @@ public static class MatchLineup
         }
         foreach(string id in Install.StockIds.Except(entries.Select(e=>e.Id)))
             SmoothExport.Write(Path.Combine(root,"No Mercy",id),"wrestler.json",JsonSerializer.SerializeToUtf8Bytes(new{id,builtin=id}));
-        SmoothExport.Write(root,"families.json",JsonSerializer.SerializeToUtf8Bytes(new{hidden=hidden.Select(wrestler=>new{wrestler})}));
+        SmoothExport.Write(root,"families.json",SharedSlots.Families(entries,hidden));
         SmoothExport.Write(destination,"Roster.json",JsonSerializer.SerializeToUtf8Bytes(entries));
         if(live){
             SmoothExport.Write(destination,"HD/catalog.txt",System.Text.Encoding.ASCII.GetBytes(slot.ToString(System.Globalization.CultureInfo.InvariantCulture)));

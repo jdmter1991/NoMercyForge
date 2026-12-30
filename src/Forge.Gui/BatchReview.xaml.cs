@@ -16,7 +16,7 @@ public partial class BatchReview:Window
         public bool Selected{get;set;}
         public string Look=>string.Join("  ",Value.Slots);
         public string Action=>Independent && Value.Status=="Review"?"Check ID":Add?"Add new":Ready?"Replace":Value.Status;
-        public string Target=>Add?"Base · "+(Value.Target??NewMoves.Suggest(c.Find(Value.Source)).Donor):Value.Target??"—";
+        public string Target=>Add?"Base · "+(Value.Target??NewMoves.Suggest(c.Find(Value.Source)).Donor):Value.Target!=null?SharedSlots.Label(Package.Candidate(c.Find(Value.Source))):"—";
         public string Setup{
             get{
                 if(!Ready)return "Unavailable";

@@ -1,0 +1,72 @@
+using System.Text.Json;
+namespace Forge.Core;
+
+// Stock Types are one-based in families.json. A family retains the first
+// listed wrestler's selection box even when that first Type is hidden.
+public static class SharedSlots
+{
+    static readonly Dictionary<string,string[]> Hosts=new(){
+        ["jim_ross"]=["jim_ross","jerry_lawler","pat_patterson","gerald_brisco"],
+        ["earl_hebner"]=["earl_hebner","howard_finkel","paul_bearer","michael_cole"],
+        ["terri"]=["terri","debra","terri","debra"],
+        ["ivory"]=["ivory","jacqueline","ivory","jacqueline"],
+        ["mae_young"]=["mae_young","fabulous_moolah","mae_young","fabulous_moolah"],
+        ["taka_michinoku"]=["taka_michinoku","funaki","taka_michinoku","funaki"],
+        ["godfather"]=["godfather","the_goodfather","godfather","the_goodfather"]
+    };
+    public static string? Host(string person)=>Hosts.FirstOrDefault(x=>x.Value.Contains(person)).Key;
+    public static string Label(string person){
+        if(Host(person) is not string host)return person;
+        return host+" · Type "+string.Join("/",Enumerable.Range(1,4).Where(i=>Hosts[host][i-1]==person));
+    }
+    internal static string Member(string person)=>"forge_type_"+person;
+    // The client uses the first visible member for page lookup. Keep the
+    // vanilla ID immediately after it so removing Forge restores the box.
+    internal static string PageLayout(string original,IEnumerable<string> members){
+        var ids=members.ToHashSet();
+        var tree=System.Text.Json.Nodes.JsonNode.Parse(original)!;
+        bool changed=false;
+        foreach(var page in tree["pages"]!.AsArray()){
+            if(page?["wrestlers"] is not System.Text.Json.Nodes.JsonArray rows)continue;
+            for(int i=rows.Count-1;i>=0;i--){
+                if(rows[i] is not System.Text.Json.Nodes.JsonValue row || !row.TryGetValue<string>(out var name)
+                    || !Hosts.ContainsKey(name) || !ids.Contains(Member(name)))continue;
+                rows.Insert(i,Member(name));
+                changed=true;
+            }
+        }
+        return changed?tree.ToJsonString(new JsonSerializerOptions{WriteIndented=true}):original;
+    }
+    public static byte[] Families(IEnumerable<SmoothEntry> roster,IEnumerable<string> hidden){
+        var rows=roster.ToDictionary(x=>x.Id);
+        var hide=hidden.Select(wrestler=>(object)new{wrestler}).ToList();
+        var families=new List<object>();
+        foreach(var (host,types) in Hosts){
+            if(!types.Any(p=>rows.ContainsKey(Member(p))))continue;
+            if(rows.ContainsKey(host))throw new InvalidDataException($"Re-export {host} with its shared Types before adding another member.");
+            var variants=new List<object>();
+            for(int i=0;i<4;i++){
+                string person=types[i];
+                if(!rows.TryGetValue(Member(person),out var hd)){
+                    variants.Add(new{wrestler=host,variant=i+1});
+                    continue;
+                }
+                // The hidden first entry anchors the family to the vanilla box.
+                if(i==0)variants.Add(new{wrestler=host,variant=1});
+                hide.Add(new{wrestler=host,variant=i+1});
+                int n=types.Take(i).Count(x=>x==person);
+                variants.Add(new{wrestler=hd.Id,variant=n+1});
+            }
+            foreach(string person in types.Distinct())
+                if(rows.TryGetValue(Member(person),out var hd))
+                    for(int n=types.Count(x=>x==person)+1;n<=hd.Outfits.Length;n++)
+                        variants.Add(new{wrestler=hd.Id,variant=n});
+            families.Add(new{id="forge_"+host,unlisted="off",variants});
+        }
+        if(families.Count==0)return JsonSerializer.SerializeToUtf8Bytes(new{hidden=hide});
+        // Supplying a family list disables the engine's implicit default pairs.
+        foreach(var (id,other) in new[]{("undertaker","undertaker_1999"),("big_show","the_giant")})
+            families.Add(new{id,variants=new[]{id,other}.SelectMany(wrestler=>Enumerable.Range(1,4).Select(variant=>new{wrestler,variant}))});
+        return JsonSerializer.SerializeToUtf8Bytes(new{families,hidden=hide});
+    }
+}

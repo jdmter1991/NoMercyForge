@@ -61,6 +61,11 @@ public sealed class CopyExport : IDisposable
     public void AddMatches(Catalog c,IReadOnlySet<string>? selected,CancellationToken cancel,IProgress<string>? progress=null,bool theme=true,bool video=true,string? firstOutfit=null,bool sourceGame=false){
         var offers=sourceGame?Install.SourceRoster(c):Install.StockMatches(c);
         var rows=sourceGame && selected==null?offers:Install.SelectRoster(offers,selected);
+        if(selected==null){
+            var existing=ExportedRoster.Read(Destination);
+            rows=rows.Where(r=>!existing.Contains(c.Find(r.Source))).ToArray();
+            Require(rows.Length>0,"No unexported matches. Explicitly select a wrestler to export it again.");
+        }
         Require(rows.Length>0 && (selected==null || selected.Count==rows.Length),"Review the selected stock matches.");
         if(firstOutfit!=null)Require(rows.Count(r=>Package.Slots(c,c.Find(r.Source)).Any(x=>x.Id==firstOutfit))==1,"Choose a first outfit from the selected wrestlers.");
         int n=0;

@@ -2,7 +2,7 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.4) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.6) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
@@ -12,7 +12,7 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.4 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.4/NoMercyForge-0.6.4-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.4) | Extract the NoMercyForge folder separately. |
+| [Forge 0.6.6 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.6/NoMercyForge-0.6.6-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.6) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 
@@ -49,7 +49,16 @@ Open the patched USA ISO with the regular source picker. This build recognizes t
 - Search for Sting (8000), André (search Andre, 8200), Ultimate Warrior (7700) or Road Dogg (4100).
 - Click a thumbnail to preview it. Check one to four looks per wrestler. Uncheck a look to make space for a fifth option. Checks last until the source is reloaded. **This outfit only** uses the preview for a single export.
 - Open **Export wrestlers** and select the wrestlers you want. Keep the separate game category enabled for HCTP ULTIMATE. Turn it off to use the stock replacements offered by Forge.
-- Verify modded outfits visually. Profile names can cover multiple personas. HCTP theme and titantron export are unavailable. Arena support is experimental.
+- Verify modded outfits visually. Profile names can cover multiple personas. Forge uses the music and video cues stored in the disc profile. Arena support is experimental.
+
+### Mix wrestlers from several discs
+
+1. Open a supported SYM disc, choose a game installation or an export folder, then open **Export wrestlers**. Turn off **Separate source-game category** for stock replacements.
+2. Select the wrestlers you want. Export, then open the next ISO and keep the same destination.
+3. In **Export wrestlers**, select **Select missing matches**. Forge reads the destination's roster and skips earlier exports, including alternate people in shared slots. Check an existing row manually to include it again. With separate categories enabled, **Select missing models** also skips existing people. A new destination starts a fresh list.
+4. For Ultimate Edition, the default Sting slots are 8000 (black and white), 8020 (black and white shirt), then 8040 (Surfer). Biker Undertaker starts with 0340 alone. Check other biker looks to include them. **Use 0340 long hair on other biker outfits** starts enabled and can be switched off before export. The separate Undertaker legend is unaffected.
+5. The original US HCTP and Ultimate Edition V1 Free ISOs support entrance audio and video. Leave both boxes checked for the available media. Forge reads the assigned ADX and Sofdec files from the ISO and exports stereo PCM and original MPEG video. Silent audio placeholders are omitted. Some profiles share videos (especially 054 and 057) or use stock music. The ISO does not include emulator-only overrides. Extracted PAC folders alone do not include the ISO media archives.
+6. Start the HD engine normally after installing the export. You can move the finished game installation without taking the source ISOs.
 
 ## 3. Try Hogan against The Rock
 

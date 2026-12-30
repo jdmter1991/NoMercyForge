@@ -283,11 +283,21 @@ public partial class MainWindow:Window
         OnlySelected.IsChecked=false;
         OnlySelected.Visibility=slots.Length>1?Visibility.Visible:Visibility.Collapsed;
         SlotNote.Text="Each outfit includes its mapped entrance accessories. Unmapped outfits use their ring gear.";
+        LongHairBox.Visibility=pick && item.Family=="03"?Visibility.Visible:Visibility.Collapsed;
+        LongHairBox.IsChecked=c.LongBikerHair;
         if(pick){
             SlotSummary.Text=options.Length+" / 4 SELECTED";
             SlotNote.Text="Check 1–4 looks for export. Uncheck one to swap it. This outfit only uses the preview for a single export.";
         }
         if(item.Kind=="Wrestler")OutfitThumbs(c,slots);
+    }
+    void ToggleBikerHair(object sender,RoutedEventArgs args){
+        if(catalog?.UltimateFree!=true || Attire.ItemsSource is not Card[] cards)return;
+        catalog.LongBikerHair=LongHairBox.IsChecked==true;
+        int index=Attire.SelectedIndex;
+        Attire.SelectedIndex=-1;
+        Attire.SelectedIndex=index;
+        OutfitThumbs(catalog,cards);
     }
     void PickUltimateLook(object sender,RoutedEventArgs e){
         if(sender is not CheckBox {DataContext:Card card} box || catalog?.UltimateFree!=true || Attire.ItemsSource is not Card[] cards)return;
@@ -342,6 +352,7 @@ public partial class MainWindow:Window
             }
             if(asset.Source.Kind=="Wrestler"){
                 vm.Media="Audio "+(result.music?.ToString("000")??"unmapped")+"   /   Video "+(result.video?.ToString("000")??"unmapped");
+                if(c.Hctp && result.video is 54 or 57)vm.Media+=" (shared)";
                 if(entrance!=null)vm.Media+="\nSelected entrance   /   "+Package.EntranceLayer(entrance.Source);
             }else vm.Media="Model inspection";
             ThemeBox.IsEnabled=result.music!=null;VideoBox.IsEnabled=result.video!=null;

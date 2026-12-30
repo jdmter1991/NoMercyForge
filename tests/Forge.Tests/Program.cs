@@ -20,6 +20,7 @@ internal static class Program
             ("Opaque fabric, intentional cutouts and title holders", () => WithFolder(Materials)),
             ("Smooth Play only, slots and entrances", () => WithFolder(PortableOverlay)),
             ("Entrance telemetry and media cues", EntranceCues),
+            ("Existing mixed roster and shared identities", () => WithFolder(RosterHistory)),
             ("PAC roster and listing targets", () =>
             {
                 var index = PacImport.Index;
@@ -138,8 +139,33 @@ internal static class Program
         Check(!edits.Changed(a,t),"reset");
     }
 
+    static void RosterHistory(string path)
+    {
+        Entry Model(string id,string name)=>new("CH/EMD/"+id,"CH","EMD",id,0,1,name,"Wrestler",""){Hctp=true};
+        var rock=Model("0000","The Rock");
+        var lawler=Model("5300","Jerry Lawler");
+        var ross=Model("5200","Jim Ross");
+        Check(!ExportedRoster.Read(path).Contains(rock),"clean destination");
+        string active=Path.Combine(path,"wrestlers","Forge");
+        Directory.CreateDirectory(active);
+        SmoothEntry[] old=[new("the_rock","Renamed",0,["0000"],[0],true,true),
+            new("forge_type_jerry_lawler","King",1,["0530"],[0],false,false),
+            new("sym_014_lita","Changed",2,["0140"],[0],true,true),
+            new("hctpu_80_sting","STING",3,["8000"],[0],true,true)];
+        File.WriteAllBytes(Path.Combine(active,"Roster.json"),JsonSerializer.SerializeToUtf8Bytes(old));
+        var existing=ExportedRoster.Read(path);
+        Check(existing.Contains(rock) && existing.Contains(lawler) && !existing.Contains(ross),"stock and independent shared identities");
+        Check(existing.Contains(Model("1400","Lita")) && existing.Contains(Model("8000","Sting")),"source categories");
+        Check(!existing.Contains(Model("8200","Andre The Giant")),"new match");
+    }
     static void Materials(string path)
     {
+        var hidden=new byte[16];
+        SymTexture.AdjustAlpha("rhyno_Fhair",hidden,false);
+        Check(hidden[3]==0 && hidden[15]==0,"unused front hair plane");
+        var strands=new Surface("UT_Hair1",4,1,[1,2,3,0,1,2,3,12,1,2,3,35,1,2,3,108]);
+        SymTexture.AdjustAlpha(strands.Name,strands.Rgba,false);
+        Check(!SymTexture.ResolveBodyCoverage(strands) && strands.Rgba[3]==0 && strands.Rgba[15]==216,"soft hair alpha");
         var cloth=new Surface("fabric",4,1,[1,2,3,0,1,2,3,4,1,2,3,12,1,2,3,255]);
         Check(SymTexture.ResolveBodyCoverage(cloth),"cloth correction");
         Check(Enumerable.Range(0,4).All(i=>cloth.Rgba[i*4+3]==255),"cloth coverage");

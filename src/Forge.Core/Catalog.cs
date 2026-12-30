@@ -10,13 +10,14 @@ public sealed record Entry(string Key,string Archive,string Group,string Id,long
     public bool Pal{get;init;}
     public bool Fixes{get;init;}
     public string? ReplacementName=>Fixes && Kind=="Wrestler"?Family switch{"041"=>"Scott Hall","061"=>"Shane McMahon",_=>null}:null;
-    public bool PreferredOutfit=>!Hctp && (Id=="0322" || Fixes && Id=="0052");
+    public bool BikerFirst{get;init;}
+    public bool PreferredOutfit=>BikerFirst || !Hctp && (Id=="0322" || Fixes && Id=="0052");
     public string Family=>Id[..Math.Min(Id.Length,Hctp?2:3)];
 }
 public sealed record Asset(Entry Source,int Member,Scene Scene,List<Surface> Textures){
     public string[] OpaqueCorrections{get;init;}=[];
 }
-public sealed class Catalog
+public sealed partial class Catalog
 {
     public ExportEdits Edits {get;}=new();
     public IReadOnlyDictionary<string,Surface> TitleTextures {get;set;}=new Dictionary<string,Surface>();
@@ -58,7 +59,7 @@ public sealed class Catalog
     public bool UltimateFree {get;}
     readonly Dictionary<string,Entry[]> outfitPicks=new();
     public Entry[] AvailableLooks(Entry e)=>Entries.Where(x=>x.Kind=="Wrestler" && x.Length>0 && x.Family==e.Family)
-        .OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+        .OrderByDescending(x=>x.BikerFirst).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
     public void PickLooks(Entry e,Entry[] picks){
         Require(UltimateFree && picks.Length is >=1 and <=4 && picks.Distinct().Count()==picks.Length &&
             picks.All(AvailableLooks(e).Contains),"Select one to four outfits from this wrestler.");
@@ -102,10 +103,12 @@ public sealed class Catalog
                     if(d[p+33]>1){
                         string name=Label(d,p+33,d[p+32]).Split(';')[0];
                         Require(name.Length>0 && !name.Contains("..") && name.IndexOfAny(['/', '\\', ':'])<0,"Suspicious ISO path");
-                        if((d[p+25]&2)==0 || name is "PAC" or "MOVIE" or "ADS" || prefix=="MOVIE/" && name.StartsWith("TT") || prefix=="ADS/" && name.StartsWith("BGM")) Visit(d,p,prefix+name+"/",depth+1);
+                        if((d[p+25]&2)==0 || name is "PAC" or "MOVIE" or "ADS" || prefix=="" && name is ("BGM" or "ED1") || prefix=="ED1/" && name=="BGM" || prefix=="MOVIE/" && name.StartsWith("TT") || prefix=="ADS/" && name.StartsWith("BGM")) Visit(d,p,prefix+name+"/",depth+1);
                     }
                     p+=len;
                 }
+            }else if(Regex.IsMatch(prefix,@"^(?:ED1/)?BGM/BGM00[234]\.AFS/$") || Regex.IsMatch(prefix,@"^MOVIE/NMV00[012]\.AFS/$")){
+                ReadAfs(offset,n,prefix.StartsWith("MOVIE/",StringComparison.Ordinal),prefix[^6]-'0');
             }else if(prefix.StartsWith("MOVIE/TT") || prefix.StartsWith("ADS/BGM")){
                 media.Add(prefix.TrimEnd('/'),(offset,n));
             }else if(prefix=="SYSTEM.CNF/"){
@@ -245,6 +248,7 @@ public sealed class Catalog
                         if(rec.Length<318)continue;
                         var title=Label(rec,278,40);
                         names[number.ToString("D2")]=title;
+                        if(rec.Length>351)cues[number.ToString("D2")]=(rec[351],rec[350]);
                         string profileKey="M/CHAR/"+number.ToString("D4");
                         index.Add(profileKey,new(profileKey,arc,group,number.ToString("D4"),a.Offset+pos+r.Start.Value,r.End.Value-r.Start.Value,title,"Profile","HCTP"){Hctp=true});
                     }
@@ -252,6 +256,11 @@ public sealed class Catalog
                     name=names.GetValueOrDefault(id[..2],"Unassigned "+id[..2]);
                     kind=id.StartsWith("99")?"Data":id.EndsWith("0")?"Wrestler":"Accessory";
                     variant=kind=="Wrestler"?"HCTP attire "+id[2]:"HCTP layer "+id[3];
+                    if(UltimateFree)variant=id switch{
+                        "0340"=>"Undertaker · long-haired biker",
+                        "8000"=>"Sting · black and white","8010"=>"Sting · Wolfpac",
+                        "8020"=>"Sting · black and white shirt","8030"=>"Sting · red tights",
+                        "8040"=>"Surfer Sting","8090"=>"Sting · alternate 90",_=>variant};
                     if(!UltimateFree && id=="6300")name="Unverified duplicate of The Rock";
                 }else if(group=="CHAR" && bytes>=288){
                     name=Label(Read(a.Path,a.Offset+pos+248,40),0,40);
@@ -285,7 +294,7 @@ public sealed class Catalog
                     }else if(!Hctp && int.TryParse(id,out int title) && title is >=172 and <=177){name=Titles[title-172];kind="Belt";}
                     else kind="Prop";
                 }
-                index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp,Fixes=Fixes,Pal=Pal});
+                index.Add(key,new(key,arc,group,id,a.Offset+pos,bytes,name,kind,variant){Hctp=Hctp,Fixes=Fixes,Pal=Pal,BikerFirst=UltimateFree && id=="0340" && kind=="Wrestler"});
             }
         }
     }
@@ -307,7 +316,7 @@ public sealed class Catalog
         int id=member??(bank==9?2:bank==10?0:parts.Keys.First(k=>k<200 && k!=bank));
         Require(parts.ContainsKey(id),"Missing mesh member");
         var mesh=Expand(data[parts[id]]);
-        var scene=SymMesh.Decode(mesh,out var responses);
+        var scene=SymMesh.Decode(mesh,out var responses,UltimateFree && entry.Kind=="Wrestler"?entry.Id:null);
         // Bradshaw's alternate outfit references a mouth absent from its local table.
         // The two primary LODs both supply byte-identical copies.
         if(entry.Archive=="CH" && entry.Id is "0242" or "0243" &&
@@ -337,6 +346,8 @@ public sealed class Catalog
                 if(surface!=null && SymTexture.ResolveBodyCoverage(surface))solid.Add(name);
             }
         }
-        return new(entry,id,scene,textures){OpaqueCorrections=solid.ToArray()};
+        var asset=new Asset(entry,id,scene,textures){OpaqueCorrections=solid.ToArray()};
+        return UltimateFree && LongBikerHair && entry.Kind=="Wrestler" && entry.Family=="03" && entry.Id!="0340" && member==null && !baseTextures
+            ?BikerHair(asset):asset;
     }
 }

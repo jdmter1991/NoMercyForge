@@ -153,6 +153,7 @@
                   </StackPanel>
                 </DataTemplate></ListBox.ItemTemplate>
               </ListBox>
+              <CheckBox Name="LongHairBox" Visibility="Collapsed" Click="ToggleBikerHair" Margin="0,4" Content="Use 0340 long hair on other biker outfits"/>
               <TextBlock Name="SlotNote" TextWrapping="Wrap" Foreground="#B4C4D7" FontSize="12" Margin="0,3"/>
               <ComboBox Name="HeightMode" SelectionChanged="ChangeHeight" SelectedIndex="0" Margin="0,0,0,4" ToolTip="Keep original height codes for replacements. Convert source sizes to the nearest No Mercy code for additions.">
                 <ComboBoxItem>Height  /  No Mercy</ComboBoxItem><ComboBoxItem>Height  /  Source proportions</ComboBoxItem>

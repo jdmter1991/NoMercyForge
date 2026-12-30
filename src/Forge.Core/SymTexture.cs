@@ -143,9 +143,11 @@ public static class SymTexture
     // On the reviewed SYM bodies the extra material pass can use the fourth
     // component for highlights. Clear and solid samples alone are insufficient.
     // Keep masks, teeth, decals and the single-pass hair cards intact.
+    static bool Hair(string name)=>name.Contains("hair",StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("kami",StringComparison.OrdinalIgnoreCase) || name.Contains("gami",StringComparison.OrdinalIgnoreCase);
     internal static bool ResolveBodyCoverage(Surface surface)
     {
-        if (surface.Name.Equals("Glass", StringComparison.OrdinalIgnoreCase) ||
+        if (Hair(surface.Name) || surface.Name.Equals("Glass", StringComparison.OrdinalIgnoreCase) ||
             surface.Name.Equals("mc_bac",StringComparison.OrdinalIgnoreCase)) return false;
         int n = surface.Rgba.Length / 4, clear = 0, mid = 0;
         for (int i = 3; i < surface.Rgba.Length; i += 4)
@@ -164,9 +166,10 @@ public static class SymTexture
     private static readonly HashSet<string> SoftMasks = new(StringComparer.OrdinalIgnoreCase)
         { "MaeGami", "sc_hair", "KamiIta", "Botan", "Tome", "Diamon", "TokMoji" };
 
-    private static void AdjustAlpha(string name, byte[] rgba, bool portrait)
+    internal static void AdjustAlpha(string name, byte[] rgba, bool portrait)
     {
-        int threshold = SoftMasks.Contains(name) ? 8 : 0;
+        bool hair=Hair(name);
+        int threshold = hair || SoftMasks.Contains(name) ? 8 : 0;
         int count = rgba.Length / 4, clear = 0, full = 0;
         for (int i = 3; i < rgba.Length; i += 4)
         {
@@ -177,7 +180,9 @@ public static class SymTexture
         // coverage for cutouts is a preview heuristic until GS state is available.
         // The closed Glass meshes have no holes. Their darkest lens texels have
         // a fourth byte of 1, so forcing the cutout pass erases them in UNM.
-        bool cutout = portrait || (clear * 100 >= count && full * 20 >= count);
+        // Some modded models hide an unused hair plane with an entirely clear texture.
+        // Narrow fringes can also have fewer than five percent fully opaque pixels.
+        bool cutout = portrait || (hair && clear>0) || (clear * 100 >= count && full * 20 >= count);
         for (int i = 3; i < rgba.Length; i += 4)
             rgba[i] = cutout ? (byte)Math.Min(255, rgba[i] * 2) : (byte)255;
     }

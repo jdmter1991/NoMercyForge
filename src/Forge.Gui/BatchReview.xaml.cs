@@ -6,7 +6,7 @@ namespace Forge.Gui;
 
 public partial class BatchReview:Window
 {
-    sealed class Row(Upgrade item,Catalog c)
+    sealed class Row(Upgrade item,Catalog c,ExportedRoster existing)
     {
         public Upgrade Value{get;}=item;
         public string Custom{get;set;}=c.Edits.Name(c.Find(item.Source));
@@ -15,7 +15,8 @@ public partial class BatchReview:Window
         public bool Add=>Independent || Value.Status=="Add";
         public bool Selected{get;set;}
         public string Look=>string.Join("  ",Value.Slots);
-        public string Action=>Independent && Value.Status=="Review"?"Check ID":Add?"Add new":Ready?"Replace":Value.Status;
+        public bool Existing{get;}=existing.Contains(c.Find(item.Source));
+        public string Action=>Existing?"Exported":Independent && Value.Status=="Review"?"Check ID":Add?"Add new":Ready?"Replace":Value.Status;
         public string Target=>Add?"Base · "+(Value.Target??NewMoves.Suggest(c.Find(Value.Source)).Donor):Value.Target!=null?SharedSlots.Label(Package.Candidate(c.Find(Value.Source))):"—";
         public string Setup{
             get{
@@ -29,9 +30,10 @@ public partial class BatchReview:Window
         }
         public bool Music{get;}=Theme.Track(c,c.Find(item.Source))!=null;
         public bool Video{get;}=Package.Video(c,c.Find(item.Source))!=null;
-        public string Details=>!Ready?Value.Reason:(Music,Video) switch{
-            (true,true)=>"Theme + TitanTron",(true,false)=>"Theme only",(false,true)=>"TitanTron only",_=>"No mapped media"};
-        public string Color=>Add?"#FFBD52":Ready?"#77EAD0":"#AFC2D9";
+        public string Details=>(Existing?"Already exported  ·  ":"")+Media;
+        string Media=>!Ready?Value.Reason:(Music,Video) switch{
+            (true,true)=>c.Hctp && Package.Video(c,c.Find(Value.Source)) is 54 or 57?"Theme + shared video":"Theme + TitanTron",(true,false)=>"Theme only",(false,true)=>"TitanTron only",_=>"No mapped media"};
+        public string Color=>Existing?"#AFC2D9":Add?"#FFBD52":Ready?"#77EAD0":"#AFC2D9";
     }
     readonly Row[] rows;
     readonly Catalog source;
@@ -44,7 +46,8 @@ public partial class BatchReview:Window
         Confirm.Content="Export wrestlers";
         UndoInfo.Text=copy?"Copy the contents of Export into Ultimate No Mercy.":"Updates wrestlers/Forge. Stock folders are preserved.";
         Profile.Text=c.Game.ToUpperInvariant()+"     /     ULTIMATE NO MERCY";
-        rows=entries.Select(x=>new Row(x,c)).OrderByDescending(x=>x.Ready).ThenBy(x=>x.Value.Name,StringComparer.CurrentCultureIgnoreCase).ToArray();
+        var existing=ExportedRoster.Read(path);
+        rows=entries.Select(x=>new Row(x,c,existing)).OrderByDescending(x=>x.Ready).ThenBy(x=>x.Value.Name,StringComparer.CurrentCultureIgnoreCase).ToArray();
         Themes.IsChecked=Themes.IsEnabled=rows.Any(x=>x.Music);
         Trons.IsChecked=Trons.IsEnabled=rows.Any(x=>x.Video);
         Totals.Text=$"{rows.Count(x=>x.Add)} new   /   {rows.Count(x=>x.Value.Status=="Ready")} stock";
@@ -54,6 +57,7 @@ public partial class BatchReview:Window
         if(copy && MainWindow.Integrated){
             UndoInfo.Text="Check only the wrestlers you want. Ultimate No Mercy loads your export folder on startup.";
         }
+        if(rows.Any(r=>r.Existing))UndoInfo.Text=$"{rows.Count(r=>r.Existing)} already exported. Bulk selection skips them. Check individually to include them.";
         Refresh();
     }
     public bool SourceGame=>Separate.IsChecked==true;
@@ -69,8 +73,8 @@ public partial class BatchReview:Window
         Query.Clear();
         Category.SelectedIndex=0;
         Replacements.Visibility=Unavailable.Visibility=separate?Visibility.Collapsed:Visibility.Visible;
-        SelectAll.Content=separate?"Select all models":"Select all stock matches";
-        SelectAll.ToolTip=separate?"Select every source wrestler, including rows marked Check ID":"Select all stock matches";
+        SelectAll.Content=separate?"Select missing models":"Select missing matches";
+        SelectAll.ToolTip="Skip identities in the destination roster, including earlier exports from other discs.";
         SelectAll.IsEnabled=rows.Any(r=>separate || r.Value.Status=="Ready");
         Totals.Text=separate?$"{rows.Length} source entries":$"{rows.Count(x=>x.Add)} new   /   {rows.Count(x=>x.Value.Status=="Ready")} stock";
         Confirm.Content=separate?"Export source group":"Export wrestlers";
@@ -100,7 +104,7 @@ public partial class BatchReview:Window
     void Filter(object s,RoutedEventArgs e){if(rows!=null)Refresh();}
     void Update(object s,RoutedEventArgs e){if(Category.SelectedIndex==3)Refresh();else Count();}
     void All(object s,RoutedEventArgs e){
-        foreach(var r in rows.Where(r=>SourceGame || r.Value.Status=="Ready"))r.Selected=true;
+        foreach(var r in rows.Where(r=>!r.Existing && (SourceGame || r.Value.Status=="Ready")))r.Selected=true;
         Refresh();
     }
     void None(object s,RoutedEventArgs e){foreach(var r in rows)r.Selected=false;Refresh();}

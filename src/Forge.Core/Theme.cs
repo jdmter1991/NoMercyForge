@@ -10,7 +10,8 @@ public static class Theme
     /// Track 42 is the show's generic fallback, not an individual wrestler theme.</summary>
     public static int? Track(Catalog c, Entry e)
     {
-        if (!c.Reviewed || c.Hctp || c.Pal || e.Kind is not ("Wrestler" or "Accessory") ||
+        if (c.Hctp) return c.EntranceCue(e,false);
+        if (!c.Reviewed || c.Pal || e.Kind is not ("Wrestler" or "Accessory") ||
             e.Id.Length != 4 || !int.TryParse(e.Id[..3], out int profile) || profile > 66)
             return null;
         byte[] record = c.Raw(c.Find("M/CHAR/0" + e.Id[..3]));
@@ -26,7 +27,7 @@ public static class Theme
         return FormattableString.Invariant($"ADS/BGM{track / 30}/BGM{track:000}.ADS");
     }
 
-    public static byte[] Read(Catalog c, int track) => Wav(c.Media(PathFor(track)));
+    public static byte[] Read(Catalog c, int track) => c.Hctp ? c.EntranceStream(track,false,default) : Wav(c.Media(PathFor(track)));
 
     /// <summary>Decode one pass over the ADS stream. Keep the original sample rate,
     /// channel order, and duration. Folder playback controls repeats.</summary>

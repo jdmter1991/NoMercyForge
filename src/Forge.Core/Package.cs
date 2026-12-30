@@ -45,6 +45,9 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(c.Hctp){
             if(c.PickedLooks(e) is { } picks)return picks;
             var looks=c.AvailableLooks(e);
+            if(c.UltimateFree && e.Family=="03")return looks.Where(x=>x.BikerFirst).ToArray();
+            if(c.UltimateFree && e.Family=="80")
+                return looks.Where(x=>x.Id is "8000" or "8020" or "8040").ToArray();
             if(c.UltimateFree && looks.Any(x=>!x.Id.EndsWith("90",StringComparison.Ordinal)))
                 looks=looks.Where(x=>!x.Id.EndsWith("90",StringComparison.Ordinal)).ToArray();
             Require(looks.Length>0,"Review HCTP attire slots");
@@ -74,7 +77,8 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         return Unm.WithAccessories(c.Decode(body),c.Decode(c.Find(layer)));
     }
     public static int? Video(Catalog c,Entry e){
-        if(!c.Reviewed || c.Hctp || c.Pal || e.Kind!="Wrestler" || !int.TryParse(e.Id[..3],out int n) || n>66)return null;
+        if(c.Hctp)return c.EntranceCue(e,true);
+        if(!c.Reviewed || c.Pal || e.Kind!="Wrestler" || !int.TryParse(e.Id[..3],out int n) || n>66)return null;
         byte[] record=c.Raw(c.Find("M/CHAR/0"+e.Id[..3]));
         Require(record.Length>320 && record[320]==n,"Unexpected video profile");
         if(e.Id=="0322")return 31; // Hollywood solo video. 0320 and 0324 use the Hulk Rules profile.
@@ -179,9 +183,9 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         }
         c.Edits.ApplyName(e,meta);
         if(theme && Theme.Track(c,e) is int track)
-            files.Add("theme.wav",Theme.Wav(c.Media(Theme.PathFor(track)),cancel));
+            files.Add("theme.wav",c.Hctp?c.EntranceStream(track,false,cancel):Theme.Wav(c.Media(Theme.PathFor(track)),cancel));
         if(video && Video(c,e) is int clip)
-            files.Add("titantron.m2v",TitanTron.Convert(c.Media(FormattableString.Invariant($"MOVIE/TT{clip/30}/{clip:000}.IPU")),cancel));
+            files.Add("titantron.m2v",c.Hctp?c.EntranceStream(clip,true,cancel):TitanTron.Convert(c.Media(FormattableString.Invariant($"MOVIE/TT{clip/30}/{clip:000}.IPU")),cancel));
         if(folderLooks && video && hogan && !c.Hctp && entries.Length>1 && files.TryGetValue("titantron.m2v",out var primary)){
             foreach(int number in new[]{31,32})
                 files[$"clip{number}.m2v"]=Video(c,e)==number?primary:TitanTron.Convert(c.Media($"MOVIE/TT1/{number:000}.IPU"),cancel);

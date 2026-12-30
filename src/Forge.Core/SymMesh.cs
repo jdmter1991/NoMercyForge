@@ -12,9 +12,9 @@ public static class SymMesh
 
     // A second material pass can use the fourth channel for surface response.
     // Carry that evidence to the texture resolver instead of inferring coverage from the bank alone.
-    internal static Scene Decode(byte[] yobj, out HashSet<int> responses)
+    internal static Scene Decode(byte[] yobj, out HashSet<int> responses, string? ultimateLook=null)
     {
-        var reader = new Reader(yobj);
+        var reader = new Reader(yobj,ultimateLook);
         var scene = reader.Read();
         responses = reader.SecondPass;
         return scene;
@@ -57,7 +57,7 @@ public static class SymMesh
         return scene with{TextureNames=names.ToArray(),Triangles=scene.Triangles.Select(t=>t.Material==slot?t with{Material=byGroup[t.Group]}:t).ToArray()};
     }
 
-    private sealed class Reader(byte[] data)
+    private sealed class Reader(byte[] data,string? ultimateLook=null)
     {
         internal readonly HashSet<int> SecondPass = [];
         private int limit = data.Length;
@@ -216,6 +216,15 @@ public static class SymMesh
                 {
                     Influence[] skin;
                     if (slots == 1) skin = [new(palette[0], 1f)];
+                    // Ultimate Austin 0110 omits the final weight in group 2. Group 8,
+                    // vertex 49 has the exact same position and palette (52,38).
+                    else if (ultimateLook=="0110" && group==2 && index==159 && weights==material &&
+                             remaining==0 && palette is [51,37])
+                        skin=[new(51,.8f),new(37,.2f)];
+                    // Brock's alternate models repeat this seam in groups 2 and 4.
+                    else if (ultimateLook is ("4410" or "4440") && group==13 && index==159 &&
+                             remaining==0 && weights==material && palette is [18,12,5])
+                        skin=[new(18,2f/53),new(12,1f/53),new(5,50f/53)];
                     else
                     {
                         if (remaining == 0)
@@ -234,7 +243,11 @@ public static class SymMesh
                     }
                     int v = pos+16*index, n = normals+16*index;
                     Vector3 normal = Orient(V(n));
-                    Check(F(v+12) == 1 && F(n+12) == 0 && (normal == Vector3.Zero || Math.Abs(normal.LengthSquared()-1) < .05f), "vector");
+                    // Mod exporters sometimes write 1 in the unused fourth normal component.
+                    if (ultimateLook=="7540" && normal.LengthSquared() is >0.0001f and <0.95f)
+                        normal=Vector3.Normalize(normal);
+                    Check(F(v+12)==1 && (F(n+12)==0 || ultimateLook!=null && F(n+12)==1) &&
+                          (normal==Vector3.Zero || Math.Abs(normal.LengthSquared()-1)<.05f), "vector");
                     source[index] = new Vertex(Orient(V(v)), normal, default, default, skin);
                 }
             }

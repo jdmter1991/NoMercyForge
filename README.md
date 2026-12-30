@@ -12,7 +12,7 @@ Open **Export wrestlers…**, check the desired rows and confirm. **Separate sou
 
 ## Start here
 
-1. Extract the entire portable ZIP to a new folder. Keep the executable beside its DLLs. Use an initialized, separate portable copy of Ultimate No Mercy. Let it import your WWF No Mercy (USA) (Rev 1) ROM once and close it.
+1. Extract the ZIP to your preferred location. It creates a single `NoMercyForge` folder containing `NoMercyForge.exe` and its dependencies. Use an initialized, separate portable copy of Ultimate No Mercy. Let it import your WWF No Mercy (USA) (Rev 1) ROM once and close it.
 2. Open `NoMercyForge.exe` and choose your ISO. Select **Forge export folder** to write beside Forge in `Export`, or **Ultimate No Mercy folder** to write directly into the initialized game.
 3. **Export wrestlers…** opens the multi-select list with nothing checked. Filter by **New wrestlers** to add people such as Hollywood Hulk Hogan individually. Use **Stock replacements** or **Select all stock matches** to include upgrades. Selections persist across search and filters. Check **Selected only** before confirming. Replacements keep their original stats and moves unless you opt in to changes. New wrestlers inherit a suggested base and available move overrides. Each row shows all outfit slots and mapped media. Mapped theme music and TitanTrons are on by default for new upgrades and additions. Clear either checkbox to omit it, or use --no-theme and --no-video on the CLI.
 4. Use **Export wrestler** for a single wrestler. Pick **This outfit only** to keep just the selected look. Every mapped outfit receives its own entrance gear. The full-detail body stays active for the whole match.
@@ -158,7 +158,7 @@ dotnet run --project tests/Forge.Tests -c Release
 .\build.ps1 -Destination .\publish -FFmpeg C:\tools\ffmpeg.exe
 ```
 
-The build produces both executables in one self-contained directory. CI uses synthetic fixtures. Technical details are in [geometry](docs/Geometry.md), [surfaces](docs/Surfaces.md), [target integration](docs/Target.md) and [move matching](docs/NewMoves.md).
+For a release ZIP use `./package.ps1 -Destination ./dist/windows -FFmpeg C:\tools\ffmpeg.exe -Archive` with a fresh destination. The build produces both executables in one self-contained directory. CI uses synthetic fixtures. Technical details are in [geometry](docs/Geometry.md), [surfaces](docs/Surfaces.md), [target integration](docs/Target.md) and [move matching](docs/NewMoves.md).
 
 Keep any locally derived assets, saves, screenshots, paths and logs out of version control and distribution. The standalone runtime ships with its license and third-party notices.
 

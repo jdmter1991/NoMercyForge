@@ -36,10 +36,11 @@ jobs:
           if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne '2CE797A0F88D7F067180338FB227F7B1928EA727BD9A4D7A1D022F7C52AF71A3') { throw 'Unexpected FFmpeg binary' }
           "FORGE_DECODER=$exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Publish and smoke-test standalone app
-        run: ./build.ps1 -Destination "$env:RUNNER_TEMP/forge" -FFmpeg $env:FORGE_DECODER
+        run: ./package.ps1 -Destination "$env:RUNNER_TEMP/forge-package" -FFmpeg $env:FORGE_DECODER
       - name: Attach portable Windows build
         uses: actions/upload-artifact@v4
         with:
           name: NoMercyForge-win-x64
-          path: ${{ runner.temp }}/forge/
+          path: ${{ runner.temp }}/forge-package/
+          retention-days: 7
           if-no-files-found: error

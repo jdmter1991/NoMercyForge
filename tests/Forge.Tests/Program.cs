@@ -20,6 +20,18 @@ internal static class Program
             ("Opaque fabric, intentional cutouts and title holders", () => WithFolder(Materials)),
             ("Smooth Play only, slots and entrances", () => WithFolder(PortableOverlay)),
             ("Entrance telemetry and media cues", EntranceCues),
+            ("PAC roster and listing targets", () =>
+            {
+                var index = PacImport.Index;
+                var ids = index.people.Select(t => t.person).ToHashSet();
+                Check(ids.Count == index.people.Length && ids.Contains("sting") && ids.Contains("ultimate_warrior"), "PAC target IDs");
+                Check(index.people.All(t => Unm.StockHeightCode(t.id) != null), "PAC height donors");
+                Check(index.items.Length > 0 && index.items.All(i => ids.Contains(i.person) &&
+                    new Uri(i.url) is { Scheme: "https", Host: "a7med7assan5.news.blog" or "legendsofmodding.org" or "www.tapatalk.com" }), "PAC listing links");
+                try { PacImport.Build(index.people[0], []); }
+                catch (InvalidDataException) { return; }
+                throw new Exception("Accepted empty PAC selection");
+            }),
             ("Nested PAC and BPE", () => WithFolder(Archives)),
             ("PNG and ADS", Media),
             ("Arena and ROM rejection", () => WithFolder(Arena)),

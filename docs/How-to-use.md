@@ -122,6 +122,14 @@ Copy the contents of Export, including dot-prefixed files, into the game folder.
 3. To combine compatible disc versions, open the destination ISO first. Select the exact model containing the texture, such as SYM 0326 for the red and yellow Hogan entrance. Click **Use texture from ISO…** and select the donor disc. Forge looks for the same model ID and texture name. Alternatively, use **Import PNG…** with matching dimensions.
 4. Review the preview. Use **Restore original** if necessary, then **Done**. Export before loading another source. Edits belong to the current session. Check an entrance and a match separately.
 
+## Import standalone wrestler PACs
+
+1. Choose an export folder for a first test or select your HD folders v2 game installation. You can use **Import PACs** without opening an ISO.
+2. Select a roster target. Check the original slot and outfit numbers or choose a **+ New** entry. Creator links are optional leads. A roster pack may need separate extraction. A created wrestler (CAW) or a screenshot is insufficient.
+3. Choose **Select outfit PACs and add to queue**. Use one extracted SYM or HCTP wrestler body PAC per look, up to four per target and 8 MB each. Check the order and rotate each converted body in the preview.
+4. Repeat for other targets and export the queue. Back up existing profiles first. This replaces the target profile including any previously exported custom outfits, moves, entrance gear and media. It creates a body and portrait with inherited gameplay settings. New wrestlers use provisional donor settings.
+5. For a folder export, copy its contents into the HD game directory before starting the game.
+
 ## 7. Other tools
 
 - **Assign belts** opens the belt preview and export workflow. Championship textures and title synchronization are separate from a wrestler roster. Verify the selected installation before applying title changes.

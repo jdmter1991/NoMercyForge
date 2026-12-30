@@ -81,10 +81,10 @@ public partial class MainWindow:Window
     }
     async Task Work(string label,Func<CancellationToken,Task> run){
         if(busy)return;
-        Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
+        PacButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
         try{await run(job.Token);if(vm.Status==label)vm.Status="Ready";}
         catch(Exception ex){Error(ex);}
-        finally{Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
+        finally{PacButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
     }
     void Stop(object sender,RoutedEventArgs e){job.Cancel();thumbs.Cancel();}
     async void BrowsePac(object sender,RoutedEventArgs e){

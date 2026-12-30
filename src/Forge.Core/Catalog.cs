@@ -283,7 +283,7 @@ public sealed class Catalog
     public byte[] Member(Entry entry,int member){
         var b=Raw(entry);return Expand(b[Members(b)[member]]);
     }
-    public Asset Decode(Entry entry,int? member=null,bool baseTextures=false){
+    public Asset Decode(Entry entry,int? member=null,bool baseTextures=false,bool looseBody=false){
         var data=Raw(entry);
         if(entry.Kind=="Untextured")return new(entry,0,SymMesh.Decode(data),[]);
         var parts=Members(data);
@@ -316,7 +316,7 @@ public sealed class Catalog
         if(!baseTextures && Reviewed && !Hctp && entry.Kind=="Accessory" && entry.Id is "0326" or "0327" or "0328")
             scene=SymMesh.BakeBoa(mesh,scene,textures);
         List<string> solid=[];
-        if(entry.Kind=="Wrestler"){
+        if(entry.Kind=="Wrestler" || looseBody && entry.Kind=="Export"){
             foreach(int k in responses.Order()){
                 string name=scene.TextureNames[k];
                 var surface=textures.FirstOrDefault(t=>t.Name==name)??textures.FirstOrDefault(t=>string.Equals(t.Name,name,StringComparison.OrdinalIgnoreCase));

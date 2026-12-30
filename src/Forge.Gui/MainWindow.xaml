@@ -30,6 +30,7 @@
       <Button DockPanel.Dock="Right" Name="LaunchButton" Background="#FFBD52" Foreground="#09241F" FontSize="15" Padding="18,11" Margin="10,0,0,0" Click="LaunchGame" ToolTip="Play with the installed game or the selected Export folder. No source ISO needed.">Launch Game</Button>
       <Button DockPanel.Dock="Right" Name="BatchButton" Background="#66E3C5" Foreground="#09241F" FontSize="15" Padding="20,11" Click="Batch" ToolTip="Choose stock replacements and new wrestlers, including all outfits">Export wrestlers…</Button>
 
+      <Button DockPanel.Dock="Right" Name="PacButton" Background="#395D80" FontSize="15" Padding="16,11" Margin="0,0,10,0" Click="ImportPacs" ToolTip="Import local SYM and HCTP wrestler models without loading a disc">Import PACs…</Button>
       <StackPanel DockPanel.Dock="Right" Margin="12,0,17,0" VerticalAlignment="Center">
         <TextBlock Name="BatchLabel" Text="NO MERCY ROSTER" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#77EAD0"/>
         <TextBlock Text="Choose replacements and additions" Style="{StaticResource label}"/>

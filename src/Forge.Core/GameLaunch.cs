@@ -21,11 +21,14 @@ public sealed class GameLaunch : IDisposable
         string active=Path.Combine(root,"wrestlers","Forge");
         bool overlay=portable && Directory.Exists(active);
         if(!overlay)active=Path.Combine(game,"wrestlers","Forge");
-        bool native=CopyExport.Native(game);
+        int protocol=CopyExport.Protocol(game);
+        bool native=protocol>0;
         string index=Path.Combine(overlay?root:game,"wrestlers",".forge-library");
-        if(overlay && File.Exists(Path.Combine(game,"wrestlers",".forge-library")))
+        if(overlay && protocol==1 && File.Exists(Path.Combine(game,"wrestlers",".forge-library")))
             throw new InvalidDataException("The native client prioritizes its installed catalog. Select Ultimate No Mercy folder to play it, or use a clean game for this portable export.");
-        if(File.Exists(index)){
+        if(Directory.Exists(Path.Combine(active,"_hd"))){
+            Require(protocol==2 && File.Exists(Path.Combine(active,"_hd","catalog.txt")),"This collection requires a compatible V2 engine and complete HD folder.");
+        }else if(File.Exists(index)){
             Require(native,"This export requires a native V1 client. Choose the matching game.");
             string key=File.ReadAllText(index).Trim();
             Require(key.Length==24 && key.All(char.IsAsciiHexDigit),"Invalid native catalog index.");

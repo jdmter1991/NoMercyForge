@@ -32,7 +32,7 @@ public static class MatchLineup
     }
 
     // Only the descriptor and entrance commands depend on the pack's startup order.
-    static void Rebind(string src,string dest,int oldBase,int newBase,int count,bool live,bool nativeInput){
+    static void Rebind(string src,string dest,int oldBase,int newBase,int count,bool live,bool nativeInput,bool complete){
         byte[] data=File.ReadAllBytes(Path.Combine(src,"hd.bin"));
         using var meta=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(src,"hd.json")));
         int start=meta.RootElement.GetProperty("dl_off").GetInt32(),size=meta.RootElement.GetProperty("dl_bytes").GetInt32();
@@ -44,15 +44,17 @@ public static class MatchLineup
             uint original=BinaryPrimitives.ReadUInt32BigEndian(payload);
             int old=(int)(original>>4)&(nativeInput?4095:255);
             Require(old>oldBase && old<=oldBase+count && seen.Add(old) && original==(nativeInput?0x1f010000u|((uint)old<<4):SmoothWardrobe.Payload(old)),"Invalid entrance layer.");
+            // The complete entrance mesh replaces the ring mesh. No accessory actors are required.
+            if(complete){data.AsSpan(i,8).Clear();continue;}
             BinaryPrimitives.WriteUInt32BigEndian(payload,live?(0x1f010000u|(uint)((newBase+old-oldBase)<<4)):SmoothWardrobe.Payload(newBase+old-oldBase));
         }
         Require(seen.Count==count,"Missing entrance layer.");
         SmoothExport.Write(dest,"hd.bin",data);
     }
 
-    public static SmoothPack Build(string destination,IReadOnlyList<LineupPick> picks,CancellationToken cancel=default,bool live=false){
+    public static SmoothPack Build(string destination,IReadOnlyList<LineupPick> picks,CancellationToken cancel=default,bool live=false,bool complete=false){
         if(live){
-            Require(picks.Count>0 && picks.Sum(p=>p.Types.Length)<=1024 && picks.Sum(p=>p.Gear)<=4095,"Live catalog exceeds the integrated client's capacity.");
+            Require(picks.Count>0 && picks.Sum(p=>p.Types.Length)<=1024 && (complete || picks.Sum(p=>p.Gear)<=4095),"Live catalog exceeds the integrated client's capacity.");
         }else if(Problem(picks) is string issue)throw new InvalidDataException(issue);
         Require(!Directory.Exists(destination),"Choose a new lineup folder.");
         string root=Path.Combine(destination,"wrestlers");
@@ -67,7 +69,7 @@ public static class MatchLineup
                 e.EntrancePieces.SequenceEqual(pick.Entry.EntrancePieces),"Source changed. Reload the library.");
             var types=pick.Types;
             entries.Add(e with{FirstSlot=slot,Outfits=types.Select(t=>e.Outfits[t]).ToArray(),
-                EntrancePieces=types.Select(t=>e.EntrancePieces[t]).ToArray()});
+                EntrancePieces=types.Select(t=>complete?0:e.EntrancePieces[t]).ToArray()});
             string Model(string path,int n)=>Path.Combine(path,"Forge",$"model_{n:D2}");
             string main=Model(pack.Wrestlers,e.FirstSlot),target=Model(root,slot);
             void Copy(string from,string to,string name){
@@ -105,8 +107,9 @@ public static class MatchLineup
                     string mapped=costumes.Count==0?"titantron.m2v":$"titantron_c{costumes.Count}.m2v";
                     File.Copy(pack.Media(e,alt),Path.Combine(output,mapped),true);
                 }
-                Rebind(src,hd,offset,gear,e.EntrancePieces[type],live,pack.NativeHD!=null);
-                for(int j=1;j<=e.EntrancePieces[type];j++){
+                Require(!complete || e.EntrancePieces[type]==0 || File.Exists(Path.Combine(hd,"Entrance","hd.bin")),"Missing complete entrance model for "+e.Name);
+                Rebind(src,hd,offset,gear,e.EntrancePieces[type],live,pack.NativeHD!=null,complete);
+                for(int j=1;!complete && j<=e.EntrancePieces[type];j++){
                     string before=Path.Combine(pack.Wardrobe,pack.NativeHD!=null?$"forge_layer_{offset+j:D4}":$"forge_layer_{offset+j:D2}");
                     gear++;
                     string id=live?$"forge_layer_{gear:D4}":$"forge_layer_{gear:D2}";

@@ -111,33 +111,41 @@ public sealed class CopyExport : IDisposable
     const string Key="464F52474500000000000001";
     static readonly string CatalogPath=Path.Combine(".forge",Key,"HD");
     static readonly string IndexPath=Path.Combine("wrestlers",".forge-library");
-    public static bool Native(string? game){
-        if(string.IsNullOrWhiteSpace(game))return false;
+    public static bool Native(string? game)=>Protocol(game)>0;
+    public static int Protocol(string? game){
+        if(string.IsNullOrWhiteSpace(game))return 0;
         string exe=Path.Combine(game,"Ultimate No Mercy.exe");
-        if(!File.Exists(exe))return false;
+        if(!File.Exists(exe))return 0;
         using var file=File.OpenRead(exe);
         ReadOnlySpan<byte> tag="UNM_NATIVE_ROSTER_V1"u8;
+        int version=0;
         byte[] buffer=new byte[131072];
         int carry=0,n;
         while((n=file.Read(buffer,carry,buffer.Length-carry))>0){
             var data=buffer.AsSpan(0,carry+n);
-            if(data.IndexOf(tag)>=0)return true;
+            if(data.IndexOf("UNM_NATIVE_ROSTER_V2"u8)>=0)return 2;
+            if(data.IndexOf(tag)>=0)version=1;
             carry=Math.Min(tag.Length-1,data.Length);
             data[^carry..].CopyTo(buffer);
         }
-        return false;
+        return version;
     }
 
-    void PrepareActive(CancellationToken cancel,bool native){
+    void PrepareActive(CancellationToken cancel,int protocol){
+        bool native=protocol>0;
+        bool local=protocol==2;
         var active=Path.Combine(stage,Active);
         var previous=Path.Combine(Destination,Active);
         var index=Path.Combine(Destination,IndexPath);
-        var existingHD=Path.Combine(Destination,CatalogPath);
+        var existingHD=local?Path.Combine(previous,"_hd"):Path.Combine(Destination,CatalogPath);
         foreach(var path in new[]{Path.Combine(Destination,"wrestlers"),previous,Path.Combine(Destination,".forge"),Path.GetDirectoryName(existingHD)!,existingHD})
             Require(new DirectoryInfo(path).LinkTarget==null,"Linked export directory.");
         Require(new FileInfo(index).LinkTarget==null && !Directory.Exists(index),"Invalid native catalog index.");
-        bool oldNative=File.Exists(index);
-        if(oldNative)Require(native && File.ReadAllText(index)==Key && Directory.Exists(previous) && Directory.Exists(existingHD),
+        bool localCatalog=Directory.Exists(Path.Combine(previous,"_hd"));
+        Require(!localCatalog || local,"This collection requires native V2 support.");
+        Require(!local || !File.Exists(index),"Use a clean destination for V2 or move the V1 collection and index aside.");
+        bool oldNative=localCatalog || File.Exists(index);
+        if(oldNative)Require(native && (localCatalog || File.ReadAllText(index)==Key) && Directory.Exists(previous) && Directory.Exists(existingHD),
             "This folder already contains a different engine catalog. Use a clean destination.");
         if(Directory.Exists(previous)){
             var marker=Path.Combine(previous,Marker);
@@ -169,7 +177,7 @@ public sealed class CopyExport : IDisposable
         ActiveCount=groups[0].Count;
         for(int i=0;i<groups.Count;i++){
             string temp=Path.Combine(stage,".lineup");
-            var pack=MatchLineup.Build(temp,groups[i],cancel,native);
+            var pack=MatchLineup.Build(temp,groups[i],cancel,native,local);
             string dest=i==0?active:Path.Combine(active,"_extra",i.ToString("D3"),"Forge");
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             Directory.Move(Path.Combine(pack.Wrestlers,"Forge"),dest);
@@ -178,7 +186,9 @@ public sealed class CopyExport : IDisposable
             File.Move(Path.Combine(pack.Wrestlers,"families.json"),Path.Combine(dest,"families.json"));
             File.Move(Path.Combine(temp,"Roster.json"),Path.Combine(dest,"Roster.json"));
             if(Directory.Exists(Path.Combine(temp,"Media")))Directory.Move(Path.Combine(temp,"Media"),Path.Combine(dest,"_media"));
-            if(native){
+            if(local){
+                Directory.Move(Path.Combine(temp,"HD"),Path.Combine(dest,"_hd"));
+            }else if(native){
                 string hd=Path.Combine(stage,CatalogPath);
                 Directory.CreateDirectory(Path.GetDirectoryName(hd)!);
                 Directory.Move(Path.Combine(temp,"HD"),hd);
@@ -203,7 +213,7 @@ public sealed class CopyExport : IDisposable
         smooth.Finish();
         if(smooth.Packs.Count>0){
             var target=gameTarget?Destination:!string.IsNullOrWhiteSpace(targetGame)?targetGame:Directory.GetParent(Path.GetDirectoryName(Destination)!)?.FullName;
-            PrepareActive(cancel,integrated || Native(target));
+            PrepareActive(cancel,integrated?2:Protocol(target));
         }
         cancel.ThrowIfCancellationRequested();
         var backups=new Stack<string>();

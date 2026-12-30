@@ -266,6 +266,21 @@ internal static class Program
         Check(File.Exists(Path.Combine(native,"wrestlers",".forge-library")) &&
             !Directory.EnumerateFiles(native,"*.cmd",SearchOption.AllDirectories).Any() &&
             !Directory.Exists(Path.Combine(native,"Smooth Play")),"native data only");
+        var v2=Directory.CreateDirectory(Path.Combine(root,"V2")).FullName;
+        File.WriteAllText(Path.Combine(v2,"Ultimate No Mercy.exe"),"UNM_NATIVE_ROSTER_V2");
+        Directory.CreateDirectory(Path.Combine(v2,"content"));
+        using(var target=CopyExport.ForGame(v2)){
+            target.Add(stock);
+            for(int i=1;i<40;i++)target.Add(Make("test_"+i,1));
+            target.Commit();Check(target.ActiveCount==40,"40 visible wrestlers");
+        }
+        using(var target=CopyExport.ForGame(v2)){target.Add(independent);target.Commit();Check(target.ActiveCount==41,"V2 append");}
+        var collection=Path.Combine(v2,"wrestlers","Forge");
+        Check(File.Exists(Path.Combine(collection,"_hd","41","hd.bin")) &&
+            File.Exists(Path.Combine(collection,"_hd","2","Entrance","hd.bin")) &&
+            !Directory.Exists(Path.Combine(collection,"Wardrobe")) && !Directory.Exists(Path.Combine(v2,".forge")) &&
+            !Directory.Exists(Path.Combine(collection,"_extra")),"standalone native HD collection");
+        using(var launch=new GameLaunch(v2,null))Check(launch.Media==null,"no V2 helper");
         using(var launch=new GameLaunch(native,null))Check(launch.Media==null,"native launch without companion");
         using(var launch=new GameLaunch(root,null))Check(launch.Start.Environment["WCW_MEDIA"]=="0","stock eager launch");
         string staged;

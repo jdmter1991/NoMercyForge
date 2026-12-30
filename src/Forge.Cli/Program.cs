@@ -66,7 +66,7 @@ object Run(){
         cpu="New wrestlers use a verified Rev 1 ROM beside the source, in --game/roms or via --rom. Use --source-moves for upgrades, --inherit-cpu to retain stock logic, --cpu v1,...,v13 for one --entry.",
         outfit="Use --first-outfit 0320 to set a preferred Type 1 in an export.",
         operations="export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
-        flags="--stands FILE.w13d --member NUMBER (decimal) --matches | --source-game [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
+        flags="--native-folders (export-folder only) --stands FILE.w13d --member NUMBER (decimal) --matches | --source-game [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));
     if(op=="verify" && Flag("titles"))return TitlePack.Verify(Need("game"));
@@ -121,7 +121,7 @@ object Run(){
             else export.Add(Package.Create(c,input,Option("donor"),Flag("upgrade")?Package.Candidate(input):null,
                 !Flag("one-outfit"),null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"),folderLooks:true),stop.Token,Option("first-outfit"));
         }
-        var folder=export.Commit(stop.Token,targetGame:Option("game"));
+        var folder=export.Commit(stop.Token,integrated:op=="export-folder" && Flag("native-folders"),targetGame:Option("game"));
         return new{folder,export.Count,export.FirstRoster,export.ActiveCount,export.LibraryCount};
     }
     if(op=="titles"){
@@ -138,7 +138,7 @@ object Run(){
         }
         using var export=CopyExport.ForGame(Need("game"));
         export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"),sourceGame:sourceGame);
-        var folder=export.Commit(stop.Token,targetGame:Option("game"));
+        var folder=export.Commit(stop.Token,integrated:op=="export-folder" && Flag("native-folders"),targetGame:Option("game"));
         return new{folder,export.Count,export.FirstRoster,export.ActiveCount,export.LibraryCount};
     }
     if(op=="map" || op=="plan" && Flag("all")){

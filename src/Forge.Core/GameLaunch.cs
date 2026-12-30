@@ -9,6 +9,7 @@ public sealed class GameLaunch : IDisposable
     readonly DirectoryInfo? temp;
     public ProcessStartInfo Start {get;}
     public SmoothPack? Media {get;}
+    public bool Independent {get;}
     public static bool Installed(string? path)=>!string.IsNullOrWhiteSpace(path) &&
         File.Exists(Path.Combine(path,"Ultimate No Mercy.exe")) && Directory.Exists(Path.Combine(path,"content"));
 
@@ -46,6 +47,7 @@ public sealed class GameLaunch : IDisposable
         }else if(Directory.Exists(active) && File.Exists(Path.Combine(active,".forge-v1"))){
             Start.Environment["WCW_MEDIA"]="0";
         }
+        Independent=native && !portable;
         if(!portable)return;
         try{
             foreach(var (folder,variable) in new[]{("wrestlers","WCW_WRESTLERS_DIR"),("arenas","WCW_ARENAS_DIR"),("texturepacks","WCW_TEXTURE_PACKS_DIR")}){

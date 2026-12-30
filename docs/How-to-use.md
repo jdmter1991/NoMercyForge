@@ -2,11 +2,11 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.5.2) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.0) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
-1. Download **NoMercyForge-0.5.2-win-x64.zip** under release assets. Extract the ZIP where you want the tool installed. It contains one `NoMercyForge` folder. Open `NoMercyForge.exe` inside it.
+1. Download **NoMercyForge-0.6.0-win-x64.zip** under release assets. Extract the ZIP where you want the tool installed. It contains one `NoMercyForge` folder. Open `NoMercyForge.exe` inside it.
 2. Run your own portable Ultimate No Mercy build once. Complete its normal ROM setup and reach the main menu. Close the game.
 3. Locate your **WWF No Mercy (USA) (Rev 1)** ROM. Forge can read the original .z64, .v64 or .n64. For automatic detection, keep it beside the ISO or in the game's roms folder. You can also use **Choose ROM…** under **Moves + CPU**. The ROM supplies move data and CPU settings.
 4. Choose your source ISO. Use **SYM 2024 FIXES** or reviewed NTSC Shut Your Mouth for mapped entrances, themes and TitanTrons. Reviewed PAL SYM supports models and mapped entrance pieces. Reviewed NTSC Here Comes the Pain supports models and up to four full outfits. HCTP entrance gear and media are unmapped. Opening an archive in PAC Editor does not establish that its game supports roster conversion.
@@ -49,14 +49,33 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 
 ### Engine detection
 
-Forge checks the game executable for `UNM_NATIVE_ROSTER_V1`. A supported native client reads its HD catalog under `.forge` and starts normally without a launcher or Forge process. For folder export, first select the intended game under **Ultimate No Mercy folder**, then switch back. If Forge cannot identify a supported native client, it uses the stock format.
+## Native folder export
+
+1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy/tree/hd-folder-support). Use the same game version as the engine build.
+2. Open your own ISO. Choose **Export wrestlers…**, check only the entries you want, and review the media and outfit columns. Leave the separate source-game category checked to keep the original roster. For an existing slot, turn that option off and choose its replacement.
+3. Export titles and supported arenas separately to the same destination. The arena layout and title graphics use the existing game loaders. Turn on texture packs and full entrances in the game. A title picture replacement changes waist and menu art. It does not create an extra championship slot or guarantee a new 3D belt on every champion.
+4. Close Forge. Start Ultimate No Mercy.exe normally. The V2 client reads the collection at startup, binds models when slots change and plays mapped media itself. Keep the initialized game and exported files. The source ISO is needed only for conversion.
+5. For a copyable overlay, choose the intended installation first and switch to **Forge export folder**. Copy the contents of Export into the game while it is closed. The CLI can build this layout without the target executable using `forge.exe export-folder --native-folders --out C:\Mods --source game.iso --source-game --select 0322,0000`.
+
+| Game path | Contents |
+| --- | --- |
+| `wrestlers/Forge/model_*` | Profiles, portraits, moves, CPU data, costume descriptors, mapped stereo themes and TitanTrons including mapped outfit variants |
+| `wrestlers/Forge/_hd` | Indexed meshes, textures and optional complete entrance versions |
+| `texturepacks/NoMercyForge_SYM_Titles` | Five replacement title designs for waist and menu graphics |
+| `arenas/<name>` | Arena metadata, geometry and optional compatible stands |
+
+The V2 format needs one indexed collection. Keep other indexed HD packs separate. Move older managed collections aside before changing engine formats. Existing stock exports require a fresh conversion to gain V2 support. Standard non-HD mods can remain installed. Save GLB, PAC editing and standalone previews are editing tools and do not install game mods.
+
+### Compatibility
+
+Forge detects the capability string in the selected executable. V2 stores all wrestler data under wrestlers. Legacy V1 uses its original external index. Unmodified 0.88.1 retains the stock path and its 14-outfit and 24-piece startup limits. Use **Launch Game** for the stock compatibility helper. The fork is independent of the upstream project.
 
 Stock 0.88.1 can register 14 HD outfits and 24 entrance pieces at startup. Check the active count after export. Additional selected models stay under `wrestlers/Forge/_extra` and cannot be selected in that session. To prioritize a wrestler, export that wrestler again before launching. The helper cannot raise engine limits.
 
 ## 5. Start a match
 
 1. Open NoMercyForge.exe and click **Launch Game**. Leave the ISO field empty. Forge detects a game installed above its folder or asks for the initialized game directory. It remembers your selection. **Ultimate No Mercy folder** plays installed files. **Forge export folder** stages that export for the session, keeping installed files intact. If a native catalog is already installed, play it directly or use a clean game for a different portable roster.
-2. Forge minimizes while you play. It loads the exported HD outfits at startup for stock 0.88.1 and handles exported entrance media automatically. Native V1 clients play the exported catalog themselves. Keep the initialized game files and exported assets. Source discs are only needed for new conversions.
+2. For stock or temporary portable sessions, Forge minimizes while you play. It loads the exported HD outfits at startup for stock 0.88.1 and handles exported entrance media automatically. Native clients play the exported catalog themselves. Keep the initialized game files and exported assets. Source discs are only needed for new conversions.
 3. Enable Smooth Motion and Full Entrances in the game.
 4. Open Exhibition and choose a match.
 5. Select the wrestlers and change Type to inspect the outfits. For a source category, browse the added pages at the end of Superstar Select. For a replacement, choose the original stock slot.

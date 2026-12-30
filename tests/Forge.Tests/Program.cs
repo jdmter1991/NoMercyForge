@@ -280,7 +280,7 @@ internal static class Program
             File.Exists(Path.Combine(collection,"_hd","2","Entrance","hd.bin")) &&
             !Directory.Exists(Path.Combine(collection,"Wardrobe")) && !Directory.Exists(Path.Combine(v2,".forge")) &&
             !Directory.Exists(Path.Combine(collection,"_extra")),"standalone native HD collection");
-        using(var launch=new GameLaunch(v2,null))Check(launch.Media==null,"no V2 helper");
+        using(var launch=new GameLaunch(v2,null))Check(launch.Independent && launch.Media==null,"no V2 helper");
         using(var launch=new GameLaunch(native,null))Check(launch.Media==null,"native launch without companion");
         using(var launch=new GameLaunch(root,null))Check(launch.Start.Environment["WCW_MEDIA"]=="0","stock eager launch");
         string staged;

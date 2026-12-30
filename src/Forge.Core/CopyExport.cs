@@ -82,7 +82,9 @@ public sealed class CopyExport : IDisposable
     const string Marker=".forge-v1";
     public int ActiveCount{get;private set;}
     public int LibraryCount{get;private set;}
-    public string Summary=>ActiveCount==0?Destination:
+    public bool NativeFolders{get;private set;}
+    public string Summary=>ActiveCount==0?Destination:NativeFolders?
+        $"{ActiveCount} exported   /   {Path.Combine(Destination,Active)}   •   Start the game directly":
         $"{ActiveCount} of {LibraryCount} active   /   {Path.Combine(Destination,Active)}"+
         (ActiveCount<LibraryCount?"   •   Stock limit reached. Re-export preferred wrestlers to prioritize them.":"");
 
@@ -133,7 +135,7 @@ public sealed class CopyExport : IDisposable
 
     void PrepareActive(CancellationToken cancel,int protocol){
         bool native=protocol>0;
-        bool local=protocol==2;
+        bool local=NativeFolders=protocol==2;
         var active=Path.Combine(stage,Active);
         var previous=Path.Combine(Destination,Active);
         var index=Path.Combine(Destination,IndexPath);

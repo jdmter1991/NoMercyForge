@@ -1,3 +1,7 @@
+# Historical V1 prototypes
+
+For current native folder support use the [maintained engine branch](https://github.com/jdmter1991/ultimate-no-mercy/tree/hd-folder-support). The following patches are historical and are not required for V2.
+
 # Optional engine integration
 
 These are source changes for developers working from [Ultimate No Mercy](https://github.com/shadynightinteractive/ultimate-no-mercy) revision 1395b1f870ecca243295d6d087576158ff348bf1. They are separate from the C# editor and covered by the upstream GNU GPL v3 license in COPYING. Modified for Forge Live, December 2026. No compiled engine, extracted game content or game data is provided.

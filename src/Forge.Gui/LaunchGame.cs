@@ -21,8 +21,8 @@ public partial class MainWindow
                 }
             }
         }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){Trace.WriteLine(ex);}
-        if(nearby==null)return;
         OutputMode.SelectedIndex=0;
+        if(nearby==null)return;
         GamePath.Text=nearby;
     }
     void RememberGame(){
@@ -47,6 +47,11 @@ public partial class MainWindow
         await Work("Preparing Ultimate No Mercy…",async token=>{
             using var launch=await Task.Run(()=>new GameLaunch(path,overlay,token),token);
             token.ThrowIfCancellationRequested();
+            if(launch.Independent){
+                using var gameProcess=Process.Start(launch.Start)??throw new IOException("Unable to start Ultimate No Mercy.");
+                vm.Status="Native game started. You can close Forge.";
+                return;
+            }
             var state=WindowState;
             try{
                 Cancel.IsEnabled=false;

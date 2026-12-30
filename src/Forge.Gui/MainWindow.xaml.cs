@@ -69,6 +69,13 @@ public partial class MainWindow:Window
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
             if(args.Length==4 && args[2]=="--search" && catalog!=null)Search.Text=args[3];
+            if(args.Length==4 && args[2].StartsWith("--capture-stage-") && catalog!=null){
+                Kind.SelectedIndex=3;Search.Text="BG/STG/"+args[2][16..];
+            }
+            if(args.Length==4 && args[2]=="--capture-lists" && catalog!=null){
+                var lists=new RosterLists(catalog,GamePath.Text,FolderMode){Owner=this,ShowActivated=false};
+                lists.Show();await lists.ScanTask;await Task.Delay(750);Capture(lists,args[3]);lists.Close();Close();return;
+            }
             if(args.Contains("--belts") && catalog?.Reviewed==true){
                 Kind.SelectedIndex=2;
                 Titles(this,new RoutedEventArgs());
@@ -78,14 +85,14 @@ public partial class MainWindow:Window
     void Error(Exception e){
         vm.Status=e is OperationCanceledException?"Cancelled":"Action stopped";
         vm.Notes=e.Message;
-        if(args.Length==4 && args[2].StartsWith("--capture")){Console.Error.WriteLine(e);Application.Current.Shutdown(1);}
+        if(args.Length==4 && args[2]!="--capture-lists" && args[2].StartsWith("--capture")){Console.Error.WriteLine(e);Application.Current.Shutdown(1);}
     }
     async Task Work(string label,Func<CancellationToken,Task> run){
         if(busy)return;
-        PacButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
+        ListsButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
         try{await run(job.Token);if(vm.Status==label)vm.Status="Ready";}
         catch(Exception ex){Error(ex);}
-        finally{PacButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
+        finally{ListsButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
     }
     void Stop(object sender,RoutedEventArgs e){job.Cancel();thumbs.Cancel();}
     async void BrowsePac(object sender,RoutedEventArgs e){
@@ -335,12 +342,15 @@ public partial class MainWindow:Window
                     "Belt" when c.Hctp && c.UseHdTitles=>TitleTextures.Status(c,item.Id)+" • Use Title belts to assign and export this model.",
                     "Belt"=>"Use Title belts to replace corresponding No Mercy championships. Save package creates local previews.",
                     "Stage" when c.Hctp=>ArenaExport.Supported(item)?"Experimental W13A export via Export folder. Stock ring and collision. Unresolved textures and unsupported effects are omitted.":"Stage preview and GLB only. No supported ring layout.",
-                    "Stage"=>"Surroundings only. No Mercy supplies the playable ring. Stage 0000 can be added as a selectable W13A arena.",
+                    "Stage"=>"Static surroundings preview. Ring arenas export with No Mercy collision. Backstage locations are preview only.",
                     _=>"Source inspection only. No standalone wrestler install."};
                 return (a,b,note,music:Theme.Track(c,item),video:Package.Video(c,item));
             });
             if(n!=version)return;
             asset=result.a;target=result.b;entrance=null;
+            if(item.Kind=="Stage" || SourceView.Tag is true){
+                yaw=item.Kind=="Stage"?0:.12;pitch=item.Kind=="Stage"?0:.04;zoom=1.18;pan=default;
+            }
             Entrance.IsChecked=false;
             Face.Visibility=item.Kind=="Wrestler"?Visibility.Visible:Visibility.Collapsed;
             if(item.Kind!="Wrestler" && Face.IsChecked==true){Face.IsChecked=false;pan=default;zoom=1.18;}
@@ -365,7 +375,7 @@ public partial class MainWindow:Window
             Empty.Text="";Compare.IsEnabled=target!=null;
             if(!same)AutoMap(item);
             Advice();RefreshViews();
-            if(args.Length==4 && args[2].StartsWith("--capture")){
+            if(args.Length==4 && args[2]!="--capture-lists" && args[2].StartsWith("--capture")){
                 int slot=args[2] switch{"--capture-textures" or "--capture-entrance2"=>1,"--capture-entrance3"=>2,_=>0};
                 if(slot<Attire.Items.Count && Attire.SelectedIndex!=slot){Attire.SelectedIndex=slot;return;}
                 if(args[2].StartsWith("--capture-entrance")){
@@ -429,7 +439,7 @@ public partial class MainWindow:Window
         PickStands.Visibility=CrowdMode.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
         CrowdInfo.Text=CrowdMode.SelectedIndex==1 && customStands==null?"Choose a trusted W13D v3 file from a working arena.":
             CrowdPath() is string p?"3D crowd · experimental fit\n"+p:
-            CrowdMode.SelectedIndex==2?"Uses the original static audience.":"Stock stands unavailable. Export will use the static SYM audience.";
+            CrowdMode.SelectedIndex==2?"Uses the original static audience.":"No compatible stands found. Export keeps the original audience.";
     }
     void CrowdChoice(object s,SelectionChangedEventArgs e)=>CrowdStatus();
     void ChooseStands(object s,RoutedEventArgs e){
@@ -513,7 +523,7 @@ public partial class MainWindow:Window
             if(a.Source.Kind=="Stage"){
                 var stands=CrowdPath();
                 var pack=await Task.Run(()=>ArenaExport.Export(c,a.Source,stands),token);
-                var dir=Path.Combine(folder,c.Hctp?pack.Folder:"SYM 2002 Stage 00");Directory.CreateDirectory(dir);
+                var dir=Path.Combine(folder,pack.Folder);Directory.CreateDirectory(dir);
                 foreach(var file in pack.Files())Save(dir,file.Key,file.Value);
                 Save(dir,"fit.json",pack.Report);
             }else if(a.Source.Kind=="Belt"){

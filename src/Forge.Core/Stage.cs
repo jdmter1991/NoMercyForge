@@ -10,24 +10,113 @@ public sealed record StagePreview(Asset Asset, int[] Included, int[] AlternateFr
 /// <summary>Static surroundings in source coordinates. No collision or match activation.</summary>
 public static class Stage
 {
-    public static string PainLabel(string id)=>"HCTP • "+(id switch{
-        "0000" or "0001" or "0008" or "0029"=>"SmackDown!",
-        "0004" or "0005" or "0039"=>"RAW",
+    public static string PainLabel(string id)=>Label(id,true,false);
+    public static string Label(string id,bool hctp,bool ultimate){
+        string? special=ultimate?id switch{
+        "0001"=>"SmackDown! · classic",
+        "0002"=>"New Japan Pro-Wrestling",
+        "0003"=>"TNA Wrestling",
+        "0005"=>"RAW is WAR",
+        "0006"=>"NXT",
+        "0007"=>"AEW Dynamite",
+        "0008"=>"ECW One Night Stand",
+        "0009"=>"WCW Monday Nitro",
+        "0027"=>"King of the Ring",
+        "0029"=>"WrestleMania · green logo",
+            _=>null}:null;
+        var name=special??(hctp?id switch{
+        "0000"=>"SmackDown! · arena",
+        "0001"=>"SmackDown! · alternate",
+        "0004"=>"RAW",
+        "0005"=>"RAW · alternate",
+        "0008"=>"Velocity",
+        "0009"=>"Sunday Night Heat",
         "0010"=>"SummerSlam",
+        "0011"=>"Unforgiven",
+        "0012"=>"No Mercy",
+        "0013"=>"Survivor Series",
+        "0014"=>"Armageddon",
         "0015"=>"Royal Rumble",
         "0016"=>"No Way Out",
-        "0017"=>"WrestleMania",
+        "0017"=>"WrestleMania XIX",
         "0018"=>"Backlash",
         "0019"=>"Judgment Day",
+        "0020"=>"Backstage · training corridor",
+        "0021"=>"Vengeance",
+        "0022"=>"Rebellion",
+        "0023"=>"Insurrextion",
         "0024"=>"Bad Blood",
-        "0031"=>"Parking area",
-        "0033"=>"Street",
-        "0034"=>"Station",
-        "0040" or "0050" or "0051"=>"Office",
-        "0041"=>"Interview area",
+        "0025"=>"Survivor Series · Chamber A",
+        "0026"=>"Survivor Series · Chamber B",
+        "0028"=>"SmackDown! · fist set",
+        "0029"=>"SmackDown! · stadium",
+        "0030"=>"Loading dock",
+        "0031"=>"Parking lot",
+        "0032"=>"Locker room",
+        "0033"=>"Times Square",
+        "0034"=>"Station · exterior",
+        "0035"=>"London · double-decker bus",
+        "0036"=>"London · plaza",
+        "0039"=>"RAW · stadium",
+        "0040"=>"General manager’s office",
+        "0041"=>"Interview set",
+        "0042"=>"SmackDown! · equipment cases",
+        "0043"=>"Backstage · production room",
+        "0044"=>"Interview backdrop A",
+        "0045"=>"Interview backdrop B",
+        "0046"=>"Interview backdrop C",
+        "0047"=>"Training room",
+        "0048"=>"Arena and parking lot A",
+        "0049"=>"Arena and parking lot B",
+        "0050"=>"Office · alternate A",
+        "0051"=>"Office · alternate B",
+        "0052"=>"Arena and backstage A",
+        "0053"=>"Arena and backstage B",
         "0054"=>"Black placeholder",
-        _=>"Stage"
-    })+"  "+id;
+            _=>"Unknown location"}:id switch{
+        "0000"=>"SmackDown!",
+        "0001"=>"RAW",
+        "0002"=>"SmackDown! · American flag",
+        "0003"=>"Vengeance · steel set",
+        "0004"=>"SummerSlam",
+        "0005"=>"Unforgiven",
+        "0006"=>"No Mercy",
+        "0007"=>"Survivor Series",
+        "0008"=>"Fully Loaded",
+        "0009"=>"Royal Rumble",
+        "0010"=>"No Way Out",
+        "0011"=>"WrestleMania X8",
+        "0012"=>"Backlash",
+        "0013"=>"Judgment Day",
+        "0014"=>"King of the Ring",
+        "0015"=>"Rebellion",
+        "0016"=>"Insurrextion",
+        "0017"=>"Vengeance · red set",
+        "0019"=>"SmackDown! · alternate",
+        "0020"=>"Arena concourse · souvenir stands",
+        "0021"=>"Backstage corridor · shop",
+        "0022"=>"Arena exterior · street",
+        "0023"=>"Subway station",
+        "0024"=>"WWF New York · exterior",
+        "0025"=>"WWF New York · bar",
+        "0026"=>"Parking garage · ambulance",
+        "0027"=>"Loading bay",
+        "0028"=>"Backstage · boiler corridor",
+        "0029"=>"Boiler room",
+        "0030"=>"nWo room",
+        "0031"=>"SmackDown! · backstage area",
+        "0032"=>"Hospitality suite",
+        "0033"=>"Locker room",
+        "0034"=>"Arena exterior · winter",
+        "0035"=>"WWF New York · interior",
+        "0036"=>"The World · exterior",
+        "0037"=>"Interview set",
+        "0038"=>"Arena exterior · alternate",
+            _=>"Unknown location"});
+        return (ultimate?"Ultimate":hctp?"HCTP":"SYM")+" • "+name+"  "+id;
+    }
+    public static bool EntranceView(Entry e)=>e.Kind=="Stage" && int.TryParse(e.Id,out var n) &&
+        (e.Hctp?n is >=0 and <=19 or >=21 and <=29 or 39 or 42 or 48 or 49 or 52 or 53:n is >=0 and <=19 or 31);
 
     internal static Dictionary<int,HashSet<string>> Flags(byte[] source)
     {
@@ -111,7 +200,8 @@ public static class Stage
             byte[] bytes = Read(id);
             if (!bytes.AsSpan().StartsWith("YOBJ"u8)) { review.Add(id); continue; }
             if(catalog.Hctp && bytes.Length>=72 && I32(bytes,24)==0){review.Add(id);continue;}
-            var part = SymMesh.Decode(bytes);
+            var part = catalog.UltimateFree && entry.Id is "0007" or "0008"
+                ?SymMesh.Decode(bytes,out _,"stage"):SymMesh.Decode(bytes);
             var rules = flags.GetValueOrDefault(id);
             if (part.TextureNames.Any(IsRingOrCage) || rules?.Contains("e") == true || rules?.Contains("w") == true)
             {

@@ -97,6 +97,7 @@ public sealed class CopyExport : IDisposable
     }
     static readonly string Active=Path.Combine("wrestlers","Forge");
     const string Marker=".forge-v1";
+    public bool? GoodfatherFirst{get;set;}
     public int ActiveCount{get;private set;}
     public int LibraryCount{get;private set;}
     public bool NativeFolders{get;private set;}
@@ -234,7 +235,9 @@ public sealed class CopyExport : IDisposable
         ActiveCount=groups[0].Count;
         for(int i=0;i<groups.Count;i++){
             string temp=Path.Combine(stage,".lineup");
-            var pack=MatchLineup.Build(temp,groups[i],cancel,native,local);
+            string priorFamily=Path.Combine(previous,"families.json");
+            bool rtc=GoodfatherFirst??(File.Exists(priorFamily) && File.ReadAllText(priorFamily).Contains("\"forge_rtc_goodfather\"",StringComparison.Ordinal));
+            var pack=MatchLineup.Build(temp,groups[i],cancel,native,local,rtc);
             string dest=i==0?active:Path.Combine(active,"_extra",i.ToString("D3"),"Forge");
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             Directory.Move(Path.Combine(pack.Wrestlers,"Forge"),dest);

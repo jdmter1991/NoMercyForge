@@ -10,7 +10,25 @@ public static class ArenaCrowd
     public static string? Stock(string? root){
         if(string.IsNullOrWhiteSpace(root))return null;
         var path=Path.Combine(root,"content","wwe13_arenas","raw_is_war_98_wwe13",FileName);
-        return File.Exists(path)?path:null;
+        // Prefer the same RAW shell as the engine, then installed arena donors.
+        IEnumerable<string> Candidates(){
+            yield return path;
+            foreach(string sub in new[]{"content/wwe13_arenas","content/wwe12_arenas","arenas"}){
+                string parent=Path.Combine(root,sub);
+                if(!Directory.Exists(parent) || new DirectoryInfo(parent).LinkTarget!=null)continue;
+                foreach(var dir in Directory.EnumerateDirectories(parent).Order(StringComparer.OrdinalIgnoreCase))
+                    if(new DirectoryInfo(dir).LinkTarget==null && !Path.GetFileName(dir).StartsWith('_'))yield return Path.Combine(dir,FileName);
+            }
+        }
+        try{
+            foreach(var file in Candidates().Distinct(StringComparer.OrdinalIgnoreCase)){
+                try{
+                    if(!File.Exists(file) || new FileInfo(file).LinkTarget!=null)continue;
+                    Read(file);return file;
+                }catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException){}
+            }
+        }catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
+        return null;
     }
     public static byte[] Read(string path){
         using var stream=File.OpenRead(path);

@@ -44,6 +44,12 @@ static class Viewer
         var max=s.Vertices.Select(v=>v.Position).Aggregate(Vector3.Max);
         Vector3 center=(min+max)/2;
         float unit=2/(max-min).Length();
+        bool stage=Stage.EntranceView(asset.Source);
+        viewport.Tag=stage;
+        if(stage){
+            center=new Vector3(0,66,-290);
+            unit=1f/265;
+        }
         if(face && s.Joints.FirstOrDefault(j=>j.Name is "atama" or "Bip Head") is {} head){
             center=head.Bind.Translation+Vector3.UnitY*((max.Y-min.Y)*.03f);
             unit*=4f;
@@ -52,7 +58,7 @@ static class Viewer
         Vector3 Space(Vector3 p)=>Vector3.Transform((p-center)*unit,turn);
         var positions=s.Vertices.Select(v=>Space(v.Position)).ToArray();
         var edges=new MeshGeometry3D();
-        foreach(var batch in s.Triangles.GroupBy(t=>t.Material)){
+        foreach(var batch in s.Triangles.Where(t=>asset.Source.Kind!="Stage" || ArenaExport.PreviewSurface(asset.Source,t.Group,s.TextureNames[t.Material])).GroupBy(t=>t.Material)){
             if(isolation>=0 && batch.Key!=isolation)continue;
             var mesh=new MeshGeometry3D();var lookup=new Dictionary<int,int>();
             foreach(var t in batch){
@@ -75,6 +81,7 @@ static class Viewer
             }
             string name=s.TextureNames.ElementAtOrDefault(batch.Key)??"";
             Surface? tex=asset.Textures.FirstOrDefault(t=>t.Name.Equals(name,StringComparison.OrdinalIgnoreCase));
+            if(asset.Source.Kind=="Stage" && tex==null)continue;
             Brush brush=weights?new LinearGradientBrush(Colors.DeepSkyBlue,Colors.OrangeRed,0):
                 tex!=null?new ImageBrush(Pixels(tex)){ViewportUnits=BrushMappingMode.Absolute,Viewport=new Rect(0,0,1,1),TileMode=TileMode.Tile}:Brushes.LightGray;
             if(bones)brush=brush.Clone();
@@ -98,6 +105,14 @@ static class Viewer
         Vector3D right=new(Math.Cos(yaw),0,-Math.Sin(yaw));
         Vector3D up=Vector3D.CrossProduct(right,look);
         var offset=(pan.Y*up-pan.X*right)*(width/Math.Max(1,view.ActualWidth));
+        if(view.Tag is true){
+            // Stand inside the bowl looking down the ramp. The outer wall is
+            // behind the eye, unlike a whole-scene orthographic overview.
+            double field=2*Math.Atan(.72*Math.Max(1,aspect/1.6)*1.18/zoom)*180/Math.PI;
+            var eye=new Point3(x,y,z)+offset;
+            view.Camera=new PerspectiveCamera(eye,look,up,Math.Clamp(field,6,145)){NearPlaneDistance=.025,FarPlaneDistance=14};
+            return;
+        }
         view.Camera=new OrthographicCamera(new Point3(6*x,6*y,6*z)+offset,look,up,width);
     }
 }

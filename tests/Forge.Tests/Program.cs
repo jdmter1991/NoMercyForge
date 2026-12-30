@@ -21,17 +21,21 @@ internal static class Program
             ("Smooth Play only, slots and entrances", () => WithFolder(PortableOverlay)),
             ("Entrance telemetry and media cues", EntranceCues),
             ("Existing mixed roster and shared identities", () => WithFolder(RosterHistory)),
-            ("PAC roster and listing targets", () =>
+            ("Saved roster lists and source priority", () =>
             {
-                var index = PacImport.Index;
-                var ids = index.people.Select(t => t.person).ToHashSet();
-                Check(ids.Count == index.people.Length && ids.Contains("sting") && ids.Contains("ultimate_warrior"), "PAC target IDs");
-                Check(index.people.All(t => Unm.StockHeightCode(t.id) != null), "PAC height donors");
-                Check(index.items.Length > 0 && index.items.All(i => ids.Contains(i.person) &&
-                    new Uri(i.url) is { Scheme: "https", Host: "a7med7assan5.news.blog" or "legendsofmodding.org" or "www.tapatalk.com" }), "PAC listing links");
-                try { PacImport.Build(index.people[0], []); }
-                catch (InvalidDataException) { return; }
-                throw new Exception("Accepted empty PAC selection");
+                var list=SavedRoster.Default();
+                var again=SavedRoster.Parse(list.Json());
+                using var rtc=JsonDocument.Parse(SharedSlots.Families([],[],true));
+                Check(again.GoodfatherFirst==true && rtc.RootElement.GetProperty("families")[0].GetProperty("variants")[0].GetProperty("variant").GetInt32()==2,"Goodfather first");
+                Check(list.Titles && again.Items.Length==57 && again.Items.Count(x=>x.Mode=="Replace")==45,"default roster");
+                Check(!again.HdUndisputed && (again with{HdUndisputed=true}).Needs("OriginalSYM"),"optional HD world title");
+                Check(!again.Needs("OriginalSYM") && (again with{TitleDisc="OriginalSYM"}).Needs("OriginalSYM"),"original SYM optional");
+                Check(again.Items.Single(x=>x.Name=="Batista").Looks!.Single()=="6040","Batista selection");
+                Check(again.Items.Single(x=>x.Red).Name=="Brock Lesnar","Lesnar trunks");
+                Check(again.Items.Count(x=>x.Name=="Undertaker")==2 && again.Items.Count(x=>x.Disc=="HCTP")==1,"source priorities");
+                try{(again with{Items=[again.Items[0],again.Items[0]]}).Validate();}
+                catch(InvalidDataException){return;}
+                throw new Exception("Accepted a duplicate roster row");
             }),
             ("Nested PAC and BPE", () => WithFolder(Archives)),
             ("PNG and ADS", Media),

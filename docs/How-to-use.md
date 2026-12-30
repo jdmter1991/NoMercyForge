@@ -2,7 +2,7 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.6) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.7) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
@@ -12,7 +12,7 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.6 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.6/NoMercyForge-0.6.6-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.6) | Extract the NoMercyForge folder separately. |
+| [Forge 0.6.7 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.7/NoMercyForge-0.6.7-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.7) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 
@@ -140,13 +140,26 @@ Copy the contents of Export, including dot-prefixed files, into the game folder.
 3. To combine compatible disc versions, open the destination ISO first. Select the exact model containing the texture, such as SYM 0326 for the red and yellow Hogan entrance. Click **Use texture from ISO…** and select the donor disc. Forge looks for the same model ID and texture name. Alternatively, use **Import PNG…** with matching dimensions.
 4. Review the preview. Use **Restore original** if necessary, then **Done**. Export before loading another source. Edits belong to the current session. Check an entrance and a match separately.
 
-## Import standalone wrestler PACs
+## Export saved lists
 
-1. Choose an export folder for a first test or select your HD folders v2 game installation. You can use **Import PACs** without opening an ISO.
-2. Select a roster target. Check the original slot and outfit numbers or choose a **+ New** entry. Creator links are optional leads. A roster pack may need separate extraction. A created wrestler (CAW) or a screenshot is insufficient.
-3. Choose **Select outfit PACs and add to queue**. Use one extracted SYM or HCTP wrestler body PAC per look, up to four per target and 8 MB each. Check the order and rotate each converted body in the preview.
-4. Repeat for other targets and export the queue. Back up existing profiles first. This replaces the target profile including any previously exported custom outfits, moves, entrance gear and media. It creates a body and portrait with inherited gameplay settings. New wrestlers use provisional donor settings.
-5. For a folder export, copy its contents into the HD game directory before starting the game.
+1. Extract the Windows ZIP into a writable folder. Start Ultimate No Mercy HD folders v2 with your USA Rev 1 ROM. Wait for the main menu and close the game so the original roster exists before any replacements are installed.
+2. In Forge choose **Ultimate No Mercy folder** and point it at that initialized installation. For a portable overlay choose an export folder instead. Use the same HD engine when you install the overlay.
+3. Choose **Export saved lists…** in the top bar. The built-in **2002** list is available without a file. Original PAL SYM is an optional fourth source for custom lists. Use **Find more wrestlers** to add its rows, or select Original SYM in the championship dropdown. The built-in selection uses SYM Fixes for belts. Opening the dialog or loading a list scans the current disc folder, remembered disc locations, the Forge folder, its ISOs subfolder and its parent. Forge checks ISO contents and fills matching paths automatically. Use **Browse…** once for other locations. Paths stay local in `Lists/sources.local`. Only discs used by your selection are required.
+4. Review the rows and the championship checkbox. The built-in list replaces 40 stock identities from SYM Fixes, adds four more replacements from Ultimate and uses original HCTP only for Steven Richards. Shared identities such as Lawler and Cole keep their own Types. SYM's Big Valbowski fills Val Venis.
+5. The 12 additions include SYM Hogan, Nash and Lesnar, plus Ultimate Hall, Steiner, Sting, Warrior, Goldberg, Orton, Batista, Cena and a separate Ultimate Undertaker. The SYM Undertaker stays in his original box. The Ultimate version groups long-haired biker 0340, bandana 0300 and Ministry 7210. The third uses the legend audio and a shared video. The export can therefore contain 58 internal profiles for 57 selections.
+6. The early-career choices use Orton 6140, Batista 6040 and Cena 3940 as visual matches. Batista 6040 is the shaved-head look, without a verified Leviathan label. The list recolors SYM Lesnar 0440 with OVW-inspired wine trunks and dark-gold knee pads. Regular single-model exports keep the original textures.
+7. For a custom list, uncheck any rows you want to skip or choose **Clear**. **Find more wrestlers** adds unchecked options from the chosen discs. Choose only one source per replacement. **Save as…** writes JSON under `Lists` next to the executable. Pick a file and click **Load** to restore it. Lists contain choices, not ISO paths or assets. Supply only the discs required by the checked rows. A saved subset updates those entries and preserves other Forge entries.
+8. The Goodfather checkbox puts original Type 2 first and retains all four stock looks. The reviewed PS2 outfits for Ivory and Steven Richards use their later gear. Click **Export selected** and confirm the destination. Follow the active source, outfit IDs, media availability and verification in this window. Cancel during conversion to discard staged changes. The roster commits before title installation. If titles fail, the verified roster stays installed. Available themes and videos export automatically. Keep the game closed until export finishes. The SYM title pack supplies waist and menu pictures for World, Tag, Intercontinental, European and Hardcore. The original holders and championship rules remain in place. If using a folder, copy the contents of Export into the initialized game. Start the engine directly. The ISOs are only required for conversion.
+
+**HD Undisputed Championship** starts off. To replace just the WWF Championship waist and menu images, enable championship export and this option, supply original PAL SYM, and use **Choose PNGs…** or place your replacement PNGs in `TexturePacks/SYM-Titles` beside Forge. Use one file beginning with `3eee4f08` and one with `bdc974cc`. The other four titles keep their selected source. The download includes no game art. For a saved list with `HdUndisputed` enabled, supply `--original-sym` and use `--sym-hd` for a custom PNG directory.
+
+For the same built-in list from PowerShell, run
+
+```powershell
+.\forge.exe export-list --game "B:\Games\Ultimate No Mercy" --sym "D:\Discs\SYM 2024 FIXES.iso" --ultimate "D:\Discs\HCTP Ultimate.iso" --hctp "D:\Discs\HCTP.iso"
+```
+
+Supply `--original-sym "D:\Discs\SYM.iso"` for lists using original SYM. Append `--list ".\Lists\My roster.json"` for a saved selection or replace `--game` with `--out` for an overlay.
 
 ## 7. Other tools
 
@@ -239,4 +252,4 @@ Load the reviewed HCTP disc and choose **Championship belts**. The browser lists
 
 Choose **Arenas** for 47 static scenes including backstage rooms and alternate event sets. Use the GLB export for inspection. Missing material references may leave plain surfaces. The browser excludes the single black placeholder. Source IDs distinguish scene variants.
 
-For a ring layout such as SmackDown! 0000 or RAW 0004, choose **Export arena folder…** with either destination. Look under `arenas/hctp_2003_stageNNNN`. The 28 experimental arena overlays use stock No Mercy ring and collision data. Some source materials and moving effects are omitted. Match geometry, lighting, entrances, camera alignment and stands need in-game review. The other 19 scenes are for preview and GLB only.
+For a ring layout such as SmackDown! 0000 or RAW 0004, choose **Export arena folder…** with either destination. Look under `arenas/hctp_2003_stageNNNN`. See the [arena inventory](Arenas.md) for all 84 tested layouts across the three discs. Ultimate uses its own folder prefix `hctpu_stage`. The experimental arena overlays use stock No Mercy ring and collision data. Some source materials and moving effects are omitted. Match geometry, lighting, entrances, camera alignment and stands need in-game review. Backstage sets are for preview and GLB only.

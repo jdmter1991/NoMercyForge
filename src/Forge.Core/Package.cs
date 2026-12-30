@@ -27,7 +27,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         string id=(ultimate?"hctpu_":entry.Hctp?"hctp_":"sym_")+entry.Family+"_"+SafeId(entry.Name);
         id=id[..Math.Min(id.Length,63)].TrimEnd('_');
         profile["id"]=id;
-        profile["group"]=ultimate?"HCTP ULTIMATE":entry.Hctp?"HCTP 2003":"SHUT YOUR MOUTH";
+        profile["group"]=ultimate?Catalog.UltimateGame:entry.Hctp?"HCTP 2003":"SHUT YOUR MOUTH";
         profile["source"]=new JsonObject{["game"]=game,["code"]=entry.Family};
         var files=new Dictionary<string,byte[]>(Files,Files.Comparer){
             ["wrestler.json"]=JsonSerializer.SerializeToUtf8Bytes(profile)

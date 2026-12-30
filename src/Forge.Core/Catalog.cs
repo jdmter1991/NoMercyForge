@@ -22,6 +22,7 @@ public sealed partial class Catalog
 {
     public ExportEdits Edits {get;}=new();
     public IReadOnlyDictionary<string,Surface> TitleTextures {get;set;}=new Dictionary<string,Surface>();
+    internal Asset? WorldTitleOverride {get;set;}
     public bool UseHdTitles {get;set;}
     const int Sector=2048;
     static readonly string[] Titles=["WWF Undisputed","World Heavyweight","Intercontinental","Hardcore","Tag Team","European"];
@@ -292,7 +293,7 @@ public sealed partial class Catalog
                     if(id=="0990"){kind="Untextured";variant="Geometry only";name="Unassigned mesh";}
                     if(kind=="Wrestler" && id[3]!='9')variant+=(id[3]%2==0?"":" · lower detail");
                 }else if(group=="STG"){kind=Hctp && id=="0054"?"Data":"Stage";
-                    name=Hctp?Stage.PainLabel(id):"Stage "+id;}
+                    name=Stage.Label(id,Hctp,UltimateFree);}
                 else if(group=="SOBJ"){
                     if(Hctp && TitleModels.PainName(id) is string hctpPlate){
                         name=hctpPlate;kind="Belt";variant=TitleModels.Flat(id)?"Flat prop":"Waist model";

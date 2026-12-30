@@ -37,7 +37,7 @@ public static class TitlePack
         var selected=TitleModels.Resolve(c,choices);
         for(int i=0;i<Titles.Length;i++){
             var title=Titles[i];
-            var art=TitleModels.Pictures(TitleModels.Read(c,selected[i]));
+            var art=TitleModels.Pictures(i==0 && c.WorldTitleOverride!=null?c.WorldTitleOverride:TitleModels.Read(c,selected[i]));
             files.Add(title.Waist+".png",Png.Encode(art.WaistHD));
             files.Add(title.Menu+".png",Png.Encode(art.MenuHD));
         }
@@ -203,6 +203,24 @@ public static class TitlePack
             var previous=Read();
             if(Directory.Exists(active)){
                 var installed=VerifyActive();
+                if(installed.Build==build && Names.Skip(2).All(name=>Sha(files[name])==installed.Hashes[name]) &&
+                    Names.Take(2).Any(name=>Sha(files[name])!=installed.Hashes[name])){
+                    CheckClosed();
+                    var next=installed with{Token=Guid.NewGuid(),State="Active",Hashes=files.ToDictionary(x=>x.Key,x=>Sha(x.Value))};
+                    var staging=Folder("stage",next);var backup=Folder("backup",installed);
+                    NoLink(staging);NoLink(backup);
+                    Require(!Directory.Exists(backup) && !Directory.Exists(staging),"Title backup conflict.");
+                    Directory.CreateDirectory(staging);
+                    foreach(var f in files)File.WriteAllBytes(Path.Combine(staging,f.Key),f.Value);
+                    CheckOwned(staging,next);CheckOwned(active,installed);CheckClosed();
+                    Directory.Move(active,backup);
+                    try{Directory.Move(staging,active);Save(next);}
+                    catch{
+                        if(Directory.Exists(active))Directory.Move(active,staging);
+                        Directory.Move(backup,active);throw;
+                    }
+                    return "Updated only the WWF Championship pictures. Other championships preserved.";
+                }
                 Require(installed.Build==build && files.All(f=>Sha(f.Value)==installed.Hashes[f.Key]),
                     "Another title pack version is installed. Restore it first.");
                 if(installed.State=="Pending")Save(installed with{State="Active"});

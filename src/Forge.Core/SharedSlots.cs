@@ -40,7 +40,7 @@ public static class SharedSlots
         return changed?tree.ToJsonString(new JsonSerializerOptions{WriteIndented=true}):original;
     }
     internal const string MinistrySuffix="_forge_ministry";
-    public static byte[] Families(IEnumerable<SmoothEntry> roster,IEnumerable<string> hidden){
+    public static byte[] Families(IEnumerable<SmoothEntry> roster,IEnumerable<string> hidden,bool goodfatherFirst=false){
         var rows=roster.ToDictionary(x=>x.Id);
         var hide=hidden.Select(wrestler=>(object)new{wrestler}).ToList();
         var families=new List<object>();
@@ -66,6 +66,8 @@ public static class SharedSlots
                         variants.Add(new{wrestler=hd.Id,variant=n});
             families.Add(new{id="forge_"+host,unlisted="off",variants});
         }
+        if(goodfatherFirst && !rows.ContainsKey("godfather") && !Hosts["godfather"].Any(x=>rows.ContainsKey(Member(x))))
+            families.Add(new{id="forge_rtc_goodfather",unlisted="off",variants=new[]{2,1,4,3}.Select(variant=>new{wrestler="godfather",variant})});
         bool linkedStock=false;
         foreach(var dark in rows.Values.Where(x=>x.Id.EndsWith(MinistrySuffix,StringComparison.Ordinal))){
             string parent=dark.Id[..^MinistrySuffix.Length];

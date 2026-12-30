@@ -108,7 +108,7 @@ public partial class MainWindow
         CheckSource();
         if(asset==null || catalog==null)throw new InvalidOperationException("Select a model first.");
         var entry=asset.Source;
-        if(FolderMode || entry.Kind=="Wrestler" || entry.Kind=="Stage" && entry.Hctp){
+        if(FolderMode || entry.Kind=="Wrestler" || entry.Kind=="Stage" && (entry.Hctp || entry.Id!="0000")){
             if(ChooseOutput() is not string parent)return;
             using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
             string label=catalog.Edits.Name(entry) is {Length:>0} name?name:entry.Name;

@@ -24,6 +24,11 @@ void Save(string path,byte[] bytes){
 }
 object Run(){
     string op=args.FirstOrDefault()??"help";
+    if(op=="export-list"){
+        var roster=Option("list") is string list?SavedRoster.Parse(File.ReadAllText(list)):SavedRoster.Default();
+        var paths=new Dictionary<string,string>{{"SYM",Option("sym")??""},{"Ultimate",Option("ultimate")??""},{"HCTP",Option("hctp")??""},{"OriginalSYM",Option("original-sym")??""}};
+        return roster.Export(paths,Option("game")??Need("out"),Option("game")!=null,Option("game"),stop.Token,new Progress<string>(Console.Error.WriteLine),Option("sym-hd"));
+    }
     if(op=="live-index"){
         var root=Need("source");
         var folder=Path.GetFullPath(root);
@@ -65,7 +70,7 @@ object Run(){
         hogan="--hogan-special boot-drop|lariat. A verified USA Rev 1 ROM enables Hogan’s Irish whip SPECIAL, Big Boot, ear cup and running Leg Drop. Strong Lariat is the fallback.",
         cpu="New wrestlers use a verified Rev 1 ROM beside the source, in --game/roms or via --rom. Use --source-moves for upgrades, --inherit-cpu to retain stock logic, --cpu v1,...,v13 for one --entry.",
         outfit="Use --first-outfit 0320 to set a preferred Type 1 in an export.",
-        operations="export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
+        operations="export-list export-folder scan inspect extract preview-report map moves titles convert validate plan install verify rollback",
         flags="--native-folders (export-folder only) --stands FILE.w13d --member NUMBER (decimal) --matches | --source-game [--select 0070,0322] --titles --apply --undo --sym-size --all --one-outfit --no-theme --no-video --upgrade --donor ID --glb --rom PATH --id ID --pelvis HEIGHT"
     };
     Install Game()=>new(Need("game"));
@@ -187,6 +192,7 @@ object Run(){
             Save(Need("out"),bytes);
             return new{entry.Key,format="GLB",bytes=bytes.Length,sha256=Formats.Sha(bytes)};
         }
+        if(Flag("red-trunks")){SavedRoster.RedTrunks(c,entry);a=c.Decode(entry,member);}
         if(Option("out") is string output)Save(output,Png.Encode(Portraits.Render(a,512,false)));
         var size=entry.Kind=="Wrestler" && c.Reviewed?BodySize.Read(c,entry,Flag("upgrade")?Package.Candidate(entry):null,Flag("sym-size")):null;
         var fit=entry.Kind=="Wrestler"?Unm.Measure(s,size?.BodyPelvis??91.7f):null;
@@ -209,12 +215,17 @@ object Run(){
     }
     if(entry.Kind=="Stage" && op!="convert"){
         var install=new ArenaInstall(Need("game"));
-        var arena=ArenaExport.Export(c,entry,Option("stands"));
+        var arena=ArenaExport.Export(c,entry,Option("stands")??ArenaCrowd.Stock(Need("game")));
+        if(arena.Folder!=ArenaInstall.Identity){
+            if(op=="plan")return new{arena.Folder,experimental=true};
+            using var batchArena=CopyExport.ForGame(Need("game"));batchArena.Add(arena);
+            return new{folder=batchArena.Commit(stop.Token)};
+        }
         return op=="plan"?install.Plan(arena):install.Apply(arena);
     }
     if(op=="convert" && entry.Kind=="Stage"){
         var arena=ArenaExport.Export(c,entry,Option("stands"));
-        string dest=Path.Combine(Need("out"),"SYM 2002 Stage 00");
+        string dest=Path.Combine(Need("out"),arena.Folder);
         foreach(var file in arena.Files())Save(Path.Combine(dest,file.Key),file.Value);
         Save(Path.Combine(dest,"fit.json"),arena.Report);
         return new{dest,experimental=true,installed=false};

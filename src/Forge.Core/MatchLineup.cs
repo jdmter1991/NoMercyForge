@@ -52,7 +52,7 @@ public static class MatchLineup
         SmoothExport.Write(dest,"hd.bin",data);
     }
 
-    public static SmoothPack Build(string destination,IReadOnlyList<LineupPick> picks,CancellationToken cancel=default,bool live=false,bool complete=false){
+    public static SmoothPack Build(string destination,IReadOnlyList<LineupPick> picks,CancellationToken cancel=default,bool live=false,bool complete=false,bool goodfatherFirst=false){
         if(live){
             Require(picks.Count>0 && picks.Sum(p=>p.Types.Length)<=1024 && (complete || picks.Sum(p=>p.Gear)<=4095),"Live catalog exceeds the integrated client's capacity.");
         }else if(Problem(picks) is string issue)throw new InvalidDataException(issue);
@@ -148,7 +148,7 @@ public static class MatchLineup
         }
         foreach(string id in Install.StockIds.Except(entries.Select(e=>e.Id)))
             SmoothExport.Write(Path.Combine(root,"No Mercy",id),"wrestler.json",JsonSerializer.SerializeToUtf8Bytes(new{id,builtin=id}));
-        SmoothExport.Write(root,"families.json",SharedSlots.Families(entries,hidden));
+        SmoothExport.Write(root,"families.json",SharedSlots.Families(entries,hidden,goodfatherFirst));
         SmoothExport.Write(destination,"Roster.json",JsonSerializer.SerializeToUtf8Bytes(entries));
         if(live){
             SmoothExport.Write(destination,"HD/catalog.txt",System.Text.Encoding.ASCII.GetBytes(slot.ToString(System.Globalization.CultureInfo.InvariantCulture)));

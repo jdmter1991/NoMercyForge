@@ -1,0 +1,362 @@
+{
+  "Version": 1,
+  "Titles": true,
+  "GoodfatherFirst": true,
+  "Items": [
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0580",
+      "Name": "Al Snow",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0370",
+      "Name": "Albert",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0360",
+      "Name": "Billy",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0240",
+      "Name": "Bradshaw",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0150",
+      "Name": "Bubba Ray Dudley",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0090",
+      "Name": "Chris Benoit",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0060",
+      "Name": "Chris Jericho",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0110",
+      "Name": "Christian",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0160",
+      "Name": "D-Von Dudley",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0540",
+      "Name": "Debra",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0510",
+      "Name": "Earl Hebner",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0560",
+      "Name": "Eddie Guerrero",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0100",
+      "Name": "Edge",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0230",
+      "Name": "Faarooq",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0630",
+      "Name": "Hardcore Holly",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0600",
+      "Name": "Ivory",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0130",
+      "Name": "Jeff Hardy",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0530",
+      "Name": "Jerry Lawler",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0520",
+      "Name": "Jim Ross",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0070",
+      "Name": "Kane",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0050",
+      "Name": "Kurt Angle",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0550",
+      "Name": "Linda McMahon",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0140",
+      "Name": "Lita",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0590",
+      "Name": "Mark Henry",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0120",
+      "Name": "Matt Hardy",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0290",
+      "Name": "Rikishi",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0380",
+      "Name": "Scotty 2 Hotty",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0610",
+      "Name": "Shane McMahon",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0650",
+      "Name": "Shawn Michaels",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0200",
+      "Name": "Stephanie McMahon",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0010",
+      "Name": "Steve Austin",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0390",
+      "Name": "Tazz",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0250",
+      "Name": "Test",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0620",
+      "Name": "The Big Valbowski",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0000",
+      "Name": "The Rock",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0020",
+      "Name": "Triple H",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0270",
+      "Name": "Trish Stratus",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0030",
+      "Name": "Undertaker",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH/EMD/0210",
+      "Name": "Vince McMahon",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0480",
+      "Name": "X-Pac",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0440",
+      "Name": "Brock Lesnar",
+      "Mode": "Add",
+      "Looks": [
+        "0440"
+      ],
+      "Red": true
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0322",
+      "Name": "Hollywood Hulk Hogan",
+      "Mode": "Add"
+    },
+    {
+      "Disc": "SYM",
+      "Key": "CH2/EMD2/0330",
+      "Name": "Kevin Nash",
+      "Mode": "Add"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/8200",
+      "Name": "Andre The Giant",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/5000",
+      "Name": "Michael Cole",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH/EMD/1800",
+      "Name": "Mick Foley",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/4100",
+      "Name": "Road Dogg",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH/EMD/0300",
+      "Name": "Undertaker",
+      "Mode": "Separate"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/6000",
+      "Name": "Batista",
+      "Mode": "Add",
+      "Looks": [
+        "6040"
+      ]
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/4700",
+      "Name": "Goldberg",
+      "Mode": "Add"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/3900",
+      "Name": "John Cena",
+      "Mode": "Add",
+      "Looks": [
+        "3940"
+      ]
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/6100",
+      "Name": "Randy Orton",
+      "Mode": "Add",
+      "Looks": [
+        "6140"
+      ]
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/7600",
+      "Name": "Scott Hall",
+      "Mode": "Add"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH/EMD/1900",
+      "Name": "Scott Steiner",
+      "Mode": "Add"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/8000",
+      "Name": "Sting",
+      "Mode": "Add"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "CH2/EMD2/7700",
+      "Name": "Ultimate Warrior",
+      "Mode": "Add"
+    },
+    {
+      "Disc": "HCTP",
+      "Key": "CH2/EMD2/6700",
+      "Name": "Steven Richards",
+      "Mode": "Replace"
+    }
+  ]
+}

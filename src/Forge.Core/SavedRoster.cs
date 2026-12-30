@@ -1,0 +1,130 @@
+using System.Text.Json;
+using static Forge.Core.Formats;
+namespace Forge.Core;
+
+public sealed record ListPick(string Disc,string Key,string Name,string Mode,string[]? Looks=null,bool Red=false);
+public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false)
+{
+    public static readonly string[] Order=["SYM","Ultimate","HCTP","OriginalSYM"];
+    public static string Folder=>Path.Combine(AppContext.BaseDirectory,"Lists");
+    public static SavedRoster Default(){
+        using var s=typeof(SavedRoster).Assembly.GetManifestResourceStream("Forge.Default2002.json")!;
+        return Parse(new StreamReader(s).ReadToEnd());
+    }
+    public static SavedRoster Parse(string text){
+        var list=JsonSerializer.Deserialize<SavedRoster>(text)??throw new InvalidDataException("Empty list.");
+        list.Validate();return list;
+    }
+    public void Validate(){
+        Require(Version==1 && Items is {Length:<=400} && (Items.Length>0 || Titles),"Choose at least one wrestler or the titles.");
+        Require(!HdUndisputed || Titles,"Enable championship belts for the HD Undisputed option.");
+        Require(TitleDisc is "SYM" or "OriginalSYM","Choose a SYM disc for championships.");
+        var keys=new HashSet<(string,string)>();
+        foreach(var i in Items){
+            if(i==null)throw new InvalidDataException("Empty row.");
+            Require(Order.Contains(i.Disc) && !string.IsNullOrWhiteSpace(i.Name) && !string.IsNullOrWhiteSpace(i.Key)
+                && i.Mode is "Replace" or "Add" or "Separate" && keys.Add((i.Disc,i.Key)),"Invalid or duplicate list entry.");
+            Require(i.Looks==null || i.Looks.Length is >=1 and <=4 && i.Looks.Distinct().Count()==i.Looks.Length
+                && i.Looks.All(x=>x is {Length:4} && x.All(char.IsAsciiDigit)),"Invalid outfit choices.");
+            Require(!i.Red || i.Disc=="SYM" && i.Key=="CH2/EMD2/0440","Red trunks require SYM Lesnar.");
+        }
+    }
+    public string Json()=>JsonSerializer.Serialize(this,new JsonSerializerOptions{WriteIndented=true});
+    public void Save(string file){
+        Validate();Directory.CreateDirectory(Folder);
+        Require(Path.GetFileName(file)==file && file.EndsWith(".json",StringComparison.OrdinalIgnoreCase) && file.IndexOfAny(Path.GetInvalidFileNameChars())<0,"Choose a list filename.");
+        var dst=Path.Combine(Folder,file);
+        var tmp=dst+"."+Guid.NewGuid().ToString("N");
+        try{File.WriteAllText(tmp,Json());File.Move(tmp,dst,true);}finally{File.Delete(tmp);}
+    }
+    public bool Needs(string disc)=>Titles && disc==TitleDisc || HdUndisputed && disc=="OriginalSYM" || Items.Any(x=>x.Disc==disc);
+    public static string Disc(Catalog c)=>c.Fixes?"SYM":c.UltimateFree?"Ultimate":c.Reviewed && c.Hctp?"HCTP":c.Reviewed && c.Pal?"OriginalSYM":throw new InvalidDataException("Use SYM 2024 FIXES, HCTP Ultimate V1 Free, original HCTP or original PAL SYM.");
+    public static void RedTrunks(Catalog c,Entry entry){
+        Require(c.Fixes && entry.Key=="CH2/EMD2/0440","Expected SYM Fixes Brock Lesnar.");
+        var a=c.Decode(entry);
+        var maps=a.Textures.Where(t=>t.Name is "PanMae" or "PanMoyo" or "PanYoko" or "AsiGuru").ToArray();
+        Require(maps.Length==4,"Unexpected Lesnar trunks textures.");
+        foreach(var t in maps){
+            var p=t.Rgba.ToArray();
+            for(int i=0;i<p.Length;i+=4){
+                int v=(p[i]+p[i+1]+p[i+2])/3;
+                if(p[i+3]==0 || v>120 || Math.Abs(p[i]-p[i+2])>30)continue;
+                if(t.Name=="AsiGuru"){
+                    // The knee pads share this map with skin and the hem of the trunks.
+                    if(t.Width!=128 || t.Height!=256 || i/4/t.Width is <120 or >205)continue;
+                    int gold=Math.Min(211,v*3+33);
+                    p[i]=(byte)gold;p[i+1]=(byte)(gold*73/100);p[i+2]=(byte)(gold*18/100);
+                }else{
+                    // Preserve the original drape. Wine satin has very dark folds and
+                    // a much brighter, cooler reflectance on the raised fabric.
+                    int wine=Math.Clamp((v-23)*10+12,7,189);
+                    p[i]=(byte)wine;p[i+1]=(byte)(wine/15);p[i+2]=(byte)(wine*46/100+4);
+                }
+            }
+            c.Edits.Replace(a,t,t with{Rgba=p});
+        }
+    }
+    public string Export(Dictionary<string,string> paths,string dest,bool game,string? target,CancellationToken token,IProgress<string>? log=null,string? hdFolder=null){
+        Validate();
+        if(game){
+            Require(CopyExport.Protocol(dest)==2,"Choose the HD folders v2 engine.");
+            Require(File.Exists(Path.Combine(dest,"stories","_roster.json")) && File.Exists(Path.Combine(dest,"data","builtin_roster.json")) &&
+                File.Exists(Path.Combine(dest,"select_pages.json")),"Start the game with the No Mercy ROM, reach the main menu and quit before exporting.");
+        }
+        using var output=game?CopyExport.ForGame(dest):new CopyExport(dest);
+        output.GoodfatherFirst=GoodfatherFirst;
+        var discs=new Dictionary<string,Catalog>();
+        foreach(string name in Order.Where(Needs)){
+            Require(paths.ContainsKey(name),"Choose a disc for "+name);
+            log?.Report($"Reading {name}   /   {Path.GetFileName(paths[name])}");
+            var c=new Catalog(paths[name],token);
+            Require(Disc(c)==name,"Source mismatch for "+name);
+            if(game || !string.IsNullOrEmpty(target))c.TryGameRom(game?dest:target!);
+            discs.Add(name,c);
+        }
+        if(HdUndisputed){
+            log?.Report("Reading original SYM HD Undisputed textures for the WWF Championship");
+            discs[TitleDisc].WorldTitleOverride=Undisputed.Read(discs["OriginalSYM"],hdFolder,token);
+        }
+        int count=0;
+        foreach(var (name,c) in discs){
+            var offers=Install.StockMatches(c).ToDictionary(x=>x.Source);
+            foreach(var pick in Items.Where(x=>x.Disc==name)){
+                token.ThrowIfCancellationRequested();
+                log?.Report($"{++count}/{Items.Length}   {name}   {pick.Name}");
+                try{
+                    var row=offers.GetValueOrDefault(pick.Key)??throw new InvalidDataException("Source slot missing.");
+                    Require(row.Name==pick.Name && (pick.Mode switch{"Replace"=>row.Status=="Ready" && row.Target!=null,"Add"=>row.Status=="Add",_=>row.Status is "Ready" or "Add"}),"Identity or target changed. Review the list.");
+                    var e=c.Find(pick.Key);
+                    bool all=true;
+                    if(pick.Looks!=null){
+                        if(c.UltimateFree)c.PickLooks(e,pick.Looks.Select(id=>c.AvailableLooks(e).Single(x=>x.Id==id)).ToArray());
+                        else{
+                            Require(pick.Looks.Length==1,"Choose one outfit or all default looks.");
+                            e=Package.Slots(c,e).Single(x=>x.Id==pick.Looks[0]);all=false;
+                        }
+                    }
+                    if(pick.Red)RedTrunks(c,e);
+                    string looks=all?string.Join(", ",Package.Slots(c,e).Select(x=>x.Id)):e.Id;
+                    log?.Report($"{pick.Mode}   /   {pick.Name}   /   {looks}"+(pick.Red?"   /   Wine red and dark gold":""));
+                    var p=Package.Create(c,e,replace:pick.Mode=="Replace"?row.Target:null,alternatives:all,cancel:token,folderLooks:true);
+                    output.Add(pick.Mode=="Separate"?p.AsSourceEntry(e,c.Game):p,token);
+                    log?.Report($"Ready   {pick.Name}   /   Theme {(p.Files.ContainsKey("theme.wav")?"yes":"unavailable")}   /   TitanTron {(p.Files.ContainsKey("titantron.m2v")?"yes":"unavailable")}");
+                }catch(Exception ex) when(ex is not OperationCanceledException){throw new InvalidDataException($"{name} {pick.Name} ({pick.Key}) — {ex.Message}",ex);}
+            }
+        }
+        token.ThrowIfCancellationRequested();
+        if(Titles)log?.Report($"{TitleDisc} titles   /   World, Tag, Intercontinental, European, Hardcore");
+        if(Titles && !game)output.AddTitles(discs[TitleDisc]);
+        if(Titles && game && Items.Length==0)return new Install(dest).SyncTitles(discs[TitleDisc]).Pack;
+        if(Titles && game)TitlePack.Pictures(discs[TitleDisc]);
+        log?.Report("Verifying files and building the HD roster…");
+        output.Commit(token,integrated:!game,targetGame:target);
+        if(Titles && game){
+            log?.Report("Installing championship textures…");
+            try{new Install(dest).SyncTitles(discs[TitleDisc]);}
+            catch(Exception ex){throw new InvalidDataException("Roster saved. Title installation failed. "+ex.Message,ex);}
+        }
+        return output.Summary;
+    }
+}

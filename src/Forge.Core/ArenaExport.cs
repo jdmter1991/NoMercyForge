@@ -15,13 +15,19 @@ public sealed record ArenaPackage(byte[] Picture, byte[] Metadata, byte[] Report
     }
 }
 
-/// <summary>Experimental visual export for the measured SYM STG 0000 layout.
+/// <summary>Experimental visual export using the measured SYM STG 0000 coordinate mapping.
 /// No installation, collision overrides, replacement ring or donor assets.</summary>
 public static class ArenaExport
 {
-    public static bool Supported(Entry e)=>e.Kind=="Stage" && (e.Hctp ?
-        e.Id is "0000" or "0001" or "0004" or "0005" or "0008" or "0009" or "0010" or "0011" or "0012" or "0013" or "0014" or "0015" or "0016" or "0017" or "0018" or "0019" or "0021" or "0022" or "0023" or "0024" or "0028" or "0029" or "0039" or "0042" or "0048" or "0049" or "0052" or "0053"
-        : e.Id=="0000");
+    public static bool Supported(Entry e)=>Stage.EntranceView(e) && e.Length>0 && (e.Hctp || e.Id!="0031");
+    static readonly int[] SmackEffects=[1,39,41,45,46,47,48,49,50,100,101,102];
+    public static bool PreviewSurface(Entry e,int group,string name){
+        if(e.Kind!="Stage")return true;
+        if(!e.Hctp && e.Id=="0000")return !SmackEffects.Contains(group);
+        return !Effect(name) && name!="ar_pos00";
+    }
+    static bool Effect(string name)=>name.StartsWith("pika",StringComparison.OrdinalIgnoreCase) ||
+        name is "tekari" or "sta_moya" or "kemu01" or "urapika" or "titanp" or "hikari01" or "cross01" or "nakapi01";
     private const string StageHash = "9e97dfa207e094d0d10dab89ca176229db2fbe792e2b70237e6e729bce2cbdcf";
 
     // SYM model space (right handed Y-up after SymMesh) to AKI world.
@@ -53,19 +59,19 @@ public static class ArenaExport
         byte[]? stands=standsPath==null?null:ArenaCrowd.Read(standsPath);
         bool pain=catalog.Hctp;
         var hash=Sha(catalog.Raw(entry));
-        Require(pain ? catalog.Reviewed && entry.Hctp && Supported(entry) :
-            entry.Key=="BG/STG/0000" && hash==StageHash,"Choose a supported ring arena. Other stages are available as GLB previews.");
+        bool original=!pain && entry.Key=="BG/STG/0000";
+        Require(catalog.Reviewed && entry.Hctp==pain && Supported(entry) && (!original || hash==StageHash),"Choose a supported ring arena. Other stages are available as GLB previews.");
         StagePreview review = Stage.Review(catalog, entry);
-        Require(pain || review.MissingTextures.Length == 0, "Stage texture dependencies are missing");
+        Require(!original || review.MissingTextures.Length == 0, "Stage texture dependencies are missing");
         var scene = review.Asset.Scene;
         var flags = Stage.Flags(catalog.Member(entry, 50001));
         // Exclude the free-floating effects that depend on the PS2 camera or
         // motion controller. Keep the actual surroundings, ramp and first crowd frame.
-        int[] omitted = pain ? scene.Triangles.Where(t=>scene.TextureNames[t.Material].Equals("ar_pos00",StringComparison.OrdinalIgnoreCase)).Select(t=>t.Group).Distinct().ToArray() : [1, 41, 45, 46, 47, 48, 49, 50, 100, 101, 102];
-        Require(!pain || omitted.Length==1,"Missing HCTP ring reference.");
+        int[] omitted = pain ? scene.Triangles.Where(t=>scene.TextureNames[t.Material].Equals("ar_pos00",StringComparison.OrdinalIgnoreCase)).Select(t=>t.Group).Distinct().ToArray() : original?SmackEffects:[];
+        Require(!pain || omitted.Length<=1,"Ambiguous HCTP ring reference.");
         bool Crowd(string name)=>pain?name.StartsWith("2d_",StringComparison.OrdinalIgnoreCase):name.Contains("skya",StringComparison.OrdinalIgnoreCase);
-        bool Visible(string name)=>!pain || (name.Length>0 && !review.MissingTextures.Contains(name,StringComparer.OrdinalIgnoreCase)
-            && !name.StartsWith("pika",StringComparison.OrdinalIgnoreCase) && name!="tekari" && name!="sta_moya");
+        bool Visible(string name)=>original || (name.Length>0 && !review.MissingTextures.Contains(name,StringComparer.OrdinalIgnoreCase)
+            && !Effect(name));
         var draws = scene.Triangles.Where(t => !omitted.Contains(t.Group) &&
             Visible(scene.TextureNames[t.Material]) && (stands==null || !Crowd(scene.TextureNames[t.Material])))
             .GroupBy(t => (t.Group, t.Material))
@@ -91,7 +97,7 @@ public static class ArenaExport
         foreach (var vertex in scene.Vertices)
         {
             var p = Position(vertex.Position, out var gradient);
-            var n = Vector3.Normalize(vertex.Normal / gradient);
+            var n = !original && vertex.Normal.LengthSquared()<1e-8f?Vector3.UnitY:Vector3.Normalize(vertex.Normal / gradient);
             file.Write(p.X); file.Write(p.Y); file.Write(p.Z);
             file.Write(vertex.UV.X); file.Write(vertex.UV.Y);
             for (int c = 0; c < 4; ++c) file.Write(Byte(vertex.Color[c]));
@@ -124,7 +130,7 @@ public static class ArenaExport
         var picture = stream.ToArray();
         Validate(picture);
         var options = new JsonSerializerOptions { WriteIndented = true };
-        string label=pain?entry.Name.Replace("•","-"):"SYM 2002 Stage 00";
+        string label=entry.Name.Replace("•","-");
         var metadata = stands!=null?JsonSerializer.SerializeToUtf8Bytes(new {
             name=label, based_on=0, game_arena=true, picture="arena.w13", crowd="3d", stands=ArenaCrowd.FileName, no_crowd=false
         },options):JsonSerializer.SerializeToUtf8Bytes(new {
@@ -141,7 +147,7 @@ public static class ArenaExport
             ring = "Retain the complete stock ring. No ring pieces or collision overrides emitted.",
             review.Included, review.AlternateFrames, review.Review, omittedEffects = omitted
         }, options);
-        return new ArenaPackage(picture, metadata, report){Stands=stands,Folder=pain?"hctp_2003_stage"+entry.Id:ArenaInstall.Identity};
+        return new ArenaPackage(picture, metadata, report){Stands=stands,Folder=pain?(catalog.UltimateFree?"hctpu_stage":"hctp_2003_stage")+entry.Id:original?ArenaInstall.Identity:"sym_2002_stage"+entry.Id};
     }
 
     /// <summary>Checks the subset of W13A v5 emitted here. Disallow ring and movie pieces.</summary>

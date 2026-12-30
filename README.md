@@ -4,7 +4,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 ## Windows x64 downloads
 
-**New in 0.6.6** · [Mix SYM and HCTP wrestlers](docs/How-to-use.md#mix-wrestlers-from-several-discs), import standalone PACs, and export Ultimate Edition V1 Free outfits and entrance media.
+**New in 0.6.7** · [Export saved lists](docs/How-to-use.md#export-saved-lists) replaces the standalone PAC importer. Start with the built-in 2002 selection or save a custom roster. The PAC archive editor remains available.
 
 **HD belts** · [Load HCTP HD belt textures](docs/How-to-use.md#optional-hd-title-textures) from your own extracted HD 2.1 pack.
 
@@ -12,7 +12,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.6 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.6/NoMercyForge-0.6.6-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.6) | Extract the NoMercyForge folder separately. |
+| [Forge 0.6.7 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.7/NoMercyForge-0.6.7-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.7) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 
@@ -127,9 +127,9 @@ Use the exact names returned by the listing. Add `--unpack` to pac-extract to ex
 
 ### Arena crowd
 
-For SYM stage 0000, **Auto** looks in the chosen game folder under `content/wwe13_arenas/raw_is_war_98_wwe13/stands.w13d`. If absent, Forge keeps the SYM crowd. Choose **3D** to supply a trusted W13D v3 file from another working arena. CLI arena commands accept `--stands PATH` and default to static without it. Restore the old arena before installing another version.
+For [all supported arenas](docs/Arenas.md), **Auto** first checks the chosen game folder under `content/wwe13_arenas/raw_is_war_98_wwe13/stands.w13d`. It also checks WWE 13, WWE 12 and installed arena subfolders. With no valid file it keeps the source audience. Choose **3D** to supply a trusted W13D v3 file from another working arena. CLI arena commands accept `--stands PATH`. Direct install checks the game for stands. Restore the old arena before installing another version.
 
-The experimental export keeps the SYM set, removes the static spectator draws and packages a local copy of the stands for the native renderer. Forge checks the file envelope. A working crowd asset and the game's own crowd settings determine playback. Seating and ramp alignment need in-game verification. No crowd assets ship with Forge.
+The experimental export keeps the PS2 set, removes the static spectator draws and packages a local copy of the stands for the native renderer. Forge checks the file envelope. A working crowd asset and the game's own crowd settings determine playback. Seating and ramp alignment need in-game verification. No crowd assets ship with Forge.
 
 ### Export names and textures
 

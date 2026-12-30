@@ -25,6 +25,8 @@ internal static class Program
             {
                 var list=SavedRoster.Default();
                 var again=SavedRoster.Parse(list.Json());
+                var stageOnly=new SavedRoster(1,false,[],Arenas:[new("OriginalSYM","BG/STG/0000","SmackDown")]);
+                Check(SavedRoster.Parse(stageOnly.Json()).Needs("OriginalSYM") && !stageOnly.Needs("SYM"),"arena-only source");
                 using var rtc=JsonDocument.Parse(SharedSlots.Families([],[],true));
                 Check(again.GoodfatherFirst==true && rtc.RootElement.GetProperty("families")[0].GetProperty("variants")[0].GetProperty("variant").GetInt32()==2,"Goodfather first");
                 Check(list.Titles && again.Items.Length==57 && again.Items.Count(x=>x.Mode=="Replace")==45,"default roster");
@@ -499,6 +501,19 @@ internal static class Program
 
     static void Arena(string root)
     {
+        var parent=Directory.CreateDirectory(Path.Combine(root,"bonus-check")).FullName;
+        var dest=Directory.CreateDirectory(Path.Combine(parent,"Export","arenas")).FullName;
+        var path=Path.Combine(dest,"groups.json");
+        File.WriteAllText(path,"""{"groups":[{"id":"local","name":"My other venues","arenas":["a"]}]}""");
+        for(int pass=0;pass<2;pass++){
+            using var overlay=new CopyExport(parent);
+            overlay.AddBonus(new ArenaPackage([1,2], [3], []){Folder="forge_sym_0000"});
+            overlay.BonusGroup(null);
+            overlay.Commit();
+            using var groupFile=JsonDocument.Parse(File.ReadAllText(path));
+            var groups=groupFile.RootElement.GetProperty("groups");
+            Check(groups.GetArrayLength()==2 && groups[0].GetProperty("id").GetString()=="local" && groups[1].GetProperty("arenas").GetArrayLength()==1,"preserve groups and avoid duplicate arena");
+        }
         Portable(root);
         Reject<InvalidDataException>(()=>ArenaCrowd.Validate("W13D"u8.ToArray()),"missing crowd version");
         Reject<InvalidDataException>(()=>ArenaCrowd.Validate([87,49,51,68,3,0,0,0,1]),"bad crowd chunks");

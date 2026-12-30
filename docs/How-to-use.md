@@ -2,7 +2,7 @@
 
 Choose **Ultimate No Mercy folder** for direct installation or **Forge export folder** for a copyable overlay beside the tool. Selected assets go under `wrestlers/Forge`, `arenas` and `texturepacks`. Repeat exports prioritize new selections and preserve other Forge wrestlers. Keep the game closed while updating files.
 
-[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.7) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
+[Download the Windows build](https://github.com/jdmter1991/NoMercyForge/releases/latest) · [Source-game categories](#4-export-a-separate-category-for-a-whole-game) · [Play](#5-start-a-match) · [Troubleshooting](#9-troubleshooting)
 
 ## 1. Prepare your files
 
@@ -12,7 +12,7 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
 | [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
-| [Forge 0.6.7 ZIP](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.7/NoMercyForge-0.6.7-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.7) | Extract the NoMercyForge folder separately. |
+| [Latest released Forge ZIP](https://github.com/jdmter1991/NoMercyForge/releases/latest) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/latest) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
 
@@ -139,6 +139,14 @@ Copy the contents of Export, including dot-prefixed files, into the game folder.
 2. Choose **Textures…** on the source model. Select the texture and use **Export PNG…** to inspect it.
 3. To combine compatible disc versions, open the destination ISO first. Select the exact model containing the texture, such as SYM 0326 for the red and yellow Hogan entrance. Click **Use texture from ISO…** and select the donor disc. Forge looks for the same model ID and texture name. Alternatively, use **Import PNG…** with matching dimensions.
 4. Review the preview. Use **Restore original** if necessary, then **Done**. Export before loading another source. Edits belong to the current session. Check an entrance and a match separately.
+
+## Bonus Arenas
+
+1. Open a supported ISO and choose **Arenas** in the source library. Select a ring layout and review the stage preview. Backstage locations are preview-only.
+2. Click **Add to Bonus Arenas** on a preview. This saves the pick immediately to `Lists/2002 + Bonus Arenas.json` beside Forge. It starts with the built-in 2002 roster and titles. Click again to remove the pick. Opening another ISO keeps the arena view and the other picks.
+3. Open **Export saved lists**. The bonus list opens automatically when present. Use **Bonus arenas** to review your selection. Changes inside the dialog apply to the current export. Use **Save as…** to keep a custom selection.
+4. Close the game before exporting. Use **Export selected** when ready. The saved-list exporter recognizes each disc separately and writes selected ring layouts under `arenas/forge_*`. It adds **Bonus Arenas** to `arenas/groups.json` and keeps existing groups. Repeated exports merge new picks. Removing a pick from the list does not uninstall previous exports. Back up the destination group file before copying a portable export over another installation.
+5. Launch the HD engine directly and check the arena selector. These layouts use stock ring collision. Forge uses compatible stands when found and static crowds otherwise. Play testing is still needed for each layout.
 
 ## Export saved lists
 

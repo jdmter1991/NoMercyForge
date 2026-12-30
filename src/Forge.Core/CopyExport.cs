@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using static Forge.Core.Formats;
 
 namespace Forge.Core;
@@ -11,7 +12,7 @@ public sealed class CopyExport : IDisposable
     readonly SmoothExport smooth;
     readonly HashSet<string> wrestlers=new(StringComparer.OrdinalIgnoreCase);
     readonly bool gameTarget;
-    public int Count=>wrestlers.Count+folders.Count(f=>f!=Active && f!=CatalogPath && f!=IndexPath && f!=Pages);
+    public int Count=>wrestlers.Count+folders.Count(f=>f!=Active && f!=CatalogPath && f!=IndexPath && f!=Pages && f!=Groups);
     public string? FirstRoster{get;private set;}
     public CopyExport(string parent):this(parent,false){}
     public static CopyExport ForGame(string game)=>new(game,true);
@@ -67,6 +68,37 @@ public sealed class CopyExport : IDisposable
             smooth.Add(ministry with{Identity=id,Files=files,SourceCategory=p.SourceCategory},cancel);
         }else smooth.Add(p,cancel,firstOutfit);
         wrestlers.Add(p.Identity);
+    }
+    static readonly string Groups=Path.Combine("arenas","groups.json");
+    string? priorGroups;
+    readonly List<string> bonus=[];
+    public void AddBonus(ArenaPackage p){
+        Require(p.Folder.StartsWith("forge_") && p.Folder.All(ch=>char.IsAsciiLetterOrDigit(ch)||ch=='_'),"Bad arena folder.");
+        Add(p);
+        var folder=Path.Combine(stage,"arenas",p.Folder);
+        File.WriteAllText(Path.Combine(folder,Marker),Fingerprint(folder));
+        bonus.Add(p.Folder);
+    }
+    public void BonusGroup(string? target){
+        var parent=new DirectoryInfo(Path.Combine(Destination,"arenas"));
+        Require(parent.LinkTarget==null && (!parent.Exists || !parent.Attributes.HasFlag(FileAttributes.ReparsePoint)),"Linked arena folder.");
+        var path=Path.Combine(Destination,Groups);
+        Require(new FileInfo(path).LinkTarget==null,"Linked arena group file.");
+        if(File.Exists(path))priorGroups=File.ReadAllText(path);
+        string? text=priorGroups;
+        if(text==null && target!=null && File.Exists(Path.Combine(target,Groups)))text=File.ReadAllText(Path.Combine(target,Groups));
+        var root=text==null?new JsonObject{["groups"]=new JsonArray()}:JsonNode.Parse(text)!.AsObject();
+        var groups=root["groups"]?.AsArray()??throw new InvalidDataException("Invalid arenas/groups.json.");
+        if(groups.Count==0){
+            foreach(var (id,name) in new[]{("nomercy","No Mercy"),("wm2000","WM 2000"),("revenge","Revenge"),("worldtour","World Tour"),("vpw64","VPW 64"),("vpw2","VPW 2"),("wwe13","WWE 13"),("wwe12","WWE 12"),("mods","Mods")})
+                groups.Add(new JsonObject{["id"]=id,["name"]=name,["sources"]=new JsonArray(id)});
+        }
+        var group=groups.FirstOrDefault(g=>g?["id"]?.ToString()=="forge_bonus");
+        if(group==null){group=new JsonObject{["id"]="forge_bonus",["name"]="Bonus Arenas",["arenas"]=new JsonArray()};groups.Add(group);}
+        var ids=group["arenas"]!.AsArray();
+        foreach(string id in bonus)if(!ids.Any(x=>x?.ToString()==id))ids.Add(id);
+        File.WriteAllText(Path.Combine(stage,Groups),root.ToJsonString(new System.Text.Json.JsonSerializerOptions{WriteIndented=true}));
+        folders.Add(Groups);
     }
     public void Add(ArenaPackage p)=>Add(Path.Combine("arenas",p.Folder),p.Files());
     public void AddTitles(Catalog c,string[]? choices=null)=>Add(Path.Combine("texturepacks",TitlePack.Identity),TitlePack.Pictures(c,choices));
@@ -282,17 +314,18 @@ public sealed class CopyExport : IDisposable
         void Move(string from,string to,string relative){
             var dest=Path.Combine(to,relative);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            if(relative==IndexPath || relative==Pages)File.Move(Path.Combine(from,relative),dest);
+            if(relative==IndexPath || relative==Pages || relative==Groups)File.Move(Path.Combine(from,relative),dest);
             else Directory.Move(Path.Combine(from,relative),dest);
         }
         var backup=Path.Combine(stage,".previous");
         try{
             foreach(var relative in folders){
                 cancel.ThrowIfCancellationRequested();
-                if(relative==Pages){
-                    var page=Path.Combine(Destination,Pages);
-                    Require(new FileInfo(page).LinkTarget==null && (priorPages==null?!File.Exists(page):File.ReadAllText(page)==priorPages),"The page layout changed during export.");
-                    if(priorPages!=null){
+                if(relative==Pages || relative==Groups){
+                    var prior=relative==Groups?priorGroups:priorPages;
+                    var page=Path.Combine(Destination,relative);
+                    Require(new FileInfo(page).LinkTarget==null && (prior==null?!File.Exists(page):File.ReadAllText(page)==prior),"The page layout changed during export.");
+                    if(prior!=null){
                         Move(Destination,backup,relative);
                         backups.Push(relative);
                     }
@@ -308,7 +341,7 @@ public sealed class CopyExport : IDisposable
                 }
                 if(Directory.Exists(current)){
                     var marker=Path.Combine(current,Marker);
-                    Require((relative==Active || relative==CatalogPath) && File.Exists(marker) && Fingerprint(current)==File.ReadAllText(marker),
+                    Require((relative==Active || relative==CatalogPath || bonus.Any(id=>relative==Path.Combine("arenas",id))) && File.Exists(marker) && Fingerprint(current)==File.ReadAllText(marker),
                         "Existing or edited files at "+relative+". Move them aside before exporting.");
                     Move(Destination,backup,relative);
                     backups.Push(relative);

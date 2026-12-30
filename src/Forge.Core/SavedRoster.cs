@@ -2,9 +2,15 @@ using System.Text.Json;
 using static Forge.Core.Formats;
 namespace Forge.Core;
 
+public sealed record ArenaPick(string Disc,string Key,string Name);
 public sealed record ListPick(string Disc,string Key,string Name,string Mode,string[]? Looks=null,bool Red=false);
-public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false)
+public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false,ArenaPick[]? Arenas=null)
 {
+    public const string BonusFile="2002 + Bonus Arenas.json";
+    public static SavedRoster Bonus(){
+        string path=Path.Combine(Folder,BonusFile);
+        return File.Exists(path)?Parse(File.ReadAllText(path)):Default();
+    }
     public static readonly string[] Order=["SYM","Ultimate","HCTP","OriginalSYM"];
     public static string Folder=>Path.Combine(AppContext.BaseDirectory,"Lists");
     public static SavedRoster Default(){
@@ -16,7 +22,10 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         list.Validate();return list;
     }
     public void Validate(){
-        Require(Version==1 && Items is {Length:<=400} && (Items.Length>0 || Titles),"Choose at least one wrestler or the titles.");
+        Require(Version==1 && Items is {Length:<=400} && (Items.Length>0 || Titles || Arenas?.Length>0),"Choose a wrestler, titles or a bonus arena.");
+        var stages=new HashSet<(string,string)>();
+        foreach(var a in Arenas??[])
+            Require(a!=null && Order.Contains(a.Disc) && !string.IsNullOrWhiteSpace(a.Name) && !string.IsNullOrWhiteSpace(a.Key) && stages.Add((a.Disc,a.Key)),"Invalid or duplicate arena.");
         Require(!HdUndisputed || Titles,"Enable championship belts for the HD Undisputed option.");
         Require(TitleDisc is "SYM" or "OriginalSYM","Choose a SYM disc for championships.");
         var keys=new HashSet<(string,string)>();
@@ -37,7 +46,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         var tmp=dst+"."+Guid.NewGuid().ToString("N");
         try{File.WriteAllText(tmp,Json());File.Move(tmp,dst,true);}finally{File.Delete(tmp);}
     }
-    public bool Needs(string disc)=>Titles && disc==TitleDisc || HdUndisputed && disc=="OriginalSYM" || Items.Any(x=>x.Disc==disc);
+    public bool Needs(string disc)=>Titles && disc==TitleDisc || HdUndisputed && disc=="OriginalSYM" || Items.Any(x=>x.Disc==disc) || Arenas?.Any(a=>a.Disc==disc)==true;
     public static string Disc(Catalog c)=>c.Fixes?"SYM":c.UltimateFree?"Ultimate":c.Reviewed && c.Hctp?"HCTP":c.Reviewed && c.Pal?"OriginalSYM":throw new InvalidDataException("Use SYM 2024 FIXES, HCTP Ultimate V1 Free, original HCTP or original PAL SYM.");
     public static void RedTrunks(Catalog c,Entry entry){
         Require(c.Fixes && entry.Key=="CH2/EMD2/0440","Expected SYM Fixes Brock Lesnar.");
@@ -86,6 +95,21 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
             log?.Report("Reading original SYM HD Undisputed textures for the WWF Championship");
             discs[TitleDisc].WorldTitleOverride=Undisputed.Read(discs["OriginalSYM"],hdFolder,token,hdMaps);
         }
+        if(Arenas is {Length:>0}){
+            var stands=ArenaCrowd.Stock(game?dest:target);
+            foreach(var pick in Arenas){
+                token.ThrowIfCancellationRequested();
+                var catalog=discs[pick.Disc];
+                var stage=catalog.Find(pick.Key);
+                Require(ArenaExport.Supported(stage),"Unsupported arena "+pick.Name);
+                log?.Report($"Bonus Arenas   /   {pick.Disc}   /   {stage.Name}");
+                var pack=ArenaExport.Export(catalog,stage,stands);
+                var meta=System.Text.Json.Nodes.JsonNode.Parse(pack.Metadata)!.AsObject();
+                meta["name"]=stage.Name.Replace("•","-")+" ("+pick.Disc+")";
+                output.AddBonus(pack with{Folder="forge_"+pick.Disc.ToLowerInvariant()+"_"+stage.Id,Metadata=JsonSerializer.SerializeToUtf8Bytes(meta)});
+            }
+            output.BonusGroup(game?dest:target);
+        }
         int count=0;
         foreach(var (name,c) in discs){
             var offers=Install.StockMatches(c).ToDictionary(x=>x.Source);
@@ -116,7 +140,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         token.ThrowIfCancellationRequested();
         if(Titles)log?.Report($"{TitleDisc} titles   /   World, Tag, Intercontinental, European, Hardcore");
         if(Titles && !game)output.AddTitles(discs[TitleDisc]);
-        if(Titles && game && Items.Length==0)return new Install(dest).SyncTitles(discs[TitleDisc]).Pack;
+        if(Titles && game && Items.Length==0 && Arenas is not {Length:>0})return new Install(dest).SyncTitles(discs[TitleDisc]).Pack;
         if(Titles && game)TitlePack.Pictures(discs[TitleDisc]);
         log?.Report("Verifying files and building the HD roster…");
         output.Commit(token,integrated:!game,targetGame:target);

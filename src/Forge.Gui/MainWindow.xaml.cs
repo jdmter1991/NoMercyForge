@@ -70,6 +70,7 @@ public partial class MainWindow:Window
             if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
+            if(args.Contains("--arenas") && catalog!=null)Kind.SelectedIndex=3;
             if(args.Length==4 && args[2]=="--search" && catalog!=null)Search.Text=args[3];
             if(args.Length==4 && args[2].StartsWith("--capture-stage-") && catalog!=null){
                 Kind.SelectedIndex=3;Search.Text="BG/STG/"+args[2][16..];
@@ -246,7 +247,8 @@ public partial class MainWindow:Window
 
             vm.Build=opened.Boot+"   /   "+opened.Build[..12].ToUpperInvariant();
             vm.Status=opened.Reviewed?"Reviewed archive set   •   "+opened.Entries.Count+" records":"Partial source   •   Inspection only";
-            if(opened.Entries.Any(e=>e.Kind=="Wrestler"))Kind.SelectedIndex=0;
+            if(Kind.SelectedIndex==3 && opened.Entries.Any(e=>e.Kind=="Stage"))Kind.SelectedIndex=3;
+            else if(opened.Entries.Any(e=>e.Kind=="Wrestler"))Kind.SelectedIndex=0;
             else if(opened.Entries.First().Kind=="Export")Kind.SelectedIndex=5;
             else if(!opened.Entries.Any(e=>e.Kind=="Wrestler") && opened.Entries.Any(e=>e.Kind=="Stage"))Kind.SelectedIndex=3;
             Search.Text="";
@@ -370,6 +372,7 @@ public partial class MainWindow:Window
             }else vm.Media="Model inspection";
             ThemeBox.IsEnabled=result.music!=null;VideoBox.IsEnabled=result.video!=null;
             ArenaTools.Visibility=ArenaExport.Supported(item)?Visibility.Visible:Visibility.Collapsed;
+            if(ArenaTools.Visibility==Visibility.Visible)BonusStatus(item);
             CrowdStatus();
             WrestlerTools.Visibility=OutfitTools.Visibility=item.Kind=="Wrestler"?Visibility.Visible:Visibility.Collapsed;
             SelectMaterials(asset);

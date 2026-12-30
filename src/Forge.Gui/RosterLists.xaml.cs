@@ -8,6 +8,27 @@ namespace Forge.Gui;
 
 public partial class MainWindow
 {
+    void BonusStatus(Entry item){
+        try{
+            var picks=SavedRoster.Bonus().Arenas??[];
+            string disc=SavedRoster.Disc(catalog!);
+            bool added=picks.Any(a=>a.Disc==disc && a.Key==item.Key);
+            BonusToggle.Content=(added?"Remove from":"Add to")+" Bonus Arenas  ("+picks.Length+")";
+            BonusToggle.IsEnabled=true;
+        }catch(Exception e){BonusToggle.IsEnabled=false;BonusToggle.Content="Bonus list unavailable";BonusToggle.ToolTip=e.Message;}
+    }
+    void ToggleBonus(object sender,RoutedEventArgs e){
+        if(busy || catalog==null || asset?.Source is not {} item || !ArenaExport.Supported(item))return;
+        try{
+            var list=SavedRoster.Bonus();
+            string disc=SavedRoster.Disc(catalog);
+            var picks=(list.Arenas??[]).ToList();
+            if(picks.RemoveAll(a=>a.Disc==disc && a.Key==item.Key)==0)picks.Add(new(disc,item.Key,item.Name));
+            (list with{Arenas=picks.ToArray()}).Save(SavedRoster.BonusFile);
+            BonusStatus(item);
+            vm.Status=$"Saved {picks.Count} bonus arenas   /   "+SavedRoster.BonusFile;
+        }catch(Exception ex){Error(ex);}
+    }
     async void OpenLists(object sender,RoutedEventArgs e){
         if(busy)return;
         try{
@@ -32,6 +53,7 @@ public partial class RosterLists:Window
                 ("Ultimate","Undertaker")=>"0340 · 0300 · 7210",
                 ("Ultimate","Sting")=>"8000 · 8020 · 8040",_=>"All default looks"};
     }
+    ArenaPick[] arenas=[];
     readonly List<Line> lines=[];
     readonly Dictionary<string,TextBox> fields;
     readonly string destination,target;
@@ -46,7 +68,11 @@ public partial class RosterLists:Window
         MaxHeight=SystemParameters.WorkArea.Height;
         fields=new(){{"SYM",Sym},{"Ultimate",Ultimate},{"HCTP",Hctp},{"OriginalSYM",OriginalSym}};
         Destination.Text=(folder?"Export folder   /   ":"HD game   /   ")+destination;
-        Reload();ShowList(SavedRoster.Default());
+        Reload();
+        if(Files.Items.Contains(SavedRoster.BonusFile)){
+            Files.SelectedItem=SavedRoster.BonusFile;
+            ShowList(SavedRoster.Bonus());
+        }else ShowList(SavedRoster.Default());
         if(c!=null && File.Exists(c.Source)){
             try{fields[SavedRoster.Disc(c)].Text=c.Source;}catch(InvalidDataException){}
         }
@@ -98,6 +124,7 @@ public partial class RosterLists:Window
             token.ThrowIfCancellationRequested();
             foreach(var pair in fields)pair.Value.Text=found.GetValueOrDefault(pair.Key,"");
             var need=lines.Where(x=>x.Selected).Select(x=>x.Pick.Disc).ToList();
+            need.AddRange(arenas.Select(a=>a.Disc));
             if(Belts.IsChecked==true)need.Add(BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM");
             if(HdWorld.IsChecked==true)need.Add("OriginalSYM");
             var missing=need.Except(found.Keys).ToArray();
@@ -119,14 +146,26 @@ public partial class RosterLists:Window
         foreach(var path in Directory.GetFiles(SavedRoster.Folder,"*.json").Order())Files.Items.Add(Path.GetFileName(path));
         Files.SelectedIndex=0;if(select!=null)Files.SelectedItem=select;
     }
-    void UpdateCount()=>CountLabel.Text=$"{lines.Count(x=>x.Selected)} of {lines.Count} wrestlers selected";
+    void UpdateCount()=>CountLabel.Text=$"{lines.Count(x=>x.Selected)} of {lines.Count} wrestlers  •  {arenas.Length} arenas";
     void Refresh(){Rows.ItemsSource=null;Rows.ItemsSource=lines;UpdateCount();}
     void ShowList(SavedRoster list){
+        arenas=list.Arenas??[];
         lines.Clear();lines.AddRange(list.Items.Select(x=>new Line(x,true)));
         HdWorld.IsChecked=list.HdUndisputed;Goodfather.IsChecked=list.GoodfatherFirst==true;BeltDisc.SelectedIndex=list.TitleDisc=="OriginalSYM"?1:0;Belts.IsChecked=list.Titles;Refresh();
     }
     void Toggle(object sender,RoutedEventArgs e)=>UpdateCount();
-    void Clear(object sender,RoutedEventArgs e){foreach(var line in lines)line.Selected=false;HdWorld.IsChecked=false;Goodfather.IsChecked=false;Belts.IsChecked=false;Refresh();}
+    void Clear(object sender,RoutedEventArgs e){arenas=[];foreach(var line in lines)line.Selected=false;HdWorld.IsChecked=false;Goodfather.IsChecked=false;Belts.IsChecked=false;Refresh();}
+    void ReviewBonus(object sender,RoutedEventArgs e){
+        if(arenas.Length==0){MessageBox.Show(this,"Choose an arena in the source library and click Add to Bonus Arenas.","Bonus Arenas");return;}
+        var rows=arenas.Select(a=>new CheckBox{Content=a.Disc+"   /   "+a.Name,IsChecked=true,Margin=new Thickness(10,3,10,3)}).ToArray();
+        var panel=new StackPanel();
+        foreach(var row in rows)panel.Children.Add(row);
+        var apply=new Button{Content="Keep checked arenas",Margin=new Thickness(10),HorizontalAlignment=HorizontalAlignment.Right};
+        var dock=new DockPanel();DockPanel.SetDock(apply,Dock.Bottom);dock.Children.Add(apply);dock.Children.Add(new ScrollViewer{Content=panel});
+        var win=new Window{Owner=this,Title="Bonus Arenas   /   Current selection",Width=600,Height=480,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=dock};
+        apply.Click+=(_,_)=>win.DialogResult=true;
+        if(win.ShowDialog()==true){arenas=arenas.Where((_,i)=>rows[i].IsChecked==true).ToArray();UpdateCount();}
+    }
     void SelectAllRows(object sender,RoutedEventArgs e){foreach(var line in lines)line.Selected=true;Refresh();}
     void Warn(Exception ex)=>MessageBox.Show(this,ex.Message,"Export saved lists",MessageBoxButton.OK,MessageBoxImage.Warning);
     void LoadList(object sender,RoutedEventArgs e){
@@ -134,7 +173,7 @@ public partial class RosterLists:Window
         catch(Exception ex){Warn(ex);}
     }
     SavedRoster Selection(){
-        var result=new SavedRoster(1,Belts.IsChecked==true,lines.Where(x=>x.Selected).Select(x=>x.Pick).ToArray(),Goodfather.IsChecked==true,BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM",Belts.IsChecked==true && HdWorld.IsChecked==true);
+        var result=new SavedRoster(1,Belts.IsChecked==true,lines.Where(x=>x.Selected).Select(x=>x.Pick).ToArray(),Goodfather.IsChecked==true,BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM",Belts.IsChecked==true && HdWorld.IsChecked==true,arenas);
         result.Validate();return result;
     }
     void Save(object sender,RoutedEventArgs e){
@@ -174,7 +213,7 @@ public partial class RosterLists:Window
         try{
             var list=Selection();
             foreach(var path in Paths())if(list.Needs(path.Key) && !File.Exists(path.Value))throw new InvalidDataException("Choose the "+path.Key+" disc.");
-            if(MessageBox.Show(this,$"Export {list.Items.Length} wrestlers"+(list.Titles?" and SYM titles":"")+"? Matching Forge entries will be replaced.\n\n"+Destination.Text,"Export saved list",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+            if(MessageBox.Show(this,$"Export {list.Items.Length} wrestlers and {list.Arenas?.Length??0} arenas"+(list.Titles?" and SYM titles":"")+"? Matching Forge entries will be replaced.\n\n"+Destination.Text,"Export saved list",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             var paths=Paths();
             var hdMaps=list.HdUndisputed?TitleTextures.UndisputedMaps():null;
             Remember();
@@ -195,7 +234,7 @@ public partial class RosterLists:Window
             try{
                 Summary=await Task.Run(()=>list.Export(paths,destination,gameMode,target,token,progress,hdMaps:hdMaps),token);
                 Meter.Value=Meter.Maximum;
-                Activity.Text=$"Export complete   /   {list.Items.Length} wrestlers"+(list.Titles?" and five championships":"");
+                Activity.Text=$"Export complete   /   {list.Items.Length} wrestlers and {list.Arenas?.Length??0} arenas"+(list.Titles?" and five championships":"");
                 Write(Activity.Text);Write(Summary);
             }catch(OperationCanceledException){Activity.Text="Export cancelled";Write(Activity.Text);}
             catch(Exception ex){Activity.Text="Export stopped";Write(ex.Message);}

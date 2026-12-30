@@ -15,7 +15,7 @@
    <DockPanel Margin="0,0,0,5"><TextBlock VerticalAlignment="Center" Width="164">2   HCTP Ultimate V1</TextBlock><Button DockPanel.Dock="Right" Click="Browse" Tag="Ultimate">Browse…</Button><TextBox Name="Ultimate"/></DockPanel>
    <DockPanel Margin="0,0,0,5"><TextBlock VerticalAlignment="Center" Width="164">3   Original HCTP</TextBlock><Button DockPanel.Dock="Right" Click="Browse" Tag="HCTP">Browse…</Button><TextBox Name="Hctp"/></DockPanel>
    <DockPanel Margin="0,0,0,12"><TextBlock VerticalAlignment="Center" Width="164">4   Original SYM (PAL)</TextBlock><Button DockPanel.Dock="Right" Click="Browse" Tag="OriginalSYM">Browse…</Button><TextBox Name="OriginalSym"/></DockPanel>
-   <DockPanel Margin="0,0,0,8"><Button DockPanel.Dock="Right" Click="Clear">Clear</Button><Button DockPanel.Dock="Right" Click="SelectAllRows">Select all</Button><Button DockPanel.Dock="Right" Click="ScanDiscs" Name="ScanButton">Find more wrestlers</Button><TextBlock VerticalAlignment="Center" FontWeight="Bold" Name="CountLabel"/></DockPanel>
+   <DockPanel Margin="0,0,0,8"><Button DockPanel.Dock="Right" Click="Clear">Clear</Button><Button DockPanel.Dock="Right" Click="SelectAllRows">Select all</Button><Button DockPanel.Dock="Right" Click="ReviewBonus">Bonus arenas</Button><Button DockPanel.Dock="Right" Click="ScanDiscs" Name="ScanButton">Find more wrestlers</Button><TextBlock VerticalAlignment="Center" FontWeight="Bold" Name="CountLabel"/></DockPanel>
    </StackPanel>
   </StackPanel>
   <StackPanel Name="Actions" DockPanel.Dock="Bottom">

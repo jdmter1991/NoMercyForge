@@ -118,6 +118,7 @@
             <DockPanel Name="TitleTextureTools" Visibility="Collapsed" Margin="0,6,0,0"><Button Name="TitlePackFolder" DockPanel.Dock="Right" FontSize="12" Click="PickTitleTextures" Padding="9,5">Load PNGs…</Button><CheckBox Name="HdTitles" Content="HD title textures" Click="HdChanged"/></DockPanel>
             <Button Content="Championship stories…" Click="Stories" Margin="0,9,0,2" Background="#27485B" Foreground="#A1F9EB"/><TextBlock Text="SELECTED WRESTLER" TextTrimming="CharacterEllipsis" Name="TargetLabel" Margin="0,8,0,5" Style="{StaticResource label}"/>
             <StackPanel Name="ArenaTools" Visibility="Collapsed">
+              <Button Name="BonusToggle" Click="ToggleBonus" Background="#284F67" Padding="8,9" Margin="0,6" ToolTip="Saves this pick to Lists/2002 + Bonus Arenas.json. Export later from Export saved lists.">Add to Bonus Arenas</Button>
               <TextBlock Text="ARENA CROWD" Style="{StaticResource label}" Margin="0,6"/>
               <ComboBox Name="CrowdMode" SelectedIndex="0" SelectionChanged="CrowdChoice">
                 <ComboBoxItem>Auto · use stock 3D if available</ComboBoxItem>

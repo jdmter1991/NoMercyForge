@@ -42,9 +42,9 @@ public partial class MainWindow
                 if(gameTarget)foreach(var disc in picks.Select(p=>p.Disc).Distinct())disc.TryGameRom(parent);
                 StoryPick.Export(output,picks,token,progress,themes,videos);
             },token);
-            var dest=output.Commit(token);
+            var dest=await Task.Run(()=>output.Commit(token,Integrated),token);
             await FinishLiveExport(dest,output.FirstRoster,token);
-            vm.Status=$"{output.Count} story replacements   /   "+Path.Combine(dest,"Smooth Play");
+            vm.Status=$"{output.Count} story replacements   /   "+output.Summary;
             return;
         }
     });

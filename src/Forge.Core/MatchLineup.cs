@@ -17,7 +17,7 @@ public static class MatchLineup
         foreach(var folder in SmoothRoster.Folders(path)){
             var pack=SmoothRoster.Open(folder);
             foreach(var entry in pack.Entries)
-                if(entry.SourceGame!=null)yield return new(pack,entry);
+                yield return new(pack,entry);
         }
     }
 
@@ -63,7 +63,7 @@ public static class MatchLineup
             cancel.ThrowIfCancellationRequested();
             var pack=SmoothRoster.Open(pick.Pack.Folder);
             var e=pack.Entries.Single(x=>x.Id==pick.Entry.Id);
-            Require((live || e.SourceGame!=null) && e.Outfits.SequenceEqual(pick.Entry.Outfits) &&
+            Require(e.Outfits.SequenceEqual(pick.Entry.Outfits) &&
                 e.EntrancePieces.SequenceEqual(pick.Entry.EntrancePieces),"Source changed. Reload the library.");
             var types=pick.Types;
             entries.Add(e with{FirstSlot=slot,Outfits=types.Select(t=>e.Outfits[t]).ToArray(),
@@ -100,8 +100,11 @@ public static class MatchLineup
                         Copy(Path.Combine(src,"Entrance"),Path.Combine(hd,"Entrance"),part);
                 }
                 string alt=$"titantron_c{type}.m2v";
-                if(live && type>0 && File.Exists(pack.Media(e,alt)))
-                    Copy(Path.Combine(pack.Folder,"Media",e.Id),target,alt);
+                if(File.Exists(pack.Media(e,alt))){
+                    string output=live?target:Path.Combine(destination,"Media",e.Id);
+                    string mapped=costumes.Count==0?"titantron.m2v":$"titantron_c{costumes.Count}.m2v";
+                    File.Copy(pack.Media(e,alt),Path.Combine(output,mapped),true);
+                }
                 Rebind(src,hd,offset,gear,e.EntrancePieces[type],live);
                 for(int j=1;j<=e.EntrancePieces[type];j++){
                     string before=Path.Combine(pack.Wrestlers,"Wardrobe",$"forge_layer_{offset+j:D2}");

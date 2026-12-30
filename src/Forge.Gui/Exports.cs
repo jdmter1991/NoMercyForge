@@ -60,7 +60,7 @@ public partial class MainWindow
         MoveButton.Content="Moves + CPU";
         var style=catalog.Edits.Style(item,upgrade);
         FolderButton.IsEnabled=item.Kind=="Belt" || ArenaExport.Supported(item) || item.Kind=="Wrestler" && !upgrade && !skip && catalog.Reviewed;
-        ExportButton.Content=item.Kind=="Stage" && item.Hctp?"Export arena folder…":item.Kind=="Wrestler"?"Export Smooth Play":item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
+        ExportButton.Content=item.Kind=="Stage" && item.Hctp?"Export arena folder…":item.Kind=="Wrestler"?"Export wrestler":item.Kind=="Belt"?"Preview No Mercy titles":FolderMode?"Create export folder":"Export to No Mercy";
         ExportButton.IsEnabled=catalog.Reviewed && (item.Kind=="Belt" || item.Kind=="Wrestler" && !skip && (!upgrade || match?.Status is "Ready" or "Installed") || ArenaExport.Supported(item));
         TargetLabel.Text=item.Kind!="Wrestler"?item.Kind.ToUpperInvariant():match?.Target!=null?"NO MERCY   /   "+match.Target.ToUpperInvariant().Replace('_',' '):"NEW WRESTLER   /   "+item.Name.ToUpperInvariant();
         vm.Advice=item.Kind=="Belt"?"Choose Assign belts to preview this model on a champion or change any of the five titles.":ArenaExport.Supported(item) && item.Hctp?"Experimental HCTP arena. Export to an external folder, then copy into the game. Missing surfaces are omitted.":ArenaExport.Supported(item)?"Add the SYM surroundings with the RAW ring and collision. 3D crowds require native stands data.":item.Kind!="Wrestler"?"Preview and local export only.":skip?match?.Reason??"No export selected.":upgrade?
@@ -108,20 +108,11 @@ public partial class MainWindow
         CheckSource();
         if(asset==null || catalog==null)throw new InvalidOperationException("Select a model first.");
         var entry=asset.Source;
-        if(entry.Kind=="Stage" && entry.Hctp && !FolderMode){
-            var pick=new Microsoft.Win32.OpenFolderDialog{Title="Choose a folder outside the game for the experimental arena"};
-            if(pick.ShowDialog(this)!=true)return;
-            using var overlay=new CopyExport(pick.FolderName);
-            var stands=CrowdPath();
-            await Task.Run(()=>overlay.Add(ArenaExport.Export(catalog,entry,stands)),token);
-            vm.Status="Arena ready   /   "+overlay.Commit(token);
-            return;
-        }
-        if(FolderMode || entry.Kind=="Wrestler"){
+        if(FolderMode || entry.Kind=="Wrestler" || entry.Kind=="Stage" && entry.Hctp){
             if(ChooseOutput() is not string parent)return;
             using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
             string label=catalog.Edits.Name(entry) is {Length:>0} name?name:entry.Name;
-            string detail=entry.Kind=="Wrestler"?"A new Smooth Play roster will keep all existing wrestlers and saves untouched.":"The game folder will stay untouched.";
+            string detail=entry.Kind=="Wrestler"?"Updates wrestlers/Forge and keeps the full selection in Smooth Play.":FolderMode?"The game folder will stay untouched.":"Adds an experimental arena under arenas. Check alignment in game.";
             if(MessageBox.Show(this,$"Export {label} to {output.Destination}?\n\n{detail}","Review export",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             if(entry.Kind=="Stage"){
                 var stands=CrowdPath();
@@ -132,9 +123,9 @@ public partial class MainWindow
                 if(Integrated && FolderMode && entry.Kind=="Wrestler" && pack.Replace==null)pack=pack.AsSourceEntry(entry,catalog.Game);
                 await Task.Run(()=>output.Add(pack,token),token);
             }
-            string destination=output.Commit(token);
+            string destination=await Task.Run(()=>output.Commit(token,Integrated),token);
             await FinishLiveExport(destination,output.FirstRoster,token);
-            vm.Status=output.FirstRoster!=null?"Smooth Play ready   /   "+output.FirstRoster:"Ready to copy   /   "+destination;
+            vm.Status="Exported   /   "+output.Summary;
             return;
         }
         if(game!=GamePath.Text || game.Length==0)throw new InvalidOperationException("Choose the Ultimate No Mercy folder and click Load.");
@@ -173,9 +164,9 @@ public partial class MainWindow
         var tracker=new Progress<string>(text=>{if(busy)vm.Status=text;});
         bool sourceGame=dlg.SourceGame;
         await Task.Run(()=>output.AddMatches(c,picked,token,tracker,theme,video,sourceGame:sourceGame),token);
-        var dest=output.Commit(token);
+        var dest=await Task.Run(()=>output.Commit(token,Integrated),token);
         await FinishLiveExport(dest,output.FirstRoster,token);
-        vm.Status=$"{output.Count} wrestlers ready   /   "+Path.Combine(dest,"Smooth Play");
+        vm.Status=$"{output.Count} wrestlers ready   /   "+output.Summary;
     });
     async void UndoBatch(object sender,RoutedEventArgs e)=>await Work("Checking the roster backup…",async token=>{
         var path=GamePath.Text;

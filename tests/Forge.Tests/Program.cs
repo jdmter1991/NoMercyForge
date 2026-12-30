@@ -214,7 +214,9 @@ internal static class Program
             Check(export.Count==2 && export.FirstRoster!=null,"export counts");
         }
         string path=Path.Combine(root,"Export");
-        Check(!Directory.Exists(Path.Combine(path,"wrestlers")),"no second wrestler tree");
+        string active=Path.Combine(path,"wrestlers","Forge");
+        Check(File.Exists(Path.Combine(active,"model_03","hd.bin")) && File.Exists(Path.Combine(active,"Wardrobe","forge_layer_01","gear.w13w")) &&
+            !Directory.Exists(Path.Combine(path,"wrestlers","No Mercy")),"active overlay without builtin stubs");
         var pack=SmoothRoster.Open(SmoothRoster.Folders(root).Single());
         Check(pack.Entries[1].FrontSpecial=="Big Boot → Leg Drop" && pack.Entries[0].FrontSpecial==null,"finisher stays with Hogan");
         foreach(string part in new[]{"leg","turn","step","cup","rest","hit"}){
@@ -254,7 +256,11 @@ internal static class Program
         Directory.CreateDirectory(Path.Combine(root,"content"));
         using(var game=CopyExport.ForGame(root)){game.Add(stock);game.Commit();}
         Check(File.Exists(Path.Combine(root,"Smooth Play","Roster 01","Play.cmd")) &&
-            !Directory.Exists(Path.Combine(root,"wrestlers")),"game export is side-by-side");
+            File.Exists(Path.Combine(root,"wrestlers","Forge","model_00","hd.bin")),"game export active");
+        File.WriteAllText(Path.Combine(root,"wrestlers","Forge","mine.txt"),"custom");
+        using var blocked=CopyExport.ForGame(root);
+        blocked.Add(stock);
+        Reject<InvalidDataException>(()=>blocked.Commit(),"preserve unmanaged changes");
     }
     static void EntranceCues(){
         var tracker=new EntranceEvents();

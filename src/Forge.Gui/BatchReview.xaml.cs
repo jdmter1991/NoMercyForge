@@ -41,8 +41,8 @@ public partial class BatchReview:Window
         Resources=Application.Current.MainWindow.Resources;
         InitializeComponent();
         Destination.Text=path;
-        Confirm.Content="Export Smooth Play";
-        UndoInfo.Text=copy?"Open Smooth Play in Forge or copy the Smooth Play folder beside the game.":"Adds a new roster. Existing game files stay in place.";
+        Confirm.Content="Export wrestlers";
+        UndoInfo.Text=copy?"Copy the contents of Export into Ultimate No Mercy.":"Updates wrestlers/Forge. Stock folders are preserved.";
         Profile.Text=c.Game.ToUpperInvariant()+"     /     ULTIMATE NO MERCY";
         rows=entries.Select(x=>new Row(x,c)).OrderByDescending(x=>x.Ready).ThenBy(x=>x.Value.Name,StringComparer.CurrentCultureIgnoreCase).ToArray();
         Themes.IsChecked=Themes.IsEnabled=rows.Any(x=>x.Music);
@@ -73,7 +73,7 @@ public partial class BatchReview:Window
         SelectAll.ToolTip=separate?"Select every source wrestler, including rows marked Check ID":"Select all stock matches";
         SelectAll.IsEnabled=rows.Any(r=>separate || r.Value.Status=="Ready");
         Totals.Text=separate?$"{rows.Length} source entries":$"{rows.Count(x=>x.Add)} new   /   {rows.Count(x=>x.Value.Status=="Ready")} stock";
-        Confirm.Content=separate?"Export source group":"Export Smooth Play";
+        Confirm.Content=separate?"Export source group":"Export wrestlers";
         Profile.Text=source.Game.ToUpperInvariant()+(separate?"     /     SEPARATE CATEGORY":"     /     ULTIMATE NO MERCY");
         Refresh();
     }

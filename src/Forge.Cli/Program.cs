@@ -122,9 +122,9 @@ object Run(){
             else export.Add(Package.Create(c,input,Option("donor"),Flag("upgrade")?Package.Candidate(input):null,
                 !Flag("one-outfit"),null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"),folderLooks:true),stop.Token,Option("first-outfit"));
         }
-        var folder=export.Commit(stop.Token);
-        if(Flag("live") && export.FirstRoster!=null)LivePlay.Activate(folder,stop.Token);
-        return new{folder,export.Count,export.FirstRoster};
+        var folder=export.Commit(stop.Token,Flag("live") && op=="export-folder");
+        if(Flag("live") && op=="export-folder" && export.FirstRoster!=null)LivePlay.Activate(folder,stop.Token);
+        return new{folder,export.Count,export.FirstRoster,export.ActiveCount,export.LibraryCount};
     }
     if(op=="titles"){
         var game=Game();
@@ -140,9 +140,9 @@ object Run(){
         }
         using var export=CopyExport.ForGame(Need("game"));
         export.AddMatches(c,selected,stop.Token,theme:!Flag("no-theme"),video:!Flag("no-video"),firstOutfit:Option("first-outfit"),sourceGame:sourceGame);
-        var folder=export.Commit(stop.Token);
-        if(Flag("live") && export.FirstRoster!=null)LivePlay.Activate(folder,stop.Token);
-        return new{folder,export.Count,export.FirstRoster};
+        var folder=export.Commit(stop.Token,Flag("live") && op=="export-folder");
+        if(Flag("live") && op=="export-folder" && export.FirstRoster!=null)LivePlay.Activate(folder,stop.Token);
+        return new{folder,export.Count,export.FirstRoster,export.ActiveCount,export.LibraryCount};
     }
     if(op=="map" || op=="plan" && Flag("all")){
         var game=Game();var rows=game.Map(c).ToArray();
@@ -224,7 +224,7 @@ object Run(){
     }
     if(entry.Kind!="Wrestler")throw new InvalidDataException("This asset supports inspection and convert --glb only");
     var p=Package.Create(c,entry,Option("donor"),Flag("upgrade")?Package.Candidate(entry):null,!Flag("one-outfit"),Option("pelvis") is string height?float.Parse(height):null,!Flag("no-theme"),!Flag("no-video"),stop.Token,null,Flag("sym-size"),folderLooks:true);
-    if(op=="plan")return new{action="Create Smooth Play roster",p.Identity,p.Donor,destination=Path.Combine(Need("game"),"Smooth Play"),existingWrestlersUntouched=true};
+    if(op=="plan")return new{action="Update Forge wrestler collection",p.Identity,p.Donor,destination=Path.Combine(Need("game"),"wrestlers","Forge"),stockFoldersPreserved=true};
     using(var output=op=="install"?CopyExport.ForGame(Need("game")):new CopyExport(Need("out"))){
         output.Add(p,stop.Token,Option("first-outfit"));
         return new{folder=output.Commit(stop.Token),p.Identity,p.Donor,output.FirstRoster};

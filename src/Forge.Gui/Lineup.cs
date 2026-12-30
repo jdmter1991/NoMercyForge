@@ -75,11 +75,11 @@ public partial class MainWindow
         void Update(){
             var picks=selected.Values.ToArray();
             summary.Text=$"{picks.Length} picked    /    {picks.Sum(p=>p.Types.Length)} of 14 outfits    /    {picks.Sum(p=>p.Gear)} of 24 entrance pieces";
-            summary.ToolTip=string.Join("\n",picks.Select(p=>p.Entry.Name+" • "+p.Entry.SourceGame));
-            path.Text=string.Join("     •     ",all.GroupBy(p=>p.Entry.SourceGame).Select(g=>g.Key+"  "+g.Count()))+"       /       Client    "+game;
+            summary.ToolTip=string.Join("\n",picks.Select(p=>p.Entry.Name+" • "+(p.Entry.SourceGame??"No Mercy")));
+            path.Text=string.Join("     •     ",all.GroupBy(p=>(p.Entry.SourceGame??"No Mercy")).Select(g=>g.Key+"  "+g.Count()))+"       /       Client    "+game;
             path.ToolTip=game;
             add.ToolTip=string.Join("\n",roots);
-            var issue=all.Count==0?"Add a Separate source-game category export. For other exports, use Numbered rosters.":
+            var issue=all.Count==0?"Add an export containing wrestlers.":
                 !File.Exists(Path.Combine(game,"Ultimate No Mercy.exe")) || !Directory.Exists(Path.Combine(game,"content"))?
                 "Choose the initialized Ultimate No Mercy game folder.":MatchLineup.Problem(picks);
             play.IsEnabled=issue==null;
@@ -88,7 +88,7 @@ public partial class MainWindow
         }
         void Render(){
             rows.Children.Clear();scroll.ScrollToTop();
-            foreach(var p in all.Where(p=>only.IsChecked==true?selected.ContainsKey(p.Entry.Id):p.Entry.SourceGame==category.SelectedItem as string)
+            foreach(var p in all.Where(p=>only.IsChecked==true?selected.ContainsKey(p.Entry.Id):(p.Entry.SourceGame??"No Mercy")==category.SelectedItem as string)
                 .Where(p=>(p.Entry.Name+" "+p.Entry.Id).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p.Entry.Name)){
                 var e=p.Entry;
                 var row=new DockPanel{Margin=new Thickness(12,7,12,7)};
@@ -107,7 +107,7 @@ public partial class MainWindow
                 pick.Checked+=(_,_)=>Changed();
                 pick.Unchecked+=(_,_)=>{Changed();if(only.IsChecked==true)Render();};
                 DockPanel.SetDock(outfit,Dock.Right);row.Children.Add(outfit);
-                var info=Text(e.SourceGame+(e.HasTheme?"   •   Theme":"")+(e.HasVideo?"   •   Video":""),12);
+                var info=Text((e.SourceGame??"No Mercy")+(e.HasTheme?"   •   Theme":"")+(e.HasVideo?"   •   Video":""),12);
                 info.Width=265;DockPanel.SetDock(info,Dock.Right);row.Children.Add(info);
                 row.Children.Add(pick);
                 rows.Children.Add(new Border{Background=(Brush)Resources["pane"],Child=row,CornerRadius=new CornerRadius(5),Margin=new Thickness(0,0,4,4)});
@@ -117,7 +117,7 @@ public partial class MainWindow
         void Add(string root,bool interactive){
             try{
                 var items=MatchLineup.Library(root).ToArray();
-                if(items.Length==0){if(interactive)MessageBox.Show(window,"Choose the Export or Smooth Play folder from a separate source-game export.");return;}
+                if(items.Length==0){if(interactive)MessageBox.Show(window,"Choose a Forge export or game folder containing wrestlers.");return;}
                 roots.RemoveAll(s=>string.Equals(s,root,StringComparison.OrdinalIgnoreCase));roots.Add(root);
                 var ids=items.Select(p=>p.Entry.Id).ToHashSet();
                 all.RemoveAll(p=>ids.Contains(p.Entry.Id));
@@ -126,7 +126,7 @@ public partial class MainWindow
             }catch(Exception ex){if(capture)throw;MessageBox.Show(this,ex.Message,"Cannot load "+root);}
         }
         void Groups(){
-            category.ItemsSource=all.Select(p=>p.Entry.SourceGame).Distinct().OrderDescending().ToArray();
+            category.ItemsSource=all.Select(p=>(p.Entry.SourceGame??"No Mercy")).Distinct().OrderDescending().ToArray();
             category.SelectedIndex=category.Items.Count>0?0:-1;
             only.IsChecked=false;search.Clear();Render();
         }
@@ -151,8 +151,12 @@ public partial class MainWindow
             foreach(string root in args.Skip(capture?3:2))Add(root,false);
         }else{
             foreach(var root in settings.Roots??[])if(Directory.Exists(root))Add(root,false);
-            string source=lastRoster!=null?Directory.GetParent(lastRoster)!.FullName:FolderMode?GamePath.Text:folderPath;
+            string source=lastRoster!=null?Directory.GetParent(lastRoster)!.FullName:GamePath.Text;
             if(Directory.Exists(source) && !roots.Contains(source,StringComparer.OrdinalIgnoreCase))Add(source,false);
+        }
+        if(!capture && lastRoster!=null){
+            foreach(var pick in all.Where(p=>p.Pack.Folder==lastRoster))
+                selected[pick.Entry.Id]=pick;
         }
         Groups();
         if(capture){
@@ -180,7 +184,9 @@ public partial class MainWindow
                 if(process==null)throw new IOException("Cannot start Smooth Play.");
                 vm.Status="Smooth Play is running. Exit the game to change the lineup.";
                 Cancel.IsEnabled=false;
-                await process.WaitForExitAsync();
+                WindowState=WindowState.Minimized;
+                try{await process.WaitForExitAsync();}
+                finally{WindowState=WindowState.Normal;}
                 vm.Status="Match session ended. Choose Smooth Play for another lineup.";
             }finally{temp.Delete(true);}
         });

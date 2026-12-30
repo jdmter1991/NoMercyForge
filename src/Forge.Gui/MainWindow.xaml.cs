@@ -54,7 +54,10 @@ public partial class MainWindow:Window
         Right.SizeChanged+=(_,_)=>Cameras();
 
         OutputMode.SelectionChanged+=SwitchOutput;
-        if(Integrated){Directory.CreateDirectory(ExportRoot);folderPath=ExportRoot;}else LiveButton.Visibility=Visibility.Collapsed;
+        if(Integrated){Directory.CreateDirectory(ExportRoot);folderPath=ExportRoot;}else{
+            LiveButton.Visibility=Visibility.Collapsed;
+            folderPath=Path.Combine(AppContext.BaseDirectory,"Export");
+        }
         OutputMode.SelectedIndex=1;
         GamePath.TextChanged+=(_,_)=>{CrowdStatus();if(FolderMode)return;game="";mapping=[];active.Clear();History.ItemsSource=null;BatchLabel.Text="LOAD DESTINATION";Advice();};
         SourcePath.TextChanged+=(_,_)=>{ExportButton.IsEnabled=false;BatchLabel.Text="LOAD SOURCE";};
@@ -160,17 +163,21 @@ public partial class MainWindow:Window
     async void SwitchOutput(object sender,SelectionChangedEventArgs e){
         if(previousFolderMode)folderPath=GamePath.Text;else installPath=GamePath.Text;
         previousFolderMode=FolderMode;
-        CopyHint.Text="Play Live reads every wrestler export in this directory. Choose wrestlers and outfits inside Ultimate No Mercy.";
+        lastRoster=null;
+        CopyHint.Text="Copy the contents of Export into Ultimate No Mercy. Use Play / Lineup for larger selections or source-quality media.";
         GamePath.Text=FolderMode?folderPath:installPath;
-        GamePath.ToolTip=FolderMode?"Choose a parent directory for Export":"Ultimate No Mercy portable folder";
-        PathLabel.Text=FolderMode?"PARENT FOLDER":"GAME FOLDER";
+        GamePath.IsReadOnly=FolderMode;
+        BrowseDestination.IsEnabled=!FolderMode;
+        GamePath.ToolTip=FolderMode?"Export beside NoMercyForge.exe":"Ultimate No Mercy portable folder";
+        PathLabel.Text=FolderMode?"EXPORT FOLDER":"GAME FOLDER";
         HistoryTools.Visibility=FolderMode?Visibility.Collapsed:Visibility.Visible;
         CopyHint.Visibility=FolderMode?Visibility.Visible:Visibility.Collapsed;
-        FolderButton.Visibility=FolderMode?Visibility.Collapsed:Visibility.Visible;
+        FolderButton.Visibility=Visibility.Collapsed;
         if(!FolderMode && string.IsNullOrWhiteSpace(GamePath.Text)){mapping=[];if(asset!=null)AutoMap(asset.Source);return;}
         await Work("Preparing export options…",_=>RefreshTarget());
     }
     string? ChooseOutput(){
+        if(FolderMode && GamePath.Text==Path.Combine(AppContext.BaseDirectory,"Export"))return AppContext.BaseDirectory;
         if(string.IsNullOrWhiteSpace(GamePath.Text)){
             var picker=new OpenFolderDialog{Title=FolderMode?"Choose a parent folder for Export":"Choose an initialized Ultimate No Mercy folder"};
             if(picker.ShowDialog(this)!=true)return null;

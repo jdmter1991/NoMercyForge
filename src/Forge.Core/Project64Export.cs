@@ -107,9 +107,10 @@ public static class Project64Export {
         Require(File.Exists(Path.Combine(plugin,"GLideN64.dll")),"GLideN64 is required.");
         var ini=Path.Combine(plugin,"GLideN64.custom.ini");
         var lines=File.Exists(ini)?File.ReadAllLines(ini).ToList():new List<string>();
-        var section="["+Uri.EscapeDataString(Title)+"]";
+        var section="["+Uri.EscapeDataString(Title.ToUpperInvariant())+"]";
         int start=lines.FindIndex(l=>l.Trim().Equals(section,StringComparison.OrdinalIgnoreCase));
         if(start<0){lines.Add("");start=lines.Count;lines.Add(section);}
+        else lines[start]=section;
         void Set(string key,string value){
             string prefix=@"textureFilter\"+key+"=";
             int k=start+1;

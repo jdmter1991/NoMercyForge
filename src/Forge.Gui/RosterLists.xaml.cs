@@ -85,7 +85,12 @@ public partial class RosterLists:Window
         }
         Closed+=(_,_)=>lifetime.Cancel();
         Files.SelectionChanged+=PresetChanged;
-        Loaded+=(_,_)=>ScanTask=Discover();
+        Loaded+=(_,_)=>{
+            if(Environment.GetCommandLineArgs().Contains("--private-list")){
+                Files.SelectedIndex=2;
+                if(LooksButton.Visibility==Visibility.Visible)ToggleLooks(this,new RoutedEventArgs());
+            }else ScanTask=Discover();
+        };
     }
     static string HistoryFile=>Path.Combine(SavedRoster.Folder,"sources.local");
     readonly Dictionary<string,(long Timestamp,long Size,Catalog Source)> verified=new(StringComparer.OrdinalIgnoreCase);
@@ -175,6 +180,7 @@ public partial class RosterLists:Window
     void ShowList(SavedRoster list){
         arenas=list.Arenas??[];
         lines.Clear();lines.AddRange(list.Items.Select(x=>new Line(x,true)));
+        LockLooks();
         BacklashMenu.IsChecked=list.BacklashMusic;
         BacklashMenu.Visibility=Files.SelectedIndex==1 || list.BacklashMusic || list.Items.Any(SavedRoster.BikerMedia)?Visibility.Visible:Visibility.Collapsed;
         HdWorld.IsChecked=list.HdUndisputed;Goodfather.IsChecked=list.GoodfatherFirst==true;BeltDisc.SelectedIndex=list.TitleDisc=="OriginalSYM"?1:0;Belts.IsChecked=list.Titles;Refresh();
@@ -213,7 +219,9 @@ public partial class RosterLists:Window
             var dialog=new SaveFileDialog{InitialDirectory=SavedRoster.Folder,DefaultExt=".json",Filter="Forge list|*.json",FileName="My roster.json",OverwritePrompt=true};
             if(dialog.ShowDialog(this)!=true)return;
             if(!string.Equals(Path.GetDirectoryName(dialog.FileName),SavedRoster.Folder,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Save inside "+SavedRoster.Folder);
-            var file=Path.GetFileName(dialog.FileName);list.Save(file);
+            var file=Path.GetFileName(dialog.FileName);
+            if(file.Equals(CompleteFile,StringComparison.OrdinalIgnoreCase) && PrivateLooks.CanCreate())throw new InvalidDataException("Protect your private textures first or save to a new list.");
+            list.Save(file);
             Files.SelectionChanged-=PresetChanged;
             try{Reload(file);ShowList(list);}finally{Files.SelectionChanged+=PresetChanged;}
         }catch(Exception ex){Warn(ex);}
@@ -248,6 +256,10 @@ public partial class RosterLists:Window
             if((list.BacklashMusic || list.Items.Any(i=>i.Disc=="Backlash" && i.Original==null)) && !File.Exists(BacklashPath.Text.Trim()))throw new InvalidDataException("Choose your Backlash ROM before exporting.");
             foreach(var path in Paths())if(list.Needs(path.Key) && !File.Exists(path.Value))throw new InvalidDataException("Choose the "+path.Key+" disc.");
             if(MessageBox.Show(this,$"Export {list.Items.Length} wrestlers and {list.Arenas?.Length??0} arenas"+(list.Titles?" and SYM titles":"")+"? Matching Forge entries will be replaced.\n\n"+Destination.Text,"Export saved list",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+            if(privateLooks!=null){
+                list=PrivateLooks.Apply(list,privateLooks,InstalledGame);
+                LockLooks();
+            }
             var paths=Paths();
             paths["Backlash"]=BacklashPath.Text.Trim();
             var hdMaps=list.HdUndisputed?TitleTextures.UndisputedMaps():null;

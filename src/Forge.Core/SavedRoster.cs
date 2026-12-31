@@ -67,7 +67,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
     }
     public static SavedRoster Parse(string text){
         var list=JsonSerializer.Deserialize<SavedRoster>(text)??throw new InvalidDataException("Empty list.");
-        list.Validate();return list;
+        list.Validate();return PrivateLooks.PublicList(list);
     }
     public void Validate(){
         Require(Version==1 && Items is {Length:<=400} && (Items.Length>0 || Titles || Arenas?.Length>0),"Choose a wrestler, titles or a bonus arena.");

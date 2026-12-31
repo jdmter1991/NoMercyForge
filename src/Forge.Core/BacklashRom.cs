@@ -21,6 +21,7 @@ public sealed partial class BacklashRom {
     readonly int table,origin;
     readonly string game;
     const int Count=32763;
+    internal bool IsPreview3=>Convert.ToHexString(SHA1.HashData(data))==Preview3;
     const string Preview3="23D887D4E7EF7B684BB4DAB9283F92550B02A711";
     static int U(byte[] b,int at)=>BinaryPrimitives.ReadUInt16BigEndian(b.AsSpan(at));
     static int D(byte[] b,int at)=>BinaryPrimitives.ReadInt32BigEndian(b.AsSpan(at));

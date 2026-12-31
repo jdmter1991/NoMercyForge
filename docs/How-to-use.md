@@ -286,6 +286,12 @@ Each numbered folder includes a native costume, portrait and move data. Availabl
 
 Mixed PS2 lists still require the corresponding discs and HD engine. Keep PS2 and original versions of the same numbered CAW in separate destinations.
 
+### Private Backlash textures
+
+Use **Export saved lists → Backlash Only** with Preview 3 installed in the selected game's `roms` folder. If the local Backlash Custom list contains Project64 textures for slots 7–14, choose **Protect private textures** and enter your password twice. The verified encrypted copy replaces those private looks in the working list with ROM-backed recipes. The first six personal CAWs remain available.
+
+Copy `Lists/Backlash.forgepack` to the same location in Forge on another PC. Supply the ROMs there and choose **Unlock private textures** before export. Unlocking applies to one export. Changing lists locks the pack. Save As keeps private textures out of JSON. Keep a backup of the encrypted file and your password. There is no password recovery. Game exports, original texture folders and pre-existing copies of lists are readable files.
+
 ### Backlash Preview 3
 
 Keep WWF No Mercy USA Rev 1 in the game's `roms` folder. Add your own Backlash Preview 3 ROM alongside it with Backlash in its filename. The HD engine with Backlash support imports compatible Create a Superstar parts at startup. Backlash is an additional source. The base game and its saves stay in place.

@@ -51,6 +51,39 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         var extra=personal.Where(p=>p.Caw is {Slot:>=1 and <=6} && used.Add(p.Caw.Slot)).OrderBy(p=>p.Caw!.Slot);
         return this with{Items=[..Items,..extra]};
     }
+    public bool RequiresPrivatePack=>Items.Any(x=>x.Disc=="Backlash" && x.Caw?.Slot is >=7 and <=14);
+    internal bool Unlocked {get;init;}
+    public static SavedRoster BacklashReplacements(bool additions){
+        // Preview 6 has only one Foley entry and no Andre, Linda McMahon or Mark Henry.
+        var roster=Replacements();
+        var rows=roster.Items.Where(x=>x.Name is not ("Mankind" or "Cactus Jack" or "Linda McMahon" or "Mark Henry" or "Andre The Giant")).ToList();
+        // These are P6 roster members without native Rev 1 slots. Use added folders
+        // to preserve the base game's unrelated characters and story assignments.
+        void Match(string name,string key,string disc="SYM")=>rows.Add(new ListPick(disc,key,name,"Add"));
+        Match("Big Show","CH/EMD/0260");
+        Match("Billy Kidman","CH2/EMD2/0570");
+        Match("Booker T","CH/EMD/0080");
+        Match("Lance Storm","CH/EMD/0180");
+        Match("Molly Holly","CH2/EMD2/0410","OriginalSYM");
+        Match("Raven","CH2/EMD2/0460");
+        Match("Rhyno","CH2/EMD2/0450");
+        Match("Ric Flair","CH2/EMD2/0300");
+        Match("Rob Van Dam","CH/EMD/0040");
+        Match("Shawn Stasiak","CH2/EMD2/0640");
+        Match("Spike Dudley","CH2/EMD2/0430");
+        Match("Stacy Keibler","CH2/EMD2/0310");
+        Match("Tajiri","CH/EMD/0280");
+        Match("The Hurricane","CH2/EMD2/0400");
+        Match("Torrie Wilson","CH2/EMD2/0420");
+        Match("William Regal","CH/EMD/0170");
+        Match("Chavo Guerrero","CH2/EMD2/3700","HCTP");
+        Match("Iron Shiek","CH2/EMD2/7900","HCTP");
+        Match("Jazz","CH2/EMD2/8400","HCTP");
+        Match("Jonathan Coachman","CH2/EMD2/5400","HCTP");
+        Match("Sean O'Haire","CH2/EMD2/7100","HCTP");
+        if(additions)rows.AddRange(Preset2002().Items.Where(x=>x.Mode!="Replace"));
+        return roster with {Items=rows.ToArray()};
+    }
     public static SavedRoster Replacements(){
         var list=Default();
         return list with{Items=list.Items.Where(x=>x.Mode=="Replace").ToArray()};
@@ -130,6 +163,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
     }
     public string Export(Dictionary<string,string> paths,string dest,bool game,string? target,CancellationToken token,IProgress<string>? log=null,string? hdFolder=null,IReadOnlyDictionary<string,Surface>? hdMaps=null){
         Validate();
+        Require(!RequiresPrivatePack || Unlocked && Items.Where(x=>x.Disc=="Backlash" && x.Caw?.Slot>=7).All(x=>x.Original?.Hires?.Count>0),"Unlock the private Custom CAWs pack before exporting.");
         bool originalsOnly=Items.All(i=>i.Disc=="Backlash") && !Titles && Arenas is not {Length:>0};
         if(game && !originalsOnly){
             Require(CopyExport.Protocol(dest)==2,"Choose the HD folders v2 engine.");

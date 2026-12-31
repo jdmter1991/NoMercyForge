@@ -85,12 +85,19 @@ public static class PrivateLooks {
             }finally{CryptographicOperations.ZeroMemory(plain);}
             return extra;
         }
+        return DecryptPack(password);
+    }
+    internal static SavedRoster UnlockProject64(string rom,string password){
+        if(!Project64Export.IsSix(rom))throw new InvalidDataException("Choose the verified Preview 6 ROM.");
+        return DecryptPack(password);
+    }
+    static SavedRoster DecryptPack(string password){
         var bytes=Open(File.ReadAllBytes(FilePath),password);
         try{return Read(Encoding.UTF8.GetString(bytes));}
         finally{CryptographicOperations.ZeroMemory(bytes);}
     }
     public static SavedRoster Apply(SavedRoster list,SavedRoster unlocked,string game){
         if(Installed(game)==null)throw new InvalidDataException("Backlash ROM removed. Unlock again after reinstalling it.");
-        return list with {Items=list.Items.Select(x=>Extra(x) && unlocked.Items.FirstOrDefault(p=>p.Caw?.Slot==x.Caw!.Slot)?.Original is {} model?x with{Original=model}:x).ToArray()};
+        return list with {Unlocked=true,Items=list.Items.Select(x=>Extra(x) && unlocked.Items.FirstOrDefault(p=>p.Caw?.Slot==x.Caw!.Slot)?.Original is {} model?x with{Original=model}:x).ToArray()};
     }
 }

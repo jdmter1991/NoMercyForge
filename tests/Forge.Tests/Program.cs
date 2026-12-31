@@ -12,7 +12,12 @@ internal static class Program
         (string Name, Action Run)[] suites =
         [
             ("Bundled Backlash recipes",()=>{
+                var matches=SavedRoster.BacklashReplacements(false);
+                var expanded=SavedRoster.BacklashReplacements(true);
+                matches.Validate();expanded.Validate();
+                Check(matches.Items.Length==63 && expanded.Items.Length==80 && matches.Items.All(i=>i.Caw==null) && expanded.PersonalSlots().Length==6,"Preview 6 presets");
                 var all=SavedRoster.BacklashOnly();
+                Check(all.RequiresPrivatePack && !expanded.RequiresPrivatePack,"private pack gating");
                 all.Validate();
                 Check(all.Items.Select(i=>i.Caw!.Slot).SequenceEqual(Enumerable.Range(1,14)) && !all.Titles && !all.BacklashMusic,"Backlash Only slots");
                 var roster=BacklashRom.Bundled;

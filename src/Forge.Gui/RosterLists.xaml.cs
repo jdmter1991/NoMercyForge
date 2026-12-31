@@ -74,8 +74,8 @@ public partial class RosterLists:Window
         string remembered=File.Exists(romFile)?File.ReadAllText(romFile).Trim():"";
         BacklashPath.Text=File.Exists(remembered)?remembered:BacklashRom.Locate(gameMode?destination:target)??"";
         Reload();
-        if((c==null || Environment.GetCommandLineArgs().Any(arg=>arg is "--backlash-list" or "--custom-list")) && Files.Items.Contains(CompleteFile)){
-            Files.SelectedItem=CompleteFile;ShowList(BacklashList());
+        if(Environment.GetCommandLineArgs().Any(arg=>arg is "--backlash-list" or "--custom-list")){
+            Files.SelectedIndex=4;ShowList(SavedRoster.BacklashOnly());
         }else if(Files.Items.Contains(SavedRoster.BonusFile)){
             Files.SelectedItem=SavedRoster.BonusFile;
             ShowList(SavedRoster.Bonus());
@@ -86,9 +86,9 @@ public partial class RosterLists:Window
         Closed+=(_,_)=>lifetime.Cancel();
         Files.SelectionChanged+=PresetChanged;
         Loaded+=(_,_)=>{
-            if(Environment.GetCommandLineArgs().Contains("--review-lists"))Files.SelectedIndex=2;
+            if(Environment.GetCommandLineArgs().Contains("--review-lists"))Files.SelectedIndex=4;
             else if(Environment.GetCommandLineArgs().Contains("--private-list")){
-                Files.SelectedIndex=2;
+                Files.SelectedIndex=4;
                 if(LooksButton.Visibility==Visibility.Visible)ToggleLooks(this,new RoutedEventArgs());
             }else ScanTask=Discover();
         };
@@ -109,7 +109,7 @@ public partial class RosterLists:Window
     }
     async Task Discover(string? chosen=null){
         if(chosen==null && lines.Count>0 && lines.All(x=>x.Pick.Disc=="Backlash") && arenas.Length==0 && Belts.IsChecked!=true){
-            ScanState.Text=lines.Any(x=>x.Pick.Original==null)?"Personal CAWs   /   Use your Backlash and No Mercy ROMs. No PS2 discs needed.":"Backlash   /   Ready without discs   •   Includes saved models and available Project64 textures";
+            ScanState.Text=lines.Any(x=>x.Pick.Caw?.Slot>=7)?"Custom CAWs   /   Unlock the private pack to export with Project64 textures.":"Backlash   /   Ready without discs   •   Includes saved models and available Project64 textures";
             return;
         }
         Go.IsEnabled=SourceTools.IsEnabled=false;
@@ -170,10 +170,9 @@ public partial class RosterLists:Window
     void Reload(string? select=null){
         Directory.CreateDirectory(SavedRoster.Folder);
         SavedRoster.CustomPath();
-        Files.Items.Clear();Files.Items.Add("Vanilla replacements only   (built in)");Files.Items.Add("2002   •   SYM Fixes + Ultimate + HCTP   (built in)");
-        Files.Items.Add("WWF Backlash   •   6 personal + 8 real wrestlers");
-        foreach(var path in Directory.GetFiles(SavedRoster.Folder,"*.json").Order())Files.Items.Add(Path.GetFileName(path));
-        if(!Files.Items.Contains(CompleteFile))Files.Items.Add(CompleteFile);
+        Files.Items.Clear();
+        foreach(var label in new[]{"Vanilla replacements","Vanilla replacements with custom additions","WWF Backlash replacements","WWF Backlash replacements with custom additions","Custom CAWs"})Files.Items.Add(label);
+        foreach(var path in Directory.GetFiles(SavedRoster.Folder,"*.json").Order())if(!Path.GetFileName(path).Equals(CompleteFile,StringComparison.OrdinalIgnoreCase))Files.Items.Add(Path.GetFileName(path));
         Files.SelectedIndex=0;if(select!=null)Files.SelectedItem=select;
     }
     void UpdateCount()=>CountLabel.Text=$"{lines.Count(x=>x.Selected)} of {lines.Count} wrestlers  •  {arenas.Length} arenas";
@@ -207,7 +206,7 @@ public partial class RosterLists:Window
         if(Files.SelectedIndex>=0 && active==null)LoadList(sender,e);
     }
     void LoadList(object sender,RoutedEventArgs e){
-        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Preset2002():Files.SelectedIndex==2?SavedRoster.BacklashOnly():Files.SelectedItem as string==CompleteFile?BacklashList():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
+        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Preset2002():Files.SelectedIndex is 2 or 3?SavedRoster.BacklashReplacements(Files.SelectedIndex==3):Files.SelectedIndex==4?SavedRoster.BacklashOnly():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
         catch(Exception ex){Files.SelectedIndex=-1;Warn(ex);}
     }
     SavedRoster Selection(){
@@ -221,7 +220,8 @@ public partial class RosterLists:Window
             if(dialog.ShowDialog(this)!=true)return;
             if(!string.Equals(Path.GetDirectoryName(dialog.FileName),SavedRoster.Folder,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Save inside "+SavedRoster.Folder);
             var file=Path.GetFileName(dialog.FileName);
-            if(file.Equals(CompleteFile,StringComparison.OrdinalIgnoreCase) && PrivateLooks.CanCreate())throw new InvalidDataException("Protect your private textures first or save to a new list.");
+            if(file.Equals(CompleteFile,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("This filename is reserved for personal recipes.");
+
             list.Save(file);
             Files.SelectionChanged-=PresetChanged;
             try{Reload(file);ShowList(list);}finally{Files.SelectionChanged+=PresetChanged;}
@@ -254,6 +254,10 @@ public partial class RosterLists:Window
     async void Confirm(object sender,RoutedEventArgs e){
         try{
             var list=Selection();
+            if(list.RequiresPrivatePack && privateLooks==null){
+                if(LooksButton.Visibility!=Visibility.Visible)throw new InvalidDataException("Custom CAWs requires the private pack and an installed Backlash ROM.");
+                ToggleLooks(sender,e);if(privateLooks==null)return;
+            }
             if((list.BacklashMusic || list.Items.Any(i=>i.Disc=="Backlash" && i.Original==null)) && !File.Exists(BacklashPath.Text.Trim()))throw new InvalidDataException("Choose your Backlash ROM before exporting.");
             foreach(var path in Paths())if(list.Needs(path.Key) && !File.Exists(path.Value))throw new InvalidDataException("Choose the "+path.Key+" disc.");
             if(MessageBox.Show(this,$"Export {list.Items.Length} wrestlers and {list.Arenas?.Length??0} arenas"+(list.Titles?" and SYM titles":"")+"? Matching Forge entries will be replaced.\n\n"+Destination.Text,"Export saved list",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;

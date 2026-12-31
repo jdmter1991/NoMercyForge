@@ -299,3 +299,18 @@ Keep WWF No Mercy USA Rev 1 in the game's `roms` folder. Add your own Backlash P
 In **Export saved lists**, choose **WWF Backlash** for all 14 CAWs in slot order, or **2002** for the six personal CAWs with the PS2 roster. **Backlash Custom** opens your editable local list or defaults to the first six. Backlash Only uses your local list's Project64 texture replacements when present. Without that list, the 14 built-in recipes use the original ROM textures. Forge generates the wrestlers and portraits locally from editor settings and your ROMs. An existing personal `Lists/Backlash Custom.json` takes priority, preserving any extra wrestlers and edits. The six recipes contain no ROM graphics or recordings.
 
 For the 2002 list, optionally enable **Backlash menu music** and export directly to the game. This reads Preview 6 or 3 locally and writes `music/14.wav`. Keep the option off for the normal menu. Re-export the full 2002 list with the option off to remove Forge's unchanged override. This does not change entrance themes. Other Backlash revisions are unverified. Custom arenas, championships and story mode are outside this importer.
+
+## Project64 and WWF Backlash
+
+The **Project64** tab targets the original Preview 6 ROM in Project64. Forge looks for the last selected installation, common install locations and Project64 folders on local drive roots. Use **Choose folder** if needed.
+
+1. Select the folder containing Project64.exe. Check the Preview 6 ROM, original personal Preview 3 .fla and destination Preview 6 .fla.
+2. If the destination is missing, choose **Start Preview 6**, wait for the menu, close Project64 and click **Refresh**.
+3. Enter the private pack password. **Export 14 CAWs and textures** replaces slots 1–14 and writes GLideN64 textures. Review the confirmation before continuing.
+4. Start the game normally. Loading an old save state can restore old data. Backups of affected files are under the emulator's **Forge backups** directory.
+
+The conversion is specific to the personal Preview 3 source layout. It keeps the other Preview 6 slots and copies the original costume, move and ability records. Ancho Ico, Ico Muskula, Racho Paveto and Tosho each get their own slot. Per-game GLideN64 settings point to the local texture directory. Game exports are readable after installation.
+
+### Ultimate No Mercy presets
+
+The HD engine still uses Rev 1 with optional Backlash parts. **Vanilla replacements** uses 47 matches. **Vanilla replacements with custom additions** is the former 2002 list. **WWF Backlash replacements** matches 63 Preview 6 names, including 21 added folders for identities without a Rev 1 slot. **WWF Backlash replacements with custom additions** includes the agreed 11 additions and six personal CAWs. These lists do not change game code, remove unmatched wrestlers or replace story scripts. **Custom CAWs** exports the 14 personal and real-world CAWs with the password-protected texture pack.

@@ -24,6 +24,9 @@
         <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#324D6E"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
   </Window.Resources>
+  <TabControl SelectionChanged="ProjectSelected" Background="#0C121C" BorderThickness="0" Margin="8">
+    <TabControl.Resources><Style TargetType="TabItem"><Setter Property="Padding" Value="25,8"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#102033"/></Style></TabControl.Resources>
+    <TabItem Header="Ultimate No Mercy">
   <Grid Margin="18,14">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel Margin="2,1,2,14">
@@ -183,4 +186,30 @@
       <TextBlock Foreground="#D2E0F4" FontSize="13" Text="{Binding Status}" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
   </Grid>
+    </TabItem>
+    <TabItem Header="Project64" Name="ProjectTab">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0C121C">
+        <StackPanel Margin="36,24" MaxWidth="1000" HorizontalAlignment="Stretch">
+          <TextBlock Text="WWF Backlash  /  Custom CAWs" FontSize="26" FontWeight="Bold" Foreground="#F6F8FD"/>
+          <TextBlock Text="Copy your Preview 3 wrestlers into Preview 6 slots 1–14. Forge backs up the save and affected GLideN64 files first." Foreground="#A9BED7" Margin="0,6,0,18"/>
+          <DockPanel><Button DockPanel.Dock="Right" Click="PickProject">Choose folder…</Button><Button DockPanel.Dock="Right" Click="RefreshProject" Margin="6,0">Refresh</Button><TextBox Name="ProjectRoot" IsReadOnly="True" Padding="8"/></DockPanel>
+          <TextBlock Text="Preview 6 ROM" Foreground="#77EAD0" Margin="0,12,0,4"/>
+          <DockPanel><Button DockPanel.Dock="Right" Click="ProjectBrowse" Tag="rom">Browse…</Button><TextBox Name="ProjectRom" IsReadOnly="True" Padding="8"/></DockPanel>
+          <TextBlock Text="Source  /  Preview 3 FlashRAM" Foreground="#77EAD0" Margin="0,12,0,4"/>
+          <DockPanel><Button DockPanel.Dock="Right" Click="ProjectBrowse" Tag="source">Browse…</Button><TextBox Name="ProjectSource" IsReadOnly="True" Padding="8"/></DockPanel>
+          <TextBlock Text="Destination  /  Preview 6 FlashRAM" Foreground="#77EAD0" Margin="0,12,0,4"/>
+          <DockPanel><Button DockPanel.Dock="Right" Click="ProjectBrowse" Tag="target">Browse…</Button><Button DockPanel.Dock="Right" Click="StartProject" Margin="6,0">Start Preview 6</Button><TextBox Name="ProjectTarget" IsReadOnly="True" Padding="8"/></DockPanel>
+          <TextBlock Text="GLideN64 texture destination" Foreground="#77EAD0" Margin="0,12,0,4"/>
+          <TextBlock Name="TexturePath" Foreground="White" TextWrapping="Wrap"/>
+          <Border Background="#18283E" CornerRadius="8" Padding="16" Margin="0,18">
+            <StackPanel><TextBlock Foreground="White" Text="01–06    Niksan · Terzo · Ancho Ico · Ico Muskula · Racho Paveto · Tosho"/>
+            <TextBlock Foreground="#D2E0F4" Margin="0,6,0,0" Text="07–14    Hollywood Hogan · Scott Steiner · Sting · Warrior · Brock Lesnar · Randy Orton · Leviathan · The Prototype"/></StackPanel>
+          </Border>
+          <StackPanel Orientation="Horizontal"><TextBlock Text="Private pack password" VerticalAlignment="Center" Foreground="White"/><PasswordBox Name="ProjectPassword" Width="220" Padding="8" Margin="12,0"/>
+          <Button Name="ProjectExport" Background="#77EAD0" Foreground="#09241F" Click="ExportProject" Padding="20,10">Export 14 CAWs and textures</Button></StackPanel>
+          <TextBlock Name="ProjectInfo" Margin="0,16" Foreground="#FFCE76" TextWrapping="Wrap"/>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+  </TabControl>
 </Window>

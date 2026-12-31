@@ -9,6 +9,10 @@ public sealed partial class Catalog
     readonly Dictionary<(bool Video,int Cue),(long Offset,int Size)> clips=new();
     readonly Dictionary<string,(int Music,int Video)> cues=new();
 
+    readonly HashSet<int> placeholderVideos=new();
+    public bool PlaceholderVideo(Entry e)=>Hctp && e.Kind=="Wrestler" &&
+        cues.TryGetValue(e.MinistryLook?"72":e.Family,out var cue) && placeholderVideos.Contains(cue.Video);
+
     // AFS is positional. BGM003 even labels both 156 and 157 as bgm156.adx.
     void ReadAfs(long offset,int size,bool video,int bank)
     {
@@ -23,7 +27,19 @@ public sealed partial class Catalog
             int pos=I32(toc,8+i*8),bytes=I32(toc,12+i*8);
             Require(pos>=2048 && bytes>=0 && pos<=names-bytes,"Invalid AFS media extent");
             string label=Label(table,i*48,32);
-            if(!label.StartsWith(video?"nmv":"bgm",StringComparison.OrdinalIgnoreCase) || bytes<40)continue;
+            // The original logo and "missing" card are reused across profiles.
+            // Compare actual bytes so a mod can supply a real movie at the same cue.
+            if(video && bytes is 1198080 or 1562624){
+                var hash=System.Security.Cryptography.SHA256.HashData(Read(Source,offset+pos,bytes));
+                if(Convert.ToHexString(hash) is
+                    "818E6620B7688B4DB1EF2731025F6CC3647506EA9F04FB7E62449D5416020FFB" or
+                    "753DFD32AA9510DAD0F6A279A9CE5BB8FB28F3ECB2BFEBBA7536705026F7211D"){
+                    placeholderVideos.Add(bank*20+i);
+                    continue;
+                }
+            }
+            if(!(label.StartsWith(video?"nmv":"bgm",StringComparison.OrdinalIgnoreCase) ||
+                video && label.Equals("missing.sfd",StringComparison.OrdinalIgnoreCase)) || bytes<40)continue;
             int id=bank*(video?20:40)+i;
             Require(bytes<=64*1024*1024 && clips.TryAdd((video,id),(offset+pos,bytes)),"Invalid entrance media entry");
         }

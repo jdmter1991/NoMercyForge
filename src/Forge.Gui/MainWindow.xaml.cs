@@ -314,7 +314,7 @@ public partial class MainWindow:Window
         LongHairBox.IsChecked=c.LongBikerHair;
         if(pick){
             SlotSummary.Text=options.Length+" / 4 SELECTED";
-            SlotNote.Text=item.Family=="03"?"0340 biker · 0300 bandana · 7210 Ministry with legend audio and shared video.":"Check 1–4 looks for export. Uncheck one to swap it. This outfit only uses the preview for a single export.";
+            SlotNote.Text=item.Family=="03"?"0340 biker · 0300 bandana · 7210 Ministry with legend audio.":"Check 1–4 looks for export. Uncheck one to swap it. This outfit only uses the preview for a single export.";
         }
         if(item.Kind=="Wrestler")OutfitThumbs(c,slots);
     }
@@ -382,7 +382,8 @@ public partial class MainWindow:Window
             }
             if(asset.Source.Kind=="Wrestler"){
                 vm.Media="Audio "+(result.music?.ToString("000")??"unmapped")+"   /   Video "+(result.video?.ToString("000")??"unmapped");
-                if(c.Hctp && result.video is 54 or 57)vm.Media+=" (shared)";
+                if(c.PlaceholderVideo(item))vm.Media=vm.Media.Replace("Video unmapped","Video off (disc placeholder)");
+                else if(c.Hctp && result.video is 54)vm.Media+=" (shared)";
                 if(entrance!=null)vm.Media+="\nSelected entrance   /   "+Package.EntranceLayer(entrance.Source);
             }else vm.Media="Model inspection";
             ThemeBox.IsEnabled=result.music!=null;VideoBox.IsEnabled=result.video!=null;

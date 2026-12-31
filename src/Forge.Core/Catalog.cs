@@ -203,7 +203,7 @@ public sealed partial class Catalog
             // Keep the original legend profile independently selectable. The alias
             // uses the biker roster identity but retains 7210's own geometry and cues.
             var ministry=Find("7210") with {Key="Undertaker/Ministry/7210",MinistryLook=true,
-                Name=Find("0340").Name,Variant="Ministry of Darkness · legend audio 169 / shared video 057"};
+                Name=Find("0340").Name,Variant="Ministry of Darkness · legend audio 169"};
             index.Add(ministry.Key,ministry);
         }
         foreach(var e in Roster)if(e.ReplacementName is string label)Edits.Rename(e,label);

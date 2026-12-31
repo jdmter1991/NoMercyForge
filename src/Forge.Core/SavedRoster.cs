@@ -290,7 +290,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
                         p.Files["titantron.m2v"]=TitanTron.Convert(sym.Media(FormattableString.Invariant($"MOVIE/TT{video/30}/{video:000}.IPU")),token);
                     }
                     output.Add(pick.Mode=="Separate"?p.AsSourceEntry(e,c.Game):p,token);
-                    log?.Report($"Ready   {pick.DisplayName}   /   Theme {(p.Files.ContainsKey("theme.wav")?"yes":"unavailable")}   /   TitanTron {(p.Files.ContainsKey("titantron.m2v")?"yes":"unavailable")}");
+                    log?.Report($"Ready   {pick.DisplayName}   /   Theme {(p.Files.ContainsKey("theme.wav")?"yes":"unavailable")}   /   TitanTron {(p.Files.ContainsKey("titantron.m2v")?"yes":c.PlaceholderVideo(e)?"off (disc placeholder)":"unavailable")}");
                 }catch(Exception ex) when(ex is not OperationCanceledException){throw new InvalidDataException($"{name} {pick.Name} ({pick.Key}) — {ex.Message}",ex);}
             }
         }

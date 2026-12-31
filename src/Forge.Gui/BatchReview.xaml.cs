@@ -32,7 +32,7 @@ public partial class BatchReview:Window
         public bool Video{get;}=Package.Video(c,c.Find(item.Source))!=null;
         public string Details=>(Existing?"Already exported  ·  ":"")+Media;
         string Media=>!Ready?Value.Reason:(Music,Video) switch{
-            (true,true)=>c.Hctp && Package.Video(c,c.Find(Value.Source)) is 54 or 57?"Theme + shared video":"Theme + TitanTron",(true,false)=>"Theme only",(false,true)=>"TitanTron only",_=>"No mapped media"};
+            (true,true)=>c.Hctp && Package.Video(c,c.Find(Value.Source)) is 54?"Theme + shared video":"Theme + TitanTron",(true,false)=>"Theme only",(false,true)=>"TitanTron only",_=>"No mapped media"};
         public string Color=>Existing?"#AFC2D9":Add?"#FFBD52":Ready?"#77EAD0":"#AFC2D9";
     }
     readonly Row[] rows;

@@ -82,7 +82,9 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         var tmp=dst+"."+Guid.NewGuid().ToString("N");
         try{File.WriteAllText(tmp,Json());File.Move(tmp,dst,true);}finally{File.Delete(tmp);}
     }
-    public bool Needs(string disc)=>disc=="HCTP" && Items.Any(x=>x.Caw?.Logo!=null) || Titles && disc==TitleDisc || HdUndisputed && disc=="OriginalSYM" || Items.Any(x=>x.Disc==disc) || Arenas?.Any(a=>a.Disc==disc)==true;
+    public static bool BikerMedia(ListPick pick)=>pick is {Disc:"Ultimate",Key:"CH/EMD/0300",Mode:"Replace"}
+        && (pick.Looks==null || pick.Looks.Any(id=>id!="7210"));
+    public bool Needs(string disc)=>disc=="SYM" && Items.Any(BikerMedia) || disc=="HCTP" && Items.Any(x=>x.Caw?.Logo!=null) || Titles && disc==TitleDisc || HdUndisputed && disc=="OriginalSYM" || Items.Any(x=>x.Disc==disc) || Arenas?.Any(a=>a.Disc==disc)==true;
     public static string Disc(Catalog c)=>c.Fixes?"SYM":c.UltimateFree?"Ultimate":c.Reviewed && c.Hctp?"HCTP":c.Reviewed && c.Pal?"OriginalSYM":throw new InvalidDataException("Use SYM 2024 FIXES, HCTP Ultimate V1 Free, original HCTP or original PAL SYM.");
     public static void RedTrunks(Catalog c,Entry entry){
         Require(c.Fixes && entry.Key=="CH2/EMD2/0440","Expected SYM Fixes Brock Lesnar.");
@@ -184,6 +186,17 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
                     string looks=e.Key.StartsWith("Stock/",StringComparison.Ordinal)?"No Mercy Types 1–4":all?string.Join(", ",Package.Slots(c,e).Select(x=>x.Id)):e.Id;
                     log?.Report($"{pick.Mode}   /   {pick.Name}   /   {looks}"+(pick.Red?"   /   Wine red and dark gold":""));
                     var p=Package.Create(c,e,replace:pick.Mode=="Replace"?row.Target:null,alternatives:all,cancel:token,folderLooks:true);
+                    if(BikerMedia(pick)){
+                        var sym=discs["SYM"];
+                        var source=Install.StockMatches(sym).Single(x=>x.Target=="undertaker" && x.Status=="Ready");
+                        var biker=sym.Find(source.Source);
+                        if(Theme.Track(sym,biker) is not int track || Package.Video(sym,biker) is not int video)
+                            throw new InvalidDataException("SYM Fixes Undertaker entrance media is incomplete.");
+                        log?.Report($"Undertaker   /   HCTP Ultimate models   /   SYM Fixes {biker.Id} theme {track} and TitanTron {video:000}");
+                        // Ministry is a separate linked package and retains its own cues.
+                        p.Files["theme.wav"]=Theme.Wav(sym.Media(Theme.PathFor(track)),token);
+                        p.Files["titantron.m2v"]=TitanTron.Convert(sym.Media(FormattableString.Invariant($"MOVIE/TT{video/30}/{video:000}.IPU")),token);
+                    }
                     output.Add(pick.Mode=="Separate"?p.AsSourceEntry(e,c.Game):p,token);
                     log?.Report($"Ready   {pick.Name}   /   Theme {(p.Files.ContainsKey("theme.wav")?"yes":"unavailable")}   /   TitanTron {(p.Files.ContainsKey("titantron.m2v")?"yes":"unavailable")}");
                 }catch(Exception ex) when(ex is not OperationCanceledException){throw new InvalidDataException($"{name} {pick.Name} ({pick.Key}) — {ex.Message}",ex);}

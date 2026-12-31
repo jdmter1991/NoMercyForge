@@ -39,6 +39,10 @@ internal static class Program
                 Check(again.Items.Single(x=>x.Name=="Batista").Looks!.Single()=="6040","Batista selection");
                 Check(again.Items.Single(x=>x.Red).Name=="Brock Lesnar","Lesnar trunks");
                 Check(again.Items.Count(x=>x.Disc=="HCTP")==1,"source priorities");
+                var taker=again.Items.Single(x=>x.Name=="Undertaker");
+                var bikerOnly=again with{Items=[taker],Titles=false};
+                Check(bikerOnly.Needs("SYM") && bikerOnly.Needs("Ultimate"),"bikers need both sources");
+                Check(!SavedRoster.BikerMedia(taker with{Looks=["7210"]}) && SavedRoster.BikerMedia(taker with{Looks=["0300"]}),"Ministry keeps its own media");
                 foreach(var preset in new[]{again,stock})
                     Check(preset.Items.Single(x=>x.Name=="Undertaker") is {Disc:"Ultimate",Key:"CH/EMD/0300",Mode:"Replace",Looks:null},"one Ultimate Undertaker in the stock slot");
                 try{(again with{Items=[again.Items[0],again.Items[0]]}).Validate();}

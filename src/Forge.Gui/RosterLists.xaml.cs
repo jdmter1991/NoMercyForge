@@ -51,7 +51,7 @@ public partial class RosterLists:Window
         public bool Selected{get;set;}=selected;
         public string Details=>Pick.Original!=null?$"Slot {Pick.Caw!.Slot:00} · {Pick.Caw.Pounds} lb · {(Pick.Original.Hires?.Count>0?"Project64 textures":"Backlash")}":Pick.Caw is { } f?$"CAW {f.Slot:00} · {60+f.Height} in · {f.Pounds} lb":Pick.Looks!=null?string.Join(" · ",Pick.Looks)+(Pick.Red?"   /   Wine red / dark gold":""):
             (Pick.Disc,Pick.Name) switch{
-                ("Ultimate","Undertaker")=>"0340 · 0300 · 7210",
+                ("Ultimate","Undertaker")=>"0340 · 0300 · 7210"+(SavedRoster.BikerMedia(Pick)?" / SYM Fixes biker media":""),
                 ("Ultimate","Mick Foley" or "Cactus Jack" or "Mankind") when Pick.Mode=="Replace"=>"No Mercy Types 1–4",
                 ("Ultimate","Sting")=>"8000 · 8020 · 8040",_=>"All default looks"};
     }
@@ -132,6 +132,7 @@ public partial class RosterLists:Window
             token.ThrowIfCancellationRequested();
             foreach(var pair in fields)pair.Value.Text=found.GetValueOrDefault(pair.Key,"");
             var need=lines.Where(x=>x.Selected).Select(x=>x.Pick.Disc).Where(x=>x!="Backlash").ToList();
+            if(lines.Any(x=>x.Selected && SavedRoster.BikerMedia(x.Pick)))need.Add("SYM");
             if(lines.Any(x=>x.Selected && x.Pick.Caw?.Logo!=null))need.Add("HCTP");
             need.AddRange(arenas.Select(a=>a.Disc));
             if(Belts.IsChecked==true)need.Add(BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM");

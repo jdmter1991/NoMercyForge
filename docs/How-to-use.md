@@ -170,6 +170,20 @@ The built-in list has no arenas. To open the review dialog directly with a sourc
 6. The early-career picks are Orton 6140, **Leviathan** (Batista 6040) and **The Prototype** (Cena 3940 with blond hair and matching portrait). The list gives Lesnar 0440 wine trunks and dark-gold knee pads. Nash 0330 and Hall 7600 start in nWo gear. Regular single-model exports keep the original textures.
 7. For a custom list, uncheck any rows you want to skip or choose **Clear**. **Find more wrestlers** adds unchecked options from the chosen discs. Choose only one source per replacement. **Save as…** writes JSON under `Lists` next to the executable. Pick a file to restore it. Lists contain choices, not ISO paths or assets. Supply only the discs required by the checked rows. A saved subset updates those entries and preserves other Forge entries.
 8. The Goodfather checkbox puts original Type 2 first and retains all four stock looks. The reviewed PS2 outfits for Ivory and Steven Richards use their later gear. Click **Export selected** and confirm the destination. Follow the active source, outfit IDs, media availability and verification in this window. Cancel during conversion to discard staged changes. The roster commits before title installation. If titles fail, the verified roster stays installed. Available themes and videos export automatically. Keep the game closed until export finishes. The SYM title pack supplies waist and menu pictures for World, Tag, Intercontinental, European and Hardcore. The original holders and championship rules remain in place. If using a folder, copy the contents of Export into the initialized game. Start the engine directly. The ISOs are only required for conversion.
+### Entrance audio in 0.6.15
+
+Forge creates an indexed TitanTron for four SYM entrances. The HD player can seek to the next picture when playback falls behind, which helps keep the music playing. The video frames are copied without re-encoding and the original stereo WAV stays separate. This change requires no engine update.
+
+**Update an existing HD installation**
+
+1. Close the game. Extract the complete 0.6.15 ZIP into a writable folder and keep the included `ffmpeg.exe` beside Forge. Preserve your existing `Lists` and `TexturePacks` folders.
+2. Select your initialized **Ultimate No Mercy folder**, open **Export saved lists** and choose **Vanilla replacements**. Confirm that Forge found **SYM 2024 FIXES.iso**.
+3. To update only the affected entrances, click **Clear** and check **Bubba Ray Dudley**, **Chris Jericho**, **Debra** and **Scotty 2 Hotty**. Leave championships and bonus arenas unchecked. A normal full export including those rows also applies the fix.
+4. Click **Export selected** and confirm the same destination. Wait for verification to finish. Forge keeps unrelated roster entries. Updating the app alone leaves old exports unchanged.
+5. Start Ultimate No Mercy directly and enable full entrances. Try Bubba Ray Dudley against Chris Jericho, then Debra against Scotty 2 Hotty. Listen through both walks and check the stage screen.
+
+For these rows with both media options enabled, the active HD model folder contains `theme.wav` and `titantron.mp4`. Other rows may still use `titantron.m2v`. The MP4 contains video only. Keep the WAV next to it. If indexing fails, restore the bundled FFmpeg from the release ZIP and repeat the export.
+
 **Updating Sting and Ultimate Warrior**
 
 Close the game. Load **Vanilla replacements with custom additions**, confirm the HCTP Ultimate ISO and check Sting and Ultimate Warrior. Keep the full selection for a complete refresh. To update just these two, deselect other rows, championship export and menu music. Click **Export selected** and restart the game with full entrances enabled. Select their HCTP Ultimate entries. Previously installed files do not change just by updating Forge.

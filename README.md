@@ -4,7 +4,9 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 ## Windows x64 downloads
 
-[Download Forge 0.6.14 for Windows x64](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.14/NoMercyForge-0.6.14-win-x64.zip) · [SHA-256 checksum](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.14/SHA256SUMS.txt) · [Release notes](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.14)
+[Download Forge 0.6.15 for Windows x64](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.15/NoMercyForge-0.6.15-win-x64.zip) · [SHA-256 checksum](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.15/SHA256SUMS.txt) · [Release notes](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.15)
+
+**[Entrance audio in 0.6.15](docs/How-to-use.md#entrance-audio-in-0615)** · Re-export Bubba Ray Dudley, Chris Jericho, Debra and Scotty 2 Hotty to apply the playback fix. Forge indexes their TitanTrons and keeps the original stereo themes. You can update just those four wrestlers.
 
 **Upgrading** · Close Forge and the game. Extract the entire NoMercyForge folder. Keep your Lists and TexturePacks folders, including any private .forgepack file. [Follow the installation guide](docs/How-to-use.md#install-the-matched-versions) and re-export the affected wrestlers to apply changes.
 

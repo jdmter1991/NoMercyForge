@@ -78,12 +78,13 @@ internal sealed class EntrancePlayer:IDisposable
         string decoder=Path.Combine(AppContext.BaseDirectory,File.Exists(Path.Combine(AppContext.BaseDirectory,"ForgeLive.v1"))?"Forge":"", "ffmpeg.exe");
         if(!File.Exists(decoder))return;
         foreach(var who in entries.Values.Where(e=>e.HasVideo)){
-            string file=pack.Media(who,"titantron.m2v");
+            string file=pack.Media(who,"titantron.mp4");
+            if(!File.Exists(file))file=pack.Media(who,"titantron.m2v");
             if(!File.Exists(file))continue;
             try{
                 byte[][] frames=await Task.Run(async ()=>{
                     var start=new ProcessStartInfo(decoder){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
-                    foreach(string arg in new[]{"-nostdin","-loglevel","error","-threads","1","-f","mpegvideo","-i",file,
+                    foreach(string arg in new[]{"-nostdin","-loglevel","error","-threads","1","-f",Path.GetExtension(file)==".mp4"?"mov":"mpegvideo","-i",file,
                         "-an","-filter_threads","1","-vf","scale=352:240","-frames:v",PreloadFrames.ToString(System.Globalization.CultureInfo.InvariantCulture),
                         "-pix_fmt","yuv420p","-f","rawvideo","pipe:1"})start.ArgumentList.Add(arg);
                     using var proc=Process.Start(start)??throw new IOException("Unable to start the TitanTron decoder.");

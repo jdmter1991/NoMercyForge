@@ -81,6 +81,7 @@ public partial class RosterLists:Window
             try{fields[SavedRoster.Disc(c)].Text=c.Source;}catch(InvalidDataException){}
         }
         Closed+=(_,_)=>lifetime.Cancel();
+        Files.SelectionChanged+=PresetChanged;
         Loaded+=(_,_)=>ScanTask=Discover();
     }
     static string HistoryFile=>Path.Combine(SavedRoster.Folder,"sources.local");
@@ -180,9 +181,12 @@ public partial class RosterLists:Window
     void SelectAllRows(object sender,RoutedEventArgs e){foreach(var line in lines)line.Selected=true;Refresh();}
     void Warn(Exception ex)=>MessageBox.Show(this,ex.Message,"Export saved lists",MessageBoxButton.OK,MessageBoxImage.Warning);
     const string CompleteFile=SavedRoster.CustomFile;
+    void PresetChanged(object sender,SelectionChangedEventArgs e){
+        if(Files.SelectedIndex>=0 && active==null)LoadList(sender,e);
+    }
     void LoadList(object sender,RoutedEventArgs e){
         try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Default():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
-        catch(Exception ex){Warn(ex);}
+        catch(Exception ex){Files.SelectedIndex=-1;Warn(ex);}
     }
     SavedRoster Selection(){
         var result=new SavedRoster(1,Belts.IsChecked==true,lines.Where(x=>x.Selected).Select(x=>x.Pick).ToArray(),Goodfather.IsChecked==true,BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM",Belts.IsChecked==true && HdWorld.IsChecked==true,arenas);
@@ -194,7 +198,9 @@ public partial class RosterLists:Window
             var dialog=new SaveFileDialog{InitialDirectory=SavedRoster.Folder,DefaultExt=".json",Filter="Forge list|*.json",FileName="My roster.json",OverwritePrompt=true};
             if(dialog.ShowDialog(this)!=true)return;
             if(!string.Equals(Path.GetDirectoryName(dialog.FileName),SavedRoster.Folder,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Save inside "+SavedRoster.Folder);
-            var file=Path.GetFileName(dialog.FileName);list.Save(file);Reload(file);ShowList(list);
+            var file=Path.GetFileName(dialog.FileName);list.Save(file);
+            Files.SelectionChanged-=PresetChanged;
+            try{Reload(file);ShowList(list);}finally{Files.SelectionChanged+=PresetChanged;}
         }catch(Exception ex){Warn(ex);}
     }
     async void ScanDiscs(object sender,RoutedEventArgs e){

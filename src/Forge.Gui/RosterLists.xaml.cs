@@ -150,6 +150,7 @@ public partial class RosterLists:Window
 
     void Reload(string? select=null){
         Directory.CreateDirectory(SavedRoster.Folder);
+        SavedRoster.CustomPath();
         Files.Items.Clear();Files.Items.Add("Vanilla replacements only   (built in)");Files.Items.Add("2002   •   SYM Fixes + Ultimate + HCTP   (built in)");
         foreach(var path in Directory.GetFiles(SavedRoster.Folder,"*.json").Order())Files.Items.Add(Path.GetFileName(path));
         Files.SelectedIndex=0;if(select!=null)Files.SelectedItem=select;
@@ -176,7 +177,7 @@ public partial class RosterLists:Window
     }
     void SelectAllRows(object sender,RoutedEventArgs e){foreach(var line in lines)line.Selected=true;Refresh();}
     void Warn(Exception ex)=>MessageBox.Show(this,ex.Message,"Export saved lists",MessageBoxButton.OK,MessageBoxImage.Warning);
-    const string CompleteFile="Backlash Complete.json";
+    const string CompleteFile=SavedRoster.CustomFile;
     void LoadList(object sender,RoutedEventArgs e){
         try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Default():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
         catch(Exception ex){Warn(ex);}

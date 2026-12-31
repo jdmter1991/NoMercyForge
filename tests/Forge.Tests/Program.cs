@@ -129,6 +129,8 @@ internal static class Program
         var pick=new ListPick("Backlash","CAW/01","TEST","Add",Caw:c,Original:b);
         var list=new SavedRoster(1,false,[pick]);
         var copy=SavedRoster.Parse(list.Json());
+        var selection=list with{Items=Enumerable.Range(1,14).Reverse().Select(slot=>pick with{Key=$"CAW/{slot:00}",Caw=c with{Slot=slot}}).ToArray()};
+        Check(selection.PersonalSlots().Select(x=>x.Caw!.Slot).SequenceEqual(Enumerable.Range(1,6)),"Add CAWs uses personal slots in order");
         Check(!SavedRoster.Order.Any(copy.Needs),"originals do not require a disc");
         var bad=pick with {Original=b with {Hires=new(){{"../bad.png",new byte[30]}}}};
         Reject<InvalidDataException>(()=>(list with{Items=[bad]}).Validate(),"invalid texture path");

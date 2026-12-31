@@ -6,6 +6,23 @@ public sealed record ArenaPick(string Disc,string Key,string Name);
 public sealed record ListPick(string Disc,string Key,string Name,string Mode,string[]? Looks=null,bool Red=false,CustomFighter? Caw=null,BacklashModel? Original=null);
 public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false,ArenaPick[]? Arenas=null)
 {
+    public const string CustomFile="Backlash Custom.json";
+    public static string CustomPath(){
+        var path=Path.Combine(Folder,CustomFile);
+        var previous=Path.Combine(Folder,"Backlash Complete.json");
+        if(!File.Exists(path) && File.Exists(previous))File.Move(previous,path);
+        return path;
+    }
+    public ListPick[] PersonalSlots(){
+        var picks=Items.Where(x=>x.Caw is {Slot:>=1 and <=6}).OrderBy(x=>x.Caw!.Slot).ToArray();
+        Require(picks.Length>0,"No personal CAWs found in slots 1–6.");
+        return picks;
+    }
+    public static ListPick[] LoadPersonalSlots(){
+        var path=CustomPath();
+        Require(File.Exists(path),"Place your personal Backlash Custom.json in the Lists folder.");
+        return Parse(File.ReadAllText(path)).PersonalSlots();
+    }
     public const string BonusFile="2002 + Bonus Arenas.json";
     public static SavedRoster Bonus(){
         string path=Path.Combine(Folder,BonusFile);

@@ -26,6 +26,10 @@ object Run(){
     string op=args.FirstOrDefault()??"help";
     if(op=="export-list"){
         var roster=Option("list") is string list?SavedRoster.Parse(File.ReadAllText(list)):SavedRoster.Default();
+        if(Flag("add-caws")){
+            var extra=SavedRoster.LoadPersonalSlots().Where(p=>!roster.Items.Any(i=>i.Caw?.Slot==p.Caw!.Slot));
+            roster=roster with{Items=[..roster.Items,..extra]};
+        }
         var paths=new Dictionary<string,string>{{"SYM",Option("sym")??""},{"Ultimate",Option("ultimate")??""},{"HCTP",Option("hctp")??""},{"OriginalSYM",Option("original-sym")??""}};
         return roster.Export(paths,Option("game")??Need("out"),Option("game")!=null,Option("game"),stop.Token,new Progress<string>(Console.Error.WriteLine),Option("sym-hd"));
     }

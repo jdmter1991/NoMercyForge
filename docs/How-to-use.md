@@ -179,6 +179,8 @@ For the same built-in list from PowerShell, run
 .\forge.exe export-list --game "B:\Games\Ultimate No Mercy" --sym "D:\Discs\SYM 2024 FIXES.iso" --ultimate "D:\Discs\HCTP Ultimate.iso" --hctp "D:\Discs\HCTP.iso"
 ```
 
+Use `--add-caws` with `export-list` to append personal slots 1–6 from `Lists/Backlash Custom.json`. Existing CAW slots are preserved. Forge renames the former Backlash Complete list when opening saved lists if the new filename is free.
+
 Supply `--original-sym "D:\Discs\SYM.iso"` for lists using original SYM. Append `--list ".\Lists\My roster.json"` for a saved selection or replace `--game` with `--out` for an overlay.
 
 ## 7. Other tools
@@ -276,7 +278,7 @@ For a ring layout such as SmackDown! 0000 or RAW 0004, choose **Export arena fol
 
 ## Personal Backlash lists
 
-Open **Export saved lists** and select **Backlash Complete.json**, then **Load**. The personal files belong in the **Lists** folder beside Forge. They are private and are absent from public builds. Select just slots 1–6 for the six personal CAWs. **Add CAWs** reads those slots from **Backlash Complete.json** when adding them to a mixed roster.
+Open **Export saved lists** and select **Backlash Custom.json**, then **Load**. The personal files belong in the **Lists** folder beside Forge. They are private and are absent from public builds. Select just slots 1–6 for the six personal CAWs. **Add CAWs** reads those slots from **Backlash Custom.json** when adding them to a mixed roster.
 
 For the standalone lists you can start with an empty source path. Choose an initialized Ultimate No Mercy folder or export to a folder and copy its **wrestlers** directory into the game. Direct export adds a Backlash page when the default layout has room. A folder copy uses the game's own handling of unlisted folders. Restart the game to load changes. Keep the normal game ROM installed.
 

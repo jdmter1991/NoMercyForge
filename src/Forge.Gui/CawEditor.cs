@@ -9,10 +9,7 @@ public partial class RosterLists
 {
     void AddCustom(object sender,RoutedEventArgs e){
         try{
-            var path=Path.Combine(SavedRoster.Folder,CompleteFile);
-            if(!File.Exists(path))throw new InvalidDataException("Place your personal Backlash Complete.json in the Lists folder.");
-            var list=SavedRoster.Parse(File.ReadAllText(path));
-            foreach(var pick in list.Items.Where(x=>x.Caw is {Slot:>=1 and <=6}).OrderBy(x=>x.Caw!.Slot)){
+            foreach(var pick in SavedRoster.LoadPersonalSlots()){
                 var line=lines.FirstOrDefault(x=>x.Pick.Key==pick.Key);
                 if(line==null)lines.Add(new Line(pick,true));else line.Selected=true;
             }

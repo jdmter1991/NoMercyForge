@@ -118,6 +118,17 @@ internal static class Program
         Check(Package.Candidate(orton)=="randy_orton" && Package.Candidate(orton with{Fixes=true})=="shane_mcmahon","FIXES stock identity");
     }
     static void SharedTypes(){
+        foreach(var (name,front,back,finish,move) in new[]{
+            ("Sting",1850,7580,157,16770),("Ultimate Warrior",790,2730,209,7800),("Warrior",790,2730,209,7800)}){
+            var member=new Entry("8000","","","8000",0,1,name,"Wrestler",""){Hctp=true};
+            var plan=NewMoves.Suggest(member);
+            using var data=JsonDocument.Parse(plan.Moves!);
+            var slots=data.RootElement.GetProperty("slots");
+            Check(slots[70][0].GetInt32()==front && slots[81][0].GetInt32()==back &&
+                slots[finish][0].GetInt32()==move && slots[finish][3].GetInt32()==1 &&
+                slots[228][0].ValueKind==JsonValueKind.Number && new ExportEdits().Style(member,true).SourceLogic,
+                "Individual signature and taunt slots for "+name);
+        }
         var plans=new HashSet<string>();
         foreach(var (name,id) in new[]{("Jim Ross","0520"),("Jerry Lawler","0530"),("Earl Hebner","0510"),
             ("Michael Cole","5000"),("Ivory","0600"),("Debra","0540")}){

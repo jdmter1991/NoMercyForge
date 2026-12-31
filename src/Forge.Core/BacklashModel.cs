@@ -77,7 +77,7 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
         return wave;
     }
     internal void Write(string dir,ListPick row,bool nativeNone=false){
-        var c=row.Caw!;
+        var c=SharedStyle.WithSignature(row.Caw!,row.Name);
         var id=$"backlash_{c.Slot:00}";
         var profile=JsonNode.Parse(Unm.Metadata(id,row.Name,c.Short,"the_rock",["unused.w13w"]))!.AsObject();
         profile.Remove("wwe13_models");

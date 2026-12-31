@@ -6,7 +6,36 @@ namespace Forge.Core;
 // Keep the original host for every unmapped move and the underlying abilities.
 internal sealed record SharedStyle(string Label,CpuLogic Logic,params (int Slot,int Move)[] Choices)
 {
-    internal static SharedStyle? For(Entry e)=>Package.Candidate(e) switch{
+    internal static SharedStyle? Signature(string name)=>Package.SafeId(name) switch{
+        "sting" or "surfer_sting" or "crow_sting"=>new("Reverse DDT, Scorpion Deathlock and corner splash",
+            new(1,0,1,81,1,3,157,2,0,1,2,2,1),
+            (70,1850),(72,1850),(81,7580),(83,2980),(113,3740),(129,8120),(157,16770),
+            (196,6870),(202,7460),(224,12990),(225,16020),(226,9410),(227,10150),(228,14910),
+            (229,10390),(230,10150),(231,11090),(232,11230),(235,9940)),
+        "warrior" or "ultimate_warrior" or "the_ultimate_warrior"=>new("Military press, running clothesline and Big Splash",
+            new(0,0,1,70,0,1,209,3,1,1,3,1,2),
+            (70,790),(72,790),(81,2730),(83,2730),(113,3760),(129,8110),(196,6880),(202,7460),
+            (209,7800),(211,8110),(224,12990),(225,16040),(226,9420),(227,14910),(228,9770),
+            (229,9910),(230,14910),(231,11100),(232,11240),(235,15400)),
+        _=>null
+    };
+
+    internal static CustomFighter WithSignature(CustomFighter c,string name){
+        if(Signature(name) is not {} style)return c;
+        var moves=c.Moves.ToArray();
+        foreach(var (slot,id) in style.Choices)moves[slot]=Choice(slot,id);
+        var abilities=c.Abilities.ToArray();
+        style.Logic.Values().CopyTo(abilities,42);
+        byte[] record=new byte[216];
+        Convert.FromHexString(c.PackedStats).CopyTo(record,184);
+        return c with{Moves=moves,Abilities=abilities,
+            PackedStats=Convert.ToHexString(style.Logic.Apply(record,false).AsSpan(184))};
+    }
+
+    private static int[] Choice(int slot,int id)=>
+        [id,slot is 70 or 72 or 262?1:0,0,slot is 70 or 81 or 156 or 157 or 188 or 209 or 262?1:0];
+
+    internal static SharedStyle? For(Entry e)=>Signature(e.ReplacementName??e.Name)??(Package.Candidate(e) switch{
         "jerry_lawler"=>new("Punches, Piledriver and diving elbow in place of the diving fist drop",
             new(3,0,0,70,3,2,262,1,1,1,1,2,0),
             (2,250),(4,270),(30,520),(70,16480),(72,16480),(90,3360),(113,3850),
@@ -27,14 +56,14 @@ internal sealed record SharedStyle(string Label,CpuLogic Logic,params (int Slot,
             new(1,1,1,70,3,3,0,3,1,1,1,2,1),
             (3,290),(5,16580),(30,520),(40,1030),(70,1800),(72,1950),(90,3360),(173,4790),(178,5810)),
         _=>null
-    };
+    });
 
     internal MovePlan Apply(MovePlan source){
         var slots=source.Moves==null
             ?Enumerable.Range(0,292).Select(_=>new int?[]{null,0,0,0}).ToArray()
             :JsonSerializer.Deserialize<Dictionary<string,int?[][]>>(source.Moves)!["slots"];
         foreach(var (slot,id) in Choices)
-            slots[slot]=[id,slot is 70 or 72 or 262?1:0,0,slot is 70 or 156 or 157 or 188 or 209 or 262?1:0];
+            slots[slot]=Array.ConvertAll(Choice(slot,id),x=>(int?)x);
         var count=slots.Count(x=>x[0]!=null);
         return new(source.Donor,JsonSerializer.Serialize(new{slots}),
             $"{Label}. {count} native move choices. Other slots inherit the base.\n"+

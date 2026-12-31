@@ -150,7 +150,9 @@ public sealed record CustomFighter(int Slot,int SourceSlot,int Type,string Short
         var entry=new Entry($"CAW/{Slot:00}","EDIT","EDMD","0000",0,raw.Length,Short,"Wrestler","Custom");
         return new(entry,2,mesh,[new Surface(mesh.TextureNames[0],512,256,pixels)]);
     }
-    internal Package Export(ListPick row,Catalog c,Catalog? pain){
+    internal Package Export(ListPick row,Catalog c,Catalog? pain)=>
+        SharedStyle.WithSignature(this,row.Name).ExportPrepared(row,c,pain);
+    private Package ExportPrepared(ListPick row,Catalog c,Catalog? pain){
         Validate(row);
         var a=Build(c,pain);
         string id=$"backlash_{Slot:00}",donor="the_rock";

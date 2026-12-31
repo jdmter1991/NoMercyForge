@@ -88,6 +88,7 @@ public static class Project64Export {
                 if(src[from+37]==39)dst[to+37]=41;
             }
             Array.Copy(src,0xb9d8+352*id,dst,0x13dd8+352*j,352);
+            if(j>=6)Project64Profiles.Apply(j+1,dst.AsSpan(0x13dd8+352*j,352));
         }
         for(int i=0;i<pages.Length;i++){
             int at=pages[i];if(bytes.AsSpan(at+8,120).SequenceEqual(dst.AsSpan((i+1)*120,120)))continue;

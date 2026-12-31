@@ -52,6 +52,8 @@ public static class ArenaExport
         return new Vector3(-MathF.CopySign(ax, p.X), ay, az);
     }
 
+    // W13A v5 substitutes the active TitanTron only while the entrance feed is live.
+    const int Movie=512, Still=1024;
     private static byte Byte(float value) => (byte)Math.Clamp(MathF.Round(value*255f), 0, 255);
 
     public static ArenaPackage Export(Catalog catalog, Entry entry,string? standsPath=null)
@@ -77,14 +79,32 @@ public static class ArenaExport
             Visible(scene.TextureNames[t.Material]) && (stands==null || !Crowd(scene.TextureNames[t.Material])))
             .GroupBy(t => (t.Group, t.Material))
             .OrderBy(g=>layers[g.Key.Material]).ThenBy(g=>layers[g.Key.Material]==0?0:g.Average(t=>scene.Vertices[t.A].Position.Z)).ToArray();
+        var movies=draws.Where(g=>g.Key.Group==800).ToArray();
+        // PS2 video UVs sample a subrectangle of a shared framebuffer. Expand
+        // that rectangle to the full native video. Use separate movie vertices
+        // to leave any artwork on the idle screen unchanged.
+        var screens=movies.SelectMany(g=>g).SelectMany(t=>new[]{t.A,t.B,t.C}).Distinct().ToArray();
+        var video=new Dictionary<int,int>();
+        var vertices=scene.Vertices.ToList();
+        if(screens.Length>0){
+            var lo=screens.Select(i=>scene.Vertices[i].UV).Aggregate(Vector2.Min);
+            var hi=screens.Select(i=>scene.Vertices[i].UV).Aggregate(Vector2.Max);
+            var span=hi-lo;
+            foreach(int i in screens){
+                var vertex=scene.Vertices[i];
+                var uv=(vertex.UV-lo)/Vector2.Max(span,new Vector2(0.00001f));
+                video.Add(i,vertices.Count);
+                vertices.Add(vertex with{UV=uv,Color=Vector4.One});
+            }
+        }
         int[] slots = draws.Select(batch => batch.Key.Material).Distinct().Order().ToArray();
-        int indexCount = draws.Sum(batch => batch.Count()) * 3;
+        int indexCount = (draws.Sum(batch => batch.Count())+movies.Sum(batch=>batch.Count())) * 3;
         var surfaces = review.Asset.Textures;
         using var stream = new MemoryStream();
         using var file = new BinaryWriter(stream, Encoding.ASCII, true);
         file.Write("W13A"u8);
-        file.Write(5); file.Write(slots.Length); file.Write(scene.Vertices.Length);
-        file.Write(indexCount); file.Write(draws.Length);
+        file.Write(5); file.Write(slots.Length); file.Write(vertices.Count);
+        file.Write(indexCount); file.Write(draws.Length+movies.Length);
         foreach (int slot in slots)
         {
             string key = scene.TextureNames[slot];
@@ -95,7 +115,7 @@ public static class ArenaExport
                 throw new InvalidDataException($"Invalid W13A texture {key}");
             file.Write(surface.Width); file.Write(surface.Height); file.Write(surface.Rgba);
         }
-        foreach (var vertex in scene.Vertices)
+        foreach (var vertex in vertices)
         {
             var p = Position(vertex.Position, out var gradient);
             var n = !original && vertex.Normal.LengthSquared()<1e-8f?Vector3.UnitY:Vector3.Normalize(vertex.Normal / gradient);
@@ -109,6 +129,8 @@ public static class ArenaExport
             {
                 file.Write(t.A); file.Write(t.B); file.Write(t.C);
             }
+        foreach(var batch in movies)
+            foreach(var t in batch){file.Write(video[t.A]);file.Write(video[t.B]);file.Write(video[t.C]);}
         int first = 0, crowd = 0;
         foreach (var batch in draws)
         {
@@ -126,8 +148,14 @@ public static class ArenaExport
             else if((bits&1)==0)bits |= 2;
             int count = 3*batch.Count();
             file.Write(Array.IndexOf(slots, batch.Key.Material)); file.Write(first); file.Write(count);
-            file.Write(bits); file.Write(isCrowd ? 1 : 0); file.Write(0xFFFFFF);
+            file.Write(batch.Key.Group==800?Still:bits); file.Write(isCrowd ? 1 : 0); file.Write(0xFFFFFF);
             first += count;
+        }
+        foreach(var batch in movies){
+            int count=3*batch.Count();
+            file.Write(uint.MaxValue);file.Write(first);file.Write(count);
+            file.Write(Movie);file.Write(0);file.Write(0xFFFFFF);
+            first+=count;
         }
         file.Write(0); file.Write(1f); // no camera-space lights, keep PS2 vertex colors
         var picture = stream.ToArray();
@@ -153,7 +181,7 @@ public static class ArenaExport
         return new ArenaPackage(picture, metadata, report){Stands=stands,Folder=pain?(catalog.UltimateFree?"hctpu_stage":"hctp_2003_stage")+entry.Id:original?ArenaInstall.Identity:"sym_2002_stage"+entry.Id};
     }
 
-    /// <summary>Checks the subset of W13A v5 emitted here. Disallow ring and movie pieces.</summary>
+    /// <summary>Checks the subset of W13A v5 emitted here. Permit paired native movie and idle surfaces, excluding ring pieces.</summary>
     public static void Validate(byte[] bytes)
     {
         using var stream = new MemoryStream(bytes, false);
@@ -181,14 +209,22 @@ public static class ArenaExport
             }
         for (int i = 0; i < indexes; ++i) Require(r.ReadUInt32() < v, "W13A point index");
         int offset = 0;
+        var stills=new Queue<int>();
         for (int i = 0; i < draws; ++i)
         {
-            Require(r.ReadUInt32() < n && r.ReadInt32() == offset, "W13A material or index start");
+            uint texture=r.ReadUInt32();
+            Require(r.ReadInt32() == offset, "W13A index start");
             int count = Count(indexes-offset);
-            Require(count%3 == 0 && r.ReadUInt32() < 8 && r.ReadUInt32() <= 1, "W13A draw or piece");
+            uint flags=r.ReadUInt32(),piece=r.ReadUInt32();
+            Require(count%3==0 && piece<=1,"W13A draw or piece");
+            if(flags==Movie)Require(texture==uint.MaxValue && piece==0 && stills.TryDequeue(out var matching) && matching==count,"Unpaired W13A movie");
+            else{
+                Require(texture<n && (flags<8 || flags==Still && piece==0),"W13A material or flags");
+                if(flags==Still)stills.Enqueue(count);
+            }
             r.ReadUInt32();
             offset += count;
         }
-        Require(offset == indexes && r.ReadInt32() == 0 && r.ReadSingle() == 1, "W13A draw coverage or lighting");
+        Require(stills.Count==0 && offset == indexes && r.ReadInt32() == 0 && r.ReadSingle() == 1, "W13A draw coverage or lighting");
     }
 }

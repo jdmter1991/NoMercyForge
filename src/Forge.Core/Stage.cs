@@ -205,8 +205,10 @@ public static class Stage
             // available for individual review, outside the static surroundings.
             // Member 800 is the placed screen. 803 is an alternate pass on the
             // same mesh. The live video texture is only filled by the PS2 game.
-            bool screen=id==800 && EntranceView(entry);
-            if (id >= 150 && !screen)
+            bool alternate=!catalog.Hctp && entry.Id=="0019" && id==15;
+            bool screen=(id==800 || alternate) && EntranceView(entry);
+            bool portal=id==801 && !catalog.Hctp && entry.Id is "0000" or "0002" or "0019";
+            if (id >= 150 && !screen && !portal)
             {
                 if (id is 150 or 151 or >= 800 and < 911 or >= 920 and <= 957) review.Add(id);
                 continue;
@@ -277,13 +279,32 @@ public static class Stage
                         if(triangles.Any(x=>Same(vertices[x.A].Position) && Same(vertices[x.B].Position) && Same(vertices[x.C].Position)))continue;
                     }
                     triangles.Add(new Triangle(t.A + vertexBase, (mirror ? t.C : t.B) + vertexBase,
-                        (mirror ? t.B : t.C) + vertexBase, remap[t.Material], id));
+                        (mirror ? t.B : t.C) + vertexBase, remap[t.Material], screen?800:id));
                 }
             }
             Place(Vector3.One);
             if (rules?.Contains("r") == true) Place(new Vector3(-1, 1, 1));
             if (rules?.Contains("y") == true) Place(new Vector3(-1, 1, -1));
             included.Add(id);
+        }
+        // The PS2 animates the tunnel opening. Close its rear with a recessed,
+        // opaque curtain for the static arena so the grandstand cannot show through.
+        if(!catalog.Hctp && entry.Id is "0000" or "0002" or "0019" && included.Contains(801) && included.Contains(21)){
+            const string curtain="forge_tunnel";
+            int mat=slots.Count;slots.Add(curtain,mat);
+            textures.Add(new Surface(curtain,8,1,new byte[]{
+                7,9,15,255,12,15,23,255,19,23,35,255,14,17,26,255,
+                8,10,16,255,11,14,21,255,16,19,28,255,9,11,17,255}));
+            var weights=vertices[0].Weights;
+            int start=vertices.Count;
+            foreach(var (y,radius) in new (float,float)[]{(12,40),(26,38),(39,32),(49,24),(55,12)}){
+                foreach(int side in new[]{-1,1})
+                    vertices.Add(new Vertex(new(side*radius,y,-338),Vector3.UnitZ,new(side*radius/9,0.5f),Vector4.One,weights));
+                int j=vertices.Count-4;
+                if(j<start)continue;
+                triangles.Add(new Triangle(j,j+1,j+2,mat,804));
+                triangles.Add(new Triangle(j+1,j+3,j+2,mat,804));
+            }
         }
         Require(included.Count > 0, "No supported static stage geometry");
         string[] labels = slots.OrderBy(kv => kv.Value).Select(kv => kv.Key).ToArray();

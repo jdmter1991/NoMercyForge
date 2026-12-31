@@ -150,8 +150,20 @@ internal static class Program
         var image=Enumerable.Repeat((byte)255,256*256*4).ToArray();
         var portrait=pick with{Original=b with{PortraitRgba=image}};
         (list with{Items=[portrait]}).Export(new(),dir,true,null,default);
+        using var cawProfile=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(target,"wrestler.json")));
+        Check(cawProfile.RootElement.GetProperty("music").GetInt32()==0,"Backlash No Music setting");
+        var silence=File.ReadAllBytes(Path.Combine(target,"theme.wav"));
+        Check(silence.Length==44+90*8000*2 && silence.AsSpan(0,4).SequenceEqual("RIFF"u8)
+            && BitConverter.ToInt32(silence,40)==silence.Length-44 && !silence.AsSpan(44).ContainsAnyExcept((byte)0),"silent Backlash entrance override");
         Check(File.Exists(Path.Combine(target,"photo.png")) && !File.ReadAllBytes(Path.Combine(target,"photo.bin")).SequenceEqual(b.Photo),"final ring portrait in both formats");
         Reject<InvalidDataException>(()=>(list with{Items=[pick with{Original=b with{PortraitRgba=[1]}}]}).Validate(),"truncated ring portrait");
+        var exe=Path.Combine(dir,"Ultimate No Mercy.exe");
+        File.WriteAllText(exe,"UNM_NATIVE_ROSTER_V2"+new string(' ',131045)+"UNM_HD_MUSIC_NONE_V1");
+        (list with{Items=[portrait]}).Export(new(),dir,true,null,default);
+        Check(!File.Exists(Path.Combine(target,"theme.wav")),"updated HD engine drops the old silent fallback");
+        File.WriteAllText(exe,"UNM_NATIVE_ROSTER_V2");
+        (list with{Items=[portrait]}).Export(new(),dir,true,null,default);
+        Check(File.Exists(Path.Combine(target,"theme.wav")),"legacy HD retains the fallback");
         foreach(var (gear,field) in new[]{(1,0x18c),(12,0x158),(23,0x150),(29,0x18c)}){
             var selector=new byte[38];selector[8]=(byte)gear;
             var model=b with{LiveBytes=null,Fields=[[field,0]],Parts=[[1],[2]]};

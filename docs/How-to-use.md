@@ -179,7 +179,7 @@ For the same built-in list from PowerShell, run
 .\forge.exe export-list --game "B:\Games\Ultimate No Mercy" --sym "D:\Discs\SYM 2024 FIXES.iso" --ultimate "D:\Discs\HCTP Ultimate.iso" --hctp "D:\Discs\HCTP.iso"
 ```
 
-Use `--add-caws` with `export-list` to append personal slots 1–6 from `Lists/Backlash Custom.json`. Existing CAW slots are preserved. Forge renames the former Backlash Complete list when opening saved lists if the new filename is free.
+Use `--add-caws` with `export-list` to append personal slots 1–6 from `Lists/Backlash Custom.json`. Existing CAW slots are preserved. All Backlash Custom entrances are silent, including the six personal slots added to 2002. Forge sets Music to None (0). Direct export to an HD engine advertising `UNM_HD_MUSIC_NONE_V1` needs no audio file. Stock, older HD clients and portable exports include a silent `theme.wav` because stock substitutes RAW for slot 0. Re-export older lists to apply this change. Forge renames the former Backlash Complete list when opening saved lists if the new filename is free.
 
 Supply `--original-sym "D:\Discs\SYM.iso"` for lists using original SYM. Append `--list ".\Lists\My roster.json"` for a saved selection or replace `--game` with `--out` for an overlay.
 

@@ -65,7 +65,18 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
         }
         return keep.ToArray();
     }
-    internal void Write(string dir,ListPick row){
+    // Music ID 0 alone falls back to RAW in stock Arcade. A folder theme
+    // takes priority without changing crowd, effects or other wrestlers.
+    static byte[] SilentEntrance(){
+        const int rate=8000, bytes=90*rate*2;
+        var wave=new byte[44+bytes];
+        using var w=new BinaryWriter(new MemoryStream(wave));
+        w.Write("RIFF"u8);w.Write(36+bytes);w.Write("WAVEfmt "u8);w.Write(16);
+        w.Write((short)1);w.Write((short)1);w.Write(rate);w.Write(rate*2);
+        w.Write((short)2);w.Write((short)16);w.Write("data"u8);w.Write(bytes);
+        return wave;
+    }
+    internal void Write(string dir,ListPick row,bool nativeNone=false){
         var c=row.Caw!;
         var id=$"backlash_{c.Slot:00}";
         var profile=JsonNode.Parse(Unm.Metadata(id,row.Name,c.Short,"the_rock",["unused.w13w"]))!.AsObject();
@@ -95,6 +106,8 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
             profile["rom_files_dir"]="entrance";
             foreach(var pair in EntranceParts)Put($"entrance/{pair.Key:X4}.bin",pair.Value);
         }
+        profile["music"]=0;
+        if(!nativeNone)Put("theme.wav",SilentEntrance());
         Put("wrestler.json",JsonSerializer.SerializeToUtf8Bytes(profile));
         Put("moves.json",JsonSerializer.SerializeToUtf8Bytes(new{slots=c.Moves,abilities=c.Abilities}));
         // The game uses a unique photo to associate a loaded body with its folder.

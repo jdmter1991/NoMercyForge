@@ -12,6 +12,7 @@ public sealed class CopyExport : IDisposable
     readonly SmoothExport smooth;
     readonly HashSet<string> wrestlers=new(StringComparer.OrdinalIgnoreCase);
     readonly bool gameTarget;
+    bool? nativeNone;
     public int Count=>wrestlers.Count+folders.Count(f=>f!=Active && f!=CatalogPath && f!=IndexPath && f!=Pages && f!=Groups);
     public string? FirstRoster{get;private set;}
     public CopyExport(string parent):this(parent,false){}
@@ -57,7 +58,8 @@ public sealed class CopyExport : IDisposable
         var relative=Path.Combine("wrestlers","Backlash CAWs",id);
         Require(originals.Add(relative),"Duplicate Backlash slot.");
         var dir=Path.Combine(stage,relative);
-        row.Original!.Write(dir,row);
+        nativeNone ??= gameTarget && ScanEngine(Destination, true) != 0;
+        row.Original!.Write(dir,row,nativeNone.Value);
         File.WriteAllText(Path.Combine(dir,Marker),Fingerprint(dir));
         folders.Add(relative);
     }
@@ -179,18 +181,19 @@ public sealed class CopyExport : IDisposable
     static readonly string CatalogPath=Path.Combine(".forge",Key,"HD");
     static readonly string IndexPath=Path.Combine("wrestlers",".forge-library");
     public static bool Native(string? game)=>Protocol(game)>0;
-    public static int Protocol(string? game){
+    public static int Protocol(string? game)=>ScanEngine(game,false);
+    static int ScanEngine(string? game,bool checkMusic){
         if(string.IsNullOrWhiteSpace(game))return 0;
         string exe=Path.Combine(game,"Ultimate No Mercy.exe");
         if(!File.Exists(exe))return 0;
         using var file=File.OpenRead(exe);
-        ReadOnlySpan<byte> tag="UNM_NATIVE_ROSTER_V1"u8;
+        ReadOnlySpan<byte> tag=checkMusic ? "UNM_HD_MUSIC_NONE_V1"u8 : "UNM_NATIVE_ROSTER_V1"u8;
         int version=0;
         byte[] buffer=new byte[131072];
         int carry=0,n;
         while((n=file.Read(buffer,carry,buffer.Length-carry))>0){
             var data=buffer.AsSpan(0,carry+n);
-            if(data.IndexOf("UNM_NATIVE_ROSTER_V2"u8)>=0)return 2;
+            if(!checkMusic && data.IndexOf("UNM_NATIVE_ROSTER_V2"u8)>=0)return 2;
             if(data.IndexOf(tag)>=0)version=1;
             carry=Math.Min(tag.Length-1,data.Length);
             data[^carry..].CopyTo(buffer);

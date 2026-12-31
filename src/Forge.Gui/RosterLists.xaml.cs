@@ -185,7 +185,7 @@ public partial class RosterLists:Window
         if(Files.SelectedIndex>=0 && active==null)LoadList(sender,e);
     }
     void LoadList(object sender,RoutedEventArgs e){
-        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Default():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
+        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Preset2002():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
         catch(Exception ex){Files.SelectedIndex=-1;Warn(ex);}
     }
     SavedRoster Selection(){

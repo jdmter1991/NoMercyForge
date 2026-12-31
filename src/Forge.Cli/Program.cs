@@ -25,11 +25,8 @@ void Save(string path,byte[] bytes){
 object Run(){
     string op=args.FirstOrDefault()??"help";
     if(op=="export-list"){
-        var roster=Option("list") is string list?SavedRoster.Parse(File.ReadAllText(list)):SavedRoster.Default();
-        if(Flag("add-caws")){
-            var extra=SavedRoster.LoadPersonalSlots().Where(p=>!roster.Items.Any(i=>i.Caw?.Slot==p.Caw!.Slot));
-            roster=roster with{Items=[..roster.Items,..extra]};
-        }
+        var roster=Option("list") is string list?SavedRoster.Parse(File.ReadAllText(list)):SavedRoster.Preset2002();
+        if(Flag("add-caws"))roster=roster.WithPersonalSlots(SavedRoster.LoadPersonalSlots());
         var paths=new Dictionary<string,string>{{"SYM",Option("sym")??""},{"Ultimate",Option("ultimate")??""},{"HCTP",Option("hctp")??""},{"OriginalSYM",Option("original-sym")??""}};
         return roster.Export(paths,Option("game")??Need("out"),Option("game")!=null,Option("game"),stop.Token,new Progress<string>(Console.Error.WriteLine),Option("sym-hd"));
     }

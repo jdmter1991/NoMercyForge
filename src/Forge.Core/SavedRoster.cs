@@ -34,6 +34,16 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         using var s=typeof(SavedRoster).Assembly.GetManifestResourceStream("Forge.Default2002.json")!;
         return Parse(new StreamReader(s).ReadToEnd());
     }
+    // Keep private CAWs local and resolve the current saved versions on each load.
+    public static SavedRoster Preset2002(){
+        var roster=Default();
+        return File.Exists(CustomPath()) ? roster.WithPersonalSlots(LoadPersonalSlots()) : roster;
+    }
+    public SavedRoster WithPersonalSlots(IEnumerable<ListPick> personal){
+        var used=Items.Select(x=>x.Caw?.Slot).ToHashSet();
+        var extra=personal.Where(p=>p.Caw is {Slot:>=1 and <=6} && used.Add(p.Caw.Slot)).OrderBy(p=>p.Caw!.Slot);
+        return this with{Items=[..Items,..extra]};
+    }
     public static SavedRoster Replacements(){
         var list=Default();
         return list with{Items=list.Items.Where(x=>x.Mode=="Replace").ToArray()};

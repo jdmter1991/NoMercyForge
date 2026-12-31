@@ -135,6 +135,8 @@ internal static class Program
         var copy=SavedRoster.Parse(list.Json());
         var selection=list with{Items=Enumerable.Range(1,14).Reverse().Select(slot=>pick with{Key=$"CAW/{slot:00}",Caw=c with{Slot=slot}}).ToArray()};
         Check(selection.PersonalSlots().Select(x=>x.Caw!.Slot).SequenceEqual(Enumerable.Range(1,6)),"Add CAWs uses personal slots in order");
+        var mixed=SavedRoster.Default().WithPersonalSlots(selection.Items).WithPersonalSlots(selection.Items);
+        Check(mixed.Items.Length==64 && mixed.Titles && mixed.Items.TakeLast(6).Select(x=>x.Caw!.Slot).SequenceEqual(Enumerable.Range(1,6)),"2002 includes only personal CAWs once");
         Check(!SavedRoster.Order.Any(copy.Needs),"originals do not require a disc");
         var bad=pick with {Original=b with {Hires=new(){{"../bad.png",new byte[30]}}}};
         Reject<InvalidDataException>(()=>(list with{Items=[bad]}).Validate(),"invalid texture path");

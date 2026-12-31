@@ -146,6 +146,19 @@ internal static class Program
         Check(File.Exists(Path.Combine(target,"model","c0.bin")) && File.Exists(Path.Combine(target,"photo.bin")),"native parts and photo");
         using var layout=JsonDocument.Parse(File.ReadAllText(pages));
         Check(layout.RootElement.GetProperty("pages").GetArrayLength()==1,"one Backlash page after re-export");
+        Check(meta.RootElement.GetProperty("looks")[0][8].GetInt32()==0,"no inherited entrance");
+        foreach(var (gear,field) in new[]{(1,0x18c),(12,0x158),(23,0x150),(29,0x18c)}){
+            var selector=new byte[38];selector[8]=(byte)gear;
+            var model=b with{LiveBytes=null,Fields=[[field,0]],Parts=[[1],[2]]};
+            var variant=pick with{Caw=c with{Appearance=Convert.ToHexString(selector)},Original=model};
+            (list with{Items=[variant]}).Export(new(),dir,true,null,default);
+            using var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(target,"model","model.json")));
+            var costume=json.RootElement.GetProperty("costumes")[0];
+            Check(costume.GetProperty("keep").EnumerateArray().Any(v=>v.GetInt32()==field) &&
+                costume.GetProperty("fields").GetArrayLength()==0,"entrance field left to stock switch");
+            using var profile=JsonDocument.Parse(File.ReadAllText(Path.Combine(target,"wrestler.json")));
+            Check(profile.RootElement.GetProperty("looks")[0][8].GetInt32()==gear,"correct entrance selector");
+        }
     }
     static void CustomExports(){
         var e=new Entry("CH2/EMD2/0610","CH2","EMD2","0610",0,1,"Randy Orton","Wrestler","");

@@ -74,6 +74,18 @@ public static class Project64Export {
                 int from=0x2cb8+280*id+70*(id is 98 or 99?type:k);
                 int to=0x8f88+328*j+82*k;
                 Array.Copy(src,from,dst,to,70);
+                // P6 separates the original body selector into geometry, build and skin.
+                // Keep the 12-byte extension intact except for the two build selectors.
+                (int shape,int build,int skin)=src[from+32] switch{
+                    0=>(0,1,1),1=>(0,1,2),2=>(1,2,1),3=>(1,2,2),
+                    4=>(2,3,3),5=>(2,3,4),6=>(3,4,5),8=>(1,2,7),
+                    10=>(1,2,9),12=>(2,3,11),
+                    _=>throw new InvalidDataException($"Unsupported Preview 3 build at CAW {j+1}, type {k+1}.")
+                };
+                dst[to+32]=(byte)shape;dst[to+71]=(byte)build;dst[to+72]=(byte)skin;
+                // Preview 6 removed shirt 39. Shirt 41 uses the same torso,
+                // arm and hem meshes as the original Niksan and Ancho Ico looks.
+                if(src[from+37]==39)dst[to+37]=41;
             }
             Array.Copy(src,0xb9d8+352*id,dst,0x13dd8+352*j,352);
         }

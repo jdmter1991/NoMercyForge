@@ -4,15 +4,15 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 ## Windows x64 downloads
 
-[Latest verified Windows build](https://github.com/jdmter1991/NoMercyForge/releases/download/latest-build/NoMercyForge-win-x64.zip) · [SHA-256 checksum](https://github.com/jdmter1991/NoMercyForge/releases/download/latest-build/SHA256SUMS.txt)
+[Download Forge 0.6.13 for Windows x64](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.13/NoMercyForge-0.6.13-win-x64.zip) · [SHA-256 checksum](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.13/SHA256SUMS.txt) · [Release notes](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.13)
 
-**Backlash preview** · [Build six personal CAWs locally and optionally replace the menu music](docs/How-to-use.md#backlash-preview-3) using your own ROMs.
+**Upgrading** · Close Forge and the game. Extract the entire NoMercyForge folder. Keep your Lists and TexturePacks folders, including any private .forgepack file. [Follow the installation guide](docs/How-to-use.md#install-the-matched-versions) and re-export the affected wrestlers to apply changes.
 
-**[0.6.12](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.12)** · Vanilla replacements only selects 47 existing identities. The built-in 2002 list includes 58 selections and five titles. With all six personal slots in your local `Lists/Backlash Custom.json`, it automatically selects 64 wrestlers. Both presets use HCTP Ultimate Edition for the original Undertaker slot with SYM Fixes biker media and separate Ministry media. Arenas are optional and start empty. [Export saved lists](docs/How-to-use.md#export-saved-lists) opens for review before any installation. [Personal Backlash lists](docs/How-to-use.md#personal-backlash-lists) export native wrestler folders for stock Ultimate No Mercy. Bring your own prepared list with models and optional Project64 textures. The public download excludes private rosters and game assets.
+**[Export saved lists](docs/How-to-use.md#export-saved-lists)** · Choose Vanilla replacements with custom additions for the former 2002 roster. Sting now walks in and Warrior sprints and slides, both empty-handed. Their individual moves and CPU choices are preserved. The HCTP logo placeholder stays off. The OVW choices export as Leviathan and The Prototype.
 
-**Bonus Arenas** · [Bonus Arenas](docs/How-to-use.md#bonus-arenas) lets you preview stages across discs and save picks to the 2002 list. Forge uses dark mode and shares the SYM title viewer textures with saved lists.
+**[Five roster presets](docs/How-to-use.md#ultimate-no-mercy-presets)** · Choose Vanilla or WWF Backlash replacements, with or without additions, or Custom CAWs. The six personal recipes use your local ROMs. Slots 7–14 require the private texture pack. [Bonus Arenas](docs/How-to-use.md#bonus-arenas) are optional.
 
-**Saved lists** · [Export saved lists](docs/How-to-use.md#export-saved-lists) replaces the standalone PAC importer. Start with the built-in 2002 selection or save a custom roster. The PAC archive editor remains available.
+**[Project64 and WWF Backlash](docs/How-to-use.md#project64-and-wwf-backlash)** · Export 14 CAWs to a compatible Preview 6 save with GLideN64 textures. This requires the original personal Preview 3 save and private pack. The download excludes saves, passwords, ROMs and texture packs.
 
 **HD belts** · [Load HCTP HD belt textures](docs/How-to-use.md#optional-hd-title-textures) from your own extracted HD 2.1 pack.
 

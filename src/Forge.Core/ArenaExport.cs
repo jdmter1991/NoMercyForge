@@ -60,7 +60,7 @@ public static class ArenaExport
         bool pain=catalog.Hctp;
         var hash=Sha(catalog.Raw(entry));
         bool original=!pain && entry.Key=="BG/STG/0000";
-        Require(catalog.Reviewed && entry.Hctp==pain && Supported(entry) && (!original || hash==StageHash),"Choose a supported ring arena. Other stages are available as GLB previews.");
+        Require(catalog.Reviewed && entry.Hctp==pain && Supported(entry) && (!original || hash==StageHash || catalog.Pal && hash=="bb8276b19adaa72aa546006455f43a4fe35cd09c99af3373e5ca419edce33236"),"Choose a supported ring arena. Other stages are available as GLB previews.");
         StagePreview review = Stage.Review(catalog, entry);
         Require(!original || review.MissingTextures.Length == 0, "Stage texture dependencies are missing");
         var scene = review.Asset.Scene;
@@ -72,10 +72,11 @@ public static class ArenaExport
         bool Crowd(string name)=>pain?name.StartsWith("2d_",StringComparison.OrdinalIgnoreCase):name.Contains("skya",StringComparison.OrdinalIgnoreCase);
         bool Visible(string name)=>original || (name.Length>0 && !review.MissingTextures.Contains(name,StringComparer.OrdinalIgnoreCase)
             && !Effect(name));
+        var layers=scene.TextureNames.Select(name=>Stage.Layer(review.Asset.Textures.FirstOrDefault(t=>t.Name.Equals(name,StringComparison.OrdinalIgnoreCase)))).ToArray();
         var draws = scene.Triangles.Where(t => !omitted.Contains(t.Group) &&
             Visible(scene.TextureNames[t.Material]) && (stands==null || !Crowd(scene.TextureNames[t.Material])))
             .GroupBy(t => (t.Group, t.Material))
-            .OrderBy(g => flags.GetValueOrDefault(g.Key.Group)?.Contains("s") == true ? 1 : 0).ToArray();
+            .OrderBy(g=>layers[g.Key.Material]).ThenBy(g=>layers[g.Key.Material]==0?0:g.Average(t=>scene.Vertices[t.A].Position.Z)).ToArray();
         int[] slots = draws.Select(batch => batch.Key.Material).Distinct().Order().ToArray();
         int indexCount = draws.Sum(batch => batch.Count()) * 3;
         var surfaces = review.Asset.Textures;
@@ -121,6 +122,8 @@ public static class ArenaExport
                 if (rules.Contains("s") || rules.Contains("k")) bits |= 2;
                 if (rules.Contains("z")) bits |= 4;
             }
+            if(layers[batch.Key.Material]==0)bits &= ~3;
+            else if((bits&1)==0)bits |= 2;
             int count = 3*batch.Count();
             file.Write(Array.IndexOf(slots, batch.Key.Material)); file.Write(first); file.Write(count);
             file.Write(bits); file.Write(isCrowd ? 1 : 0); file.Write(0xFFFFFF);

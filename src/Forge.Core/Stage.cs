@@ -131,6 +131,16 @@ public static class Stage
         return result;
     }
 
+    internal static bool Shadow(string key)=>key.StartsWith("shad",StringComparison.OrdinalIgnoreCase) ||
+        key.StartsWith("kyashad",StringComparison.OrdinalIgnoreCase) ||
+        key.StartsWith("enkage",StringComparison.OrdinalIgnoreCase) || key.StartsWith("sakage",StringComparison.OrdinalIgnoreCase);
+    public static int Layer(Surface? map){
+        if(map==null)return 0;
+        if(Shadow(map.Name))return 1;
+        var pixels=map.Rgba;
+        for(int p=3;p<pixels.Length;p+=4)if(pixels[p]!=255)return 2;
+        return 0;
+    }
     public static Asset Assemble(Catalog catalog, Entry entry) => Review(catalog, entry).Asset;
 
     public static StagePreview Review(Catalog catalog, Entry entry)
@@ -186,13 +196,17 @@ public static class Stage
         var triangles = new List<Triangle>();
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
         var translucent = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var screenMaps=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var joints = new List<Joint>();
         foreach (int id in members.Keys.Order())
         {
             if (id == bank || held.Contains(id)) continue;
             // Keep unattached local-space props, ring components and cage variants
             // available for individual review, outside the static surroundings.
-            if (id >= 150)
+            // Member 800 is the placed screen. 803 is an alternate pass on the
+            // same mesh. The live video texture is only filled by the PS2 game.
+            bool screen=id==800 && EntranceView(entry);
+            if (id >= 150 && !screen)
             {
                 if (id is 150 or 151 or >= 800 and < 911 or >= 920 and <= 957) review.Add(id);
                 continue;
@@ -202,6 +216,24 @@ public static class Stage
             if(catalog.Hctp && bytes.Length>=72 && I32(bytes,24)==0){review.Add(id);continue;}
             var part = catalog.UltimateFree && entry.Id is "0007" or "0008"
                 ?SymMesh.Decode(bytes,out _,"stage"):SymMesh.Decode(bytes);
+            if(screen){
+                // Keep the disc geometry, including the two separate SmackDown
+                // displays. Never layer another screen on an existing face.
+                if(part.Vertices.Length==0 || part.Vertices.All(v=>v.Position.Z>-120)){review.Add(id);continue;}
+                const string idle="forge_idle_screen";
+                bool useIdle=false;
+                var names=part.TextureNames.Select(key=>{
+                    var map=textures.FirstOrDefault(t=>t.Name.Equals(key,StringComparison.OrdinalIgnoreCase));
+                    if(map==null || key is "titan" or "den1" or "nntitan" or "ar_pos00" || map.Width<=16 ||
+                       !Enumerable.Range(1,map.Width*map.Height-1).Any(i=>!map.Rgba.AsSpan(i*4,3).SequenceEqual(map.Rgba.AsSpan(0,3)))){
+                        useIdle=true;return idle;
+                    }
+                    return key;
+                }).ToArray();
+                if(useIdle)textures.Add(new Surface(idle,2,2,[19,22,29,255,22,25,32,255,22,25,32,255,19,22,29,255]));
+                part=part with{TextureNames=names,Vertices=part.Vertices.Select(v=>v with{
+                    Normal=v.Normal.LengthSquared()<1e-8f?Vector3.UnitZ:v.Normal,Color=Vector4.One}).ToArray()};
+            }
             var rules = flags.GetValueOrDefault(id);
             if (part.TextureNames.Any(IsRingOrCage) || rules?.Contains("e") == true || rules?.Contains("w") == true)
             {
@@ -212,6 +244,7 @@ public static class Stage
             for (int i = 0; i < remap.Length; ++i)
             {
                 string key = part.TextureNames[i];
+                if(screen)screenMaps.Add(key);
                 slots.TryAdd(key, slots.Count);
                 if (rules != null && (rules.Contains("s") || rules.Contains("k") || rules.Contains("a")))
                     translucent.Add(key);
@@ -235,9 +268,17 @@ public static class Stage
                         Position = v.Position * scale, Normal = v.Normal * scale,
                         Weights = v.Weights.Select(w => new Influence(jointBase + w.Bone, w.Weight)).ToArray()
                     });
-                foreach (var t in part.Triangles)
+                foreach (var t in part.Triangles){
+                    if(screen){
+                        var pa=vertices[t.A+vertexBase].Position;
+                        var pb=vertices[t.B+vertexBase].Position;
+                        var pc=vertices[t.C+vertexBase].Position;
+                        bool Same(Vector3 p)=>p==pa || p==pb || p==pc;
+                        if(triangles.Any(x=>Same(vertices[x.A].Position) && Same(vertices[x.B].Position) && Same(vertices[x.C].Position)))continue;
+                    }
                     triangles.Add(new Triangle(t.A + vertexBase, (mirror ? t.C : t.B) + vertexBase,
                         (mirror ? t.B : t.C) + vertexBase, remap[t.Material], id));
+                }
             }
             Place(Vector3.One);
             if (rules?.Contains("r") == true) Place(new Vector3(-1, 1, 1));
@@ -259,9 +300,13 @@ public static class Stage
                 if (pixels[p] == 0) ++clear;
                 if (pixels[p] >= 120) ++opaque;
             }
-            bool coverage = translucent.Contains(surface.Name) ||
+            bool coverage = Shadow(surface.Name) || translucent.Contains(surface.Name) ||
                 (clear * 100 >= pixels.Length / 4 && opaque > 0) ||
                 surface.Name.Equals("Glass", StringComparison.OrdinalIgnoreCase);
+            // The PS2 uses opacity for overlays on the same draw as the underlying set.
+            // A draw flag alone must not make its solid floor or wall translucent.
+            if(screenMaps.Contains(surface.Name) || surface.Name is "dwnmat" or "ground" or "roadue5" || surface.Name.StartsWith("kabe",StringComparison.OrdinalIgnoreCase))
+                coverage=false;
             for (int p = 3; p < pixels.Length; p += 4)
                 pixels[p] = coverage ? (byte)Math.Min(255, pixels[p]*2) : (byte)255;
         }

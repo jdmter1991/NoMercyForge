@@ -96,9 +96,11 @@ public sealed class ArenaInstall
         // Pin both W13A layouts and the corresponding metadata. Crowd data is supplied locally.
         if(package.Stands!=null){
             ArenaCrowd.Validate(package.Stands);
-            Require(Sha(package.Picture)=="6ea8f3153e65fe5ad62c98682d6675f101e5387e300d11b5ee124e394ec15929" &&
+            Require((Sha(package.Picture) is "c1b074f60179e3fadfbf2e19b1f7c13f4445902d29fe05fab608e73291211edd" or
+                "9932d0b2da1ba81a22cfa91aab1acb3a5cab0ea1ba80e4eabe59f6751829d7cd") &&
                 Sha(package.Metadata)=="b6bb36d243d1a5c9f7830e41232a87006ecf36a7070b385589592e2b5e7de543","Unknown 3D crowd arena layout.");
-        }else Require(Sha(package.Picture) == "e14a63d410bdc0d68c8b9eeee2db161449ed1617390f5db459f1fe0b2e7071c4" &&
+        }else Require((Sha(package.Picture) is "a84d628442111136441750b65b9c045911c279a877b570f1f688b7f6d1918355" or
+            "b608884f8e49e3ef69646cb93eb04c224feab7692d7f1d27ed0ea431a3a4cec2") &&
             Sha(package.Metadata) == "3d9acd5e988272507f55f2abe3d241a240a0330f99158e121e3ac8ee9680efbf",
             "This arena differs from the tested fit. Use preview export only.");
         var receipt = Load();

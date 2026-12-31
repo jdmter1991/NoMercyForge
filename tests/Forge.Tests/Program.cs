@@ -501,6 +501,9 @@ internal static class Program
 
     static void Arena(string root)
     {
+        Check(Stage.Layer(new Surface("ground",1,1,[1,2,3,255]))==0 &&
+            Stage.Layer(new Surface("enkage01",1,1,[0,0,0,60]))==1 &&
+            Stage.Layer(new Surface("tesuri",1,1,[0,0,0,0]))==2,"arena opacity pass order");
         var parent=Directory.CreateDirectory(Path.Combine(root,"bonus-check")).FullName;
         var dest=Directory.CreateDirectory(Path.Combine(parent,"Export","arenas")).FullName;
         var path=Path.Combine(dest,"groups.json");

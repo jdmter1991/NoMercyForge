@@ -58,7 +58,12 @@ static class Viewer
         Vector3 Space(Vector3 p)=>Vector3.Transform((p-center)*unit,turn);
         var positions=s.Vertices.Select(v=>Space(v.Position)).ToArray();
         var edges=new MeshGeometry3D();
-        foreach(var batch in s.Triangles.Where(t=>asset.Source.Kind!="Stage" || ArenaExport.PreviewSurface(asset.Source,t.Group,s.TextureNames[t.Material])).GroupBy(t=>t.Material)){
+        var batches=s.Triangles.Where(t=>asset.Source.Kind!="Stage" || ArenaExport.PreviewSurface(asset.Source,t.Group,s.TextureNames[t.Material])).GroupBy(t=>t.Material);
+        // WPF writes depth even through transparent pixels. Draw the background first.
+        if(asset.Source.Kind=="Stage")
+            batches=batches.OrderBy(g=>Stage.Layer(asset.Textures.FirstOrDefault(t=>t.Name.Equals(s.TextureNames[g.Key],StringComparison.OrdinalIgnoreCase))))
+                .ThenBy(g=>g.Average(t=>positions[t.A].Z));
+        foreach(var batch in batches){
             if(isolation>=0 && batch.Key!=isolation)continue;
             var mesh=new MeshGeometry3D();var lookup=new Dictionary<int,int>();
             foreach(var t in batch){

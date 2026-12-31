@@ -15,8 +15,8 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="TextBox"><Setter Property="Background" Value="#0F1825"/><Setter Property="Padding" Value="9,7"/><Setter Property="BorderBrush" Value="#33455D"/><Setter Property="CaretBrush" Value="White"/><Setter Property="Foreground" Value="#EFF5FF"/></Style>
-    <Style TargetType="ComboBox"><Setter Property="Padding" Value="7,5"/><Setter Property="MinHeight" Value="31"/></Style>
-    <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#E7EFF9"/><Setter Property="Margin" Value="0,5,12,5"/></Style>
+
+
     <Style TargetType="ListBoxItem"><Setter Property="Padding" Value="6"/><Setter Property="Foreground" Value="#EEF4FA"/><Setter Property="Background" Value="Transparent"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
         <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>

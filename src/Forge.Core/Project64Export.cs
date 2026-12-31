@@ -144,6 +144,24 @@ public static class Project64Export {
                 writes.Add((Path.Combine(textures,row.Caw!.Slot.ToString("00"),leaf),pair.Value));
             }
         }
+        int skipped=0;
+        var dump=Path.Combine(plugin,"texture_dump","WWF BACKLASH PRE-3","GLideNHQ");
+        var originals=writes.ToDictionary(x=>x.path,x=>x.data,StringComparer.OrdinalIgnoreCase);
+        foreach(var (slot,sourceName,targetName) in Project64Textures.Aliases){
+            string folder=Path.Combine(textures,slot.ToString("00"));
+            byte[]? data;
+            if(slot<=6){
+                var local=Path.Combine(dump,"WWF BACKLASH PRE-3"+sourceName);
+                if(!File.Exists(local)){skipped++;continue;}
+                Require(new FileInfo(local).Length<=1048576,"Unexpected Preview 3 texture size.");
+                data=File.ReadAllBytes(local);
+                Require(data.AsSpan().StartsWith(new byte[]{137,80,78,71,13,10,26,10}),"Invalid Preview 3 PNG.");
+            }else if(!originals.TryGetValue(Path.Combine(folder,Title+sourceName),out data)){
+                skipped++;continue;
+            }
+            var output=Path.Combine(folder,Title+targetName);
+            if(!originals.ContainsKey(output))writes.Add((output,data));
+        }
         int count=writes.Count;
         Require(writes.Select(p=>p.path).Distinct(StringComparer.OrdinalIgnoreCase).Count()==count,"Conflicting texture names.");
         var cache=Path.Combine(plugin,"cache");
@@ -180,6 +198,7 @@ public static class Project64Export {
             }
             throw;
         }
-        return $"14 CAWs and {count} textures installed. Backup saved in {backup}";
+        return $"14 CAWs and {count} textures installed. Backup saved in {backup}"+
+            (skipped==0?"":$"\n{skipped} optional texture aliases missing. Check the Preview 3 dumps and private pack.");
     }
 }

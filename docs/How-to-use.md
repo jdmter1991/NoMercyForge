@@ -309,7 +309,7 @@ The **Project64** tab targets the original Preview 6 ROM in Project64. Forge loo
 3. Enter the private pack password. **Export 14 CAWs and textures** replaces slots 1–14 and writes GLideN64 textures. Review the confirmation before continuing.
 4. Start the game normally. Loading an old save state can restore old data. Backups of affected files are under the emulator's **Forge backups** directory.
 
-The conversion is specific to the personal Preview 3 source layout. It keeps the other Preview 6 slots and copies the original costume, move and ability records. Ancho Ico, Ico Muskula, Racho Paveto and Tosho each get their own slot. Per-game GLideN64 settings point to the local texture directory. Game exports are readable after installation.
+The conversion is specific to the personal Preview 3 source layout. It keeps the other Preview 6 slots and preserves the six personal move records. Slots 7–14 use converted Ultimate No Mercy choices where compatible. Native alternatives cover HD-only specials, including separate moves for Hogan Ancho Ico, Ico Muskula, Racho Paveto and Tosho each get their own slot. Per-game GLideN64 settings point to the local texture directory. Game exports are readable after installation.
 
 ### Ultimate No Mercy presets
 

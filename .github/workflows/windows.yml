@@ -10,9 +10,10 @@ permissions:
 
 jobs:
   windows:
+    if: github.ref != 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 15
-    steps:
+    steps: &windows_steps
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -37,16 +38,9 @@ jobs:
           "FORGE_DECODER=$exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Publish and smoke-test standalone app
         run: ./package.ps1 -Destination "$env:RUNNER_TEMP/forge-package" -FFmpeg $env:FORGE_DECODER -Archive
-      - name: Stage verified ZIP for the private release
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: NoMercyForge-release
-          path: ${{ runner.temp }}/NoMercyForge-*-win-x64.zip
-          retention-days: 1
-          if-no-files-found: error
       # This short-lived CI copy is independent of the verified release ZIP.
       - name: Attach portable Windows build
+        if: github.job == 'windows'
         id: portable
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -58,23 +52,9 @@ jobs:
       - name: Report missing optional CI copy
         if: steps.portable.outcome == 'failure'
         run: Write-Warning 'The optional Actions ZIP upload failed. Review the upload log. Release downloads are separate.'
-
-  latest:
-    needs: windows
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency:
-      group: publish-latest-build
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: NoMercyForge-release
-          path: dist
       - name: Publish latest successful main build
-        working-directory: dist
+        if: github.job == 'latest' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        working-directory: ${{ runner.temp }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,3 +81,14 @@ jobs:
           else
             gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "$title" --notes "$notes" --latest
           fi
+
+  latest:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-latest-build
+      cancel-in-progress: false
+    steps: *windows_steps

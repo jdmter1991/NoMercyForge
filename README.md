@@ -4,7 +4,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 ## Windows x64 downloads
 
-**0.6.10** · Vanilla replacements only selects 47 existing identities. The built-in 2002 list includes 59 selections and five titles. Arenas are optional and start empty. [Export saved lists](docs/How-to-use.md#export-saved-lists) opens for review before any installation. [Personal Backlash lists](docs/How-to-use.md#personal-backlash-lists) export native wrestler folders for stock Ultimate No Mercy. Bring your own prepared list with models and optional Project64 textures. The public download excludes private rosters and game assets.
+**0.6.11** · Vanilla replacements only selects 47 existing identities. The built-in 2002 list includes 58 selections and five titles. Both presets use HCTP Ultimate Edition for the original Undertaker slot. Arenas are optional and start empty. [Export saved lists](docs/How-to-use.md#export-saved-lists) opens for review before any installation. [Personal Backlash lists](docs/How-to-use.md#personal-backlash-lists) export native wrestler folders for stock Ultimate No Mercy. Bring your own prepared list with models and optional Project64 textures. The public download excludes private rosters and game assets.
 
 **Bonus Arenas** · [Bonus Arenas](docs/How-to-use.md#bonus-arenas) lets you preview stages across discs and save picks to the 2002 list. Forge uses dark mode and shares the SYM title viewer textures with saved lists.
 

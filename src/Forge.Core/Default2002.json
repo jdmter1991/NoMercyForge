@@ -227,12 +227,6 @@
     },
     {
       "Disc": "SYM",
-      "Key": "CH/EMD/0030",
-      "Name": "Undertaker",
-      "Mode": "Replace"
-    },
-    {
-      "Disc": "SYM",
       "Key": "CH/EMD/0210",
       "Name": "Vince McMahon",
       "Mode": "Replace"
@@ -305,7 +299,7 @@
       "Disc": "Ultimate",
       "Key": "CH/EMD/0300",
       "Name": "Undertaker",
-      "Mode": "Separate"
+      "Mode": "Replace"
     },
     {
       "Disc": "Ultimate",

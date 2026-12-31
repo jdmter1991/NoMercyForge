@@ -31,14 +31,16 @@ internal static class Program
                 using var rtc=JsonDocument.Parse(SharedSlots.Families([],[],true));
                 Check(again.GoodfatherFirst==true && rtc.RootElement.GetProperty("families")[0].GetProperty("variants")[0].GetProperty("variant").GetInt32()==2,"Goodfather first");
                 Check(again.Arenas is not {Length:>0},"built-in roster starts without arenas");
-                Check(list.Titles && again.Items.Length==59 && again.Items.Count(x=>x.Mode=="Replace")==47,"default roster");
+                Check(list.Titles && again.Items.Length==58 && again.Items.Count(x=>x.Mode=="Replace")==47,"default roster");
                 var stock=SavedRoster.Replacements();
                 Check(stock.Items.Length==47 && stock.Items.All(x=>x.Mode=="Replace") && stock.Items.Count(x=>x.Name is "Mankind" or "Cactus Jack" or "Mick Foley")==3,"stock-only roster");
                 Check(!again.HdUndisputed && (again with{HdUndisputed=true}).Needs("OriginalSYM"),"optional HD world title");
                 Check(!again.Needs("OriginalSYM") && (again with{TitleDisc="OriginalSYM"}).Needs("OriginalSYM"),"original SYM optional");
                 Check(again.Items.Single(x=>x.Name=="Batista").Looks!.Single()=="6040","Batista selection");
                 Check(again.Items.Single(x=>x.Red).Name=="Brock Lesnar","Lesnar trunks");
-                Check(again.Items.Count(x=>x.Name=="Undertaker")==2 && again.Items.Count(x=>x.Disc=="HCTP")==1,"source priorities");
+                Check(again.Items.Count(x=>x.Disc=="HCTP")==1,"source priorities");
+                foreach(var preset in new[]{again,stock})
+                    Check(preset.Items.Single(x=>x.Name=="Undertaker") is {Disc:"Ultimate",Key:"CH/EMD/0300",Mode:"Replace",Looks:null},"one Ultimate Undertaker in the stock slot");
                 try{(again with{Items=[again.Items[0],again.Items[0]]}).Validate();}
                 catch(InvalidDataException){return;}
                 throw new Exception("Accepted a duplicate roster row");

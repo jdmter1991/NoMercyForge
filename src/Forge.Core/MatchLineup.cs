@@ -93,8 +93,17 @@ public static class MatchLineup
                     string name="moves/"+Path.GetFileName(file);
                     if(HoganChain.IsFile(name))Copy(main,target,name);
                 }
-            foreach(string name in new[]{"theme.wav","titantron.m2v"})
-                if(File.Exists(pack.Media(e,name)))Copy(Path.GetDirectoryName(pack.Media(e,name))!,live?target:Path.Combine(destination,"Media",e.Id),name);
+            var mediaRoot=live?target:Path.Combine(destination,"Media",e.Id);
+            var wav=pack.Media(e,"theme.wav");
+            if(File.Exists(wav))Copy(Path.GetDirectoryName(wav)!,mediaRoot,"theme.wav");
+            var movie=pack.Media(e,"titantron.m2v");
+            var indexed=pack.Media(e,"titantron.mp4");
+            if(File.Exists(indexed))Copy(Path.GetDirectoryName(indexed)!,mediaRoot,"titantron.mp4");
+            else if(File.Exists(movie)){
+                if(live && pack.NativeHD==null && File.Exists(wav) && NativeMedia.IndexForPlayback(e.Id))
+                    NativeMedia.IndexMovie(movie,Path.Combine(mediaRoot,"titantron.mp4"),cancel);
+                else Copy(Path.GetDirectoryName(movie)!,mediaRoot,"titantron.m2v");
+            }
             var model=JsonNode.Parse(File.ReadAllBytes(Path.Combine(main,"model/model.json")))!.AsObject();
             if(File.Exists(Path.Combine(main,"photo.png")))Copy(main,target,"photo.png");
             var costumes=new JsonArray();

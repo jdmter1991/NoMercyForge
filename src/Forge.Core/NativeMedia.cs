@@ -5,6 +5,31 @@ namespace Forge.Core;
 
 internal static class NativeMedia
 {
+    // The HD client fills its audio queue on the same thread that reads the movie.
+    // Index the affected intra-frame SYM clips so late playback can seek instead
+    // of decoding through a backlog. Preserve the original separate stereo WAV.
+    internal static bool IndexForPlayback(string id)=>id is
+        "buh_buh_ray_dudley" or "chris_jericho" or "forge_type_debra" or "scotty_too_hotty";
+
+    internal static void IndexMovie(string source,string output,CancellationToken cancel){
+        cancel.ThrowIfCancellationRequested();
+        var exe=Path.Combine(AppContext.BaseDirectory,File.Exists(Path.Combine(AppContext.BaseDirectory,"ForgeLive.v1"))?"Forge":"","ffmpeg.exe");
+        Require(File.Exists(exe),"Place ffmpeg.exe beside Forge to index entrance videos.");
+        string tmp=output+"."+Guid.NewGuid().ToString("N")+".mp4";
+        try{
+            var start=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true};
+            foreach(var arg in new[]{"-nostdin","-loglevel","error","-xerror","-fflags","+genpts","-f","mpegvideo","-i",source,
+                "-map","0:v:0","-an","-c:v","copy","-movflags","+faststart","-n",tmp})start.ArgumentList.Add(arg);
+            using var proc=Process.Start(start)??throw new IOException("Unable to start FFmpeg.");
+            using var stop=cancel.Register(()=>{try{proc.Kill();}catch(InvalidOperationException){}});
+            string error=proc.StandardError.ReadToEnd();
+            proc.WaitForExit();
+            cancel.ThrowIfCancellationRequested();
+            Require(proc.ExitCode==0 && File.Exists(tmp) && new FileInfo(tmp).Length>32,"Could not index entrance video. "+error.Trim());
+            File.Move(tmp,output);
+        }finally{File.Delete(tmp);}
+    }
+
     // ALADPCM, order 2. Four stable first-order predictors, with the older tap zero.
     // The second row contains the impulse response at lag 1..8 in Q11.
     public static void Theme(byte[] wav,Dictionary<string,byte[]> files,CancellationToken cancel)

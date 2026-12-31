@@ -165,7 +165,7 @@ public sealed record CustomFighter(int Slot,int SourceSlot,int Type,string Short
         var packed=c.Records?.Get(donor)??throw new InvalidDataException("A verified USA Rev 1 ROM is required for CAW CPU and ability records.");
         Convert.FromHexString(PackedStats).CopyTo(packed,184);
         CpuLogic.Read(packed);
-        meta["moveset"]=Convert.ToHexString(packed);
+        meta["moveset"]=Convert.ToHexString(SharedStyle.Entrance(row.Name,packed));
         meta["weight"]=Pounds-100;meta["height"]=Height;meta["group"]="Backlash CAWs";
         meta["source"]=new JsonObject{["game"]="Backlash CAWs",["code"]=Slot.ToString("00")};
         return new Package(id,donor,null,new(){

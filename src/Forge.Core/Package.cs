@@ -144,7 +144,11 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
                 files.Add("photo.png",Png.Encode(headshot));
             }
         }
-        var meta=JsonNode.Parse(Unm.Metadata(id,full,shortName,donor,models.ToArray()))!.AsObject();
+        // Triple H's stock appearance carries a water bottle even with a different walk.
+        // Keep the combat donor for FightPlan, but inherit an empty-handed appearance.
+        var appearance=replace==null && donor=="triple_h" && SharedStyle.Signature(e.ReplacementName??e.Name)!=null
+            ? "the_rock" : donor;
+        var meta=JsonNode.Parse(Unm.Metadata(id,full,shortName,appearance,models.ToArray()))!.AsObject();
         if(c.Hctp){meta["group"]=c.Game;meta["source"]=new JsonObject{["game"]=c.Game};}
         if(replace==null)meta["height"]=size.HeightCode;
         if(hogan && replace==null)meta["weight"]=175; // UNM stores pounds above 100.

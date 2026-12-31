@@ -83,9 +83,9 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
         profile.Remove("wwe13_models");
         profile["weight"]=c.Pounds-100;profile["height"]=c.Height;profile["group"]="Backlash CAWs";
         profile["source"]=new JsonObject{["game"]="Backlash CAWs",["ordinal"]=c.Slot,["code"]=c.Slot.ToString("00")};
-        var moves=BaseMoves+c.PackedStats;
-        CpuLogic.Read(Convert.FromHexString(moves));
-        profile["moveset"]=moves.ToUpperInvariant();
+        var moves=SharedStyle.Entrance(row.Name,Convert.FromHexString(BaseMoves+c.PackedStats));
+        CpuLogic.Read(moves);
+        profile["moveset"]=Convert.ToHexString(moves);
         Require(c.Appearance is {Length:76} && c.Appearance.All(char.IsAsciiHexDigit),"Missing variant selector.");
         var look=Convert.FromHexString(c.Appearance).Select(b=>(int)b).ToArray();
         var other=AlternateLook?.Select(b=>(int)b).ToArray()??look;

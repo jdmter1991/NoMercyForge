@@ -40,8 +40,12 @@ public sealed record FightPlan(string Base,string? SourceCpu,CpuLogic? Stock,Cpu
             e.ReplacementName!=null?"Uses the corrected wrestler’s base and reviewed moves. The original slot's behavior is ignored.":
             source==null?"Inherits the selected base, with a preferred move when mapped.":
             "Estimates No Mercy tendencies from the source profile, ratings and mapped moves.";
+        byte[]? packed=write && logic!=null?logic.Apply(row!,hogan):null;
+        string name=e.ReplacementName??e.Name;
+        if(options.SourceMoves && row!=null && SharedStyle.Signature(name)!=null)
+            packed=SharedStyle.Entrance(name,packed??row);
         return new(donor,source?.CpuProfile,stock,suggested,options,row!=null,why,moves){
-            ChainActive=chain,Packed=write && logic!=null?logic.Apply(row!,hogan):null
+            ChainActive=chain,Packed=packed
         };
     }
 

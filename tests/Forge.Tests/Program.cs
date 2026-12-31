@@ -124,6 +124,10 @@ internal static class Program
             var plan=NewMoves.Suggest(member);
             using var data=JsonDocument.Parse(plan.Moves!);
             var slots=data.RootElement.GetProperty("slots");
+            Check(slots[224][0].GetInt32()==12990 &&
+                slots[225][0].GetInt32()==(name=="Sting"?16020:16040) &&
+                slots[226][0].GetInt32()==(name=="Sting"?13950:13870),
+                "Individual entrance motions for "+name);
             Check(slots[70][0].GetInt32()==front && slots[81][0].GetInt32()==back &&
                 slots[finish][0].GetInt32()==move && slots[finish][3].GetInt32()==1 &&
                 slots[228][0].ValueKind==JsonValueKind.Number && new ExportEdits().Style(member,true).SourceLogic,

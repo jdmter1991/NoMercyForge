@@ -70,6 +70,10 @@ public partial class MainWindow:Window
             if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
+            if(args.Length==3 && args[2]=="--saved-lists" && catalog!=null){
+                OpenLists(this,new RoutedEventArgs());
+                return;
+            }
             if(args.Contains("--arenas") && catalog!=null)Kind.SelectedIndex=3;
             if(args.Length==4 && args[2]=="--search" && catalog!=null)Search.Text=args[3];
             if(args.Length==4 && args[2].StartsWith("--capture-stage-") && catalog!=null){

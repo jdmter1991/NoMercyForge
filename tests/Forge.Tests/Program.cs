@@ -29,6 +29,7 @@ internal static class Program
                 Check(SavedRoster.Parse(stageOnly.Json()).Needs("OriginalSYM") && !stageOnly.Needs("SYM"),"arena-only source");
                 using var rtc=JsonDocument.Parse(SharedSlots.Families([],[],true));
                 Check(again.GoodfatherFirst==true && rtc.RootElement.GetProperty("families")[0].GetProperty("variants")[0].GetProperty("variant").GetInt32()==2,"Goodfather first");
+                Check(again.Arenas is not {Length:>0},"built-in roster starts without arenas");
                 Check(list.Titles && again.Items.Length==57 && again.Items.Count(x=>x.Mode=="Replace")==45,"default roster");
                 Check(!again.HdUndisputed && (again with{HdUndisputed=true}).Needs("OriginalSYM"),"optional HD world title");
                 Check(!again.Needs("OriginalSYM") && (again with{TitleDisc="OriginalSYM"}).Needs("OriginalSYM"),"original SYM optional");

@@ -4,7 +4,9 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 ## Windows x64 downloads
 
-**New in 0.6.8** · [Bonus Arenas](docs/How-to-use.md#bonus-arenas) lets you preview stages across discs and save picks to the 2002 list. Forge uses dark mode and shares the SYM title viewer textures with saved lists.
+**New in 0.6.9** · The built-in 2002 list includes 57 wrestlers and five titles. Arenas are optional and start empty. [Export saved lists](docs/How-to-use.md#export-saved-lists) opens for review before any installation. This release fixes stage transparency and the lower SmackDown entrance, and exports native video surfaces on supported sets.
+
+**Bonus Arenas** · [Bonus Arenas](docs/How-to-use.md#bonus-arenas) lets you preview stages across discs and save picks to the 2002 list. Forge uses dark mode and shares the SYM title viewer textures with saved lists.
 
 **Saved lists** · [Export saved lists](docs/How-to-use.md#export-saved-lists) replaces the standalone PAC importer. Start with the built-in 2002 selection or save a custom roster. The PAC archive editor remains available.
 

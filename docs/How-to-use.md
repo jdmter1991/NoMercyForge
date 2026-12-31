@@ -148,7 +148,17 @@ Copy the contents of Export, including dot-prefixed files, into the game folder.
 4. Close the game before exporting. Use **Export selected** when ready. The saved-list exporter recognizes each disc separately and writes selected ring layouts under `arenas/forge_*`. It adds **Bonus Arenas** to `arenas/groups.json` and keeps existing groups. Repeated exports merge new picks. Removing a pick from the list does not uninstall previous exports. Back up the destination group file before copying a portable export over another installation.
 5. Launch the HD engine directly and check the arena selector. These layouts use stock ring collision. Forge uses compatible stands when found and static crowds otherwise. Play testing is still needed for each layout.
 
+### Stage screens
+
+The arena preview shows idle screens. When an entrance feed is available, the HD engine can use the exported movie surfaces. File checks found paired movie and idle surfaces in 92 of 103 ring layouts across four disc images. The remaining 11 retain the original set, including Ultimate Edition WCW Monday Nitro, AEW Dynamite, ECW One Night Stand and four combined arena layouts on each HCTP disc. In-game video playback and alignment still need testing.
+
 ## Export saved lists
+
+The built-in list has no arenas. To open the review dialog directly with a source and destination, run the following command from the Forge folder. It only opens the dialog. Export begins after you select **Export selected** and confirm.
+
+```powershell
+.\NoMercyForge.exe "D:\Discs\SYM 2024 FIXES.iso" "B:\No Mercy HD\Ultimate No Mercy" --saved-lists
+```
 
 1. Extract the Windows ZIP into a writable folder. Start Ultimate No Mercy HD folders v2 with your USA Rev 1 ROM. Wait for the main menu and close the game so the original roster exists before any replacements are installed.
 2. In Forge choose **Ultimate No Mercy folder** and point it at that initialized installation. For a portable overlay choose an export folder instead. Use the same HD engine when you install the overlay.

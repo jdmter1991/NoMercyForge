@@ -287,13 +287,13 @@ Open **Export saved lists → Custom CAWs**. For the six personal wrestlers alon
 
 For the standalone lists you can start with an empty source path. Choose an initialized Ultimate No Mercy folder or export to a folder and copy its **wrestlers** directory into the game. Direct export adds a Backlash page when the default layout has room. A folder copy uses the game's own handling of unlisted folders. Restart the game to load changes. Keep the normal game ROM installed.
 
-Each numbered folder includes a native costume, portrait and move data. Available Project64 textures are enabled per wrestler in **hires**. Leave the game's texture packs enabled. Forge keeps entrance-only clothing under game control so the walkout gear clears at the bell. CAWs with no entrance gear keep their ring look. Re-export older native lists to apply the change. Lists containing a rendered ring portrait show it in the roster and **Edit CAW**. Forge exports both a 256×256 PNG and a native 64×64 portrait using that same look. Older lists keep their saved base portraits. **Edit CAW** edits names, measurements and move slots. Use **Save as** to keep a separate list. Moves unavailable in the stock game may be substituted or omitted.
+Each numbered folder includes a native costume, portrait and move data. Available custom textures are enabled per wrestler in **hires**. Leave the game's texture packs enabled. Forge keeps entrance-only clothing under game control so the walkout gear clears at the bell. CAWs with no entrance gear keep their ring look. Re-export older native lists to apply the change. Lists containing a rendered ring portrait show it in the roster and **Edit CAW**. Forge exports both a 256×256 PNG and a native 64×64 portrait using that same look. Older lists keep their saved base portraits. **Edit CAW** edits names, measurements and move slots. Use **Save as** to keep a separate list. Moves unavailable in the stock game may be substituted or omitted.
 
 Mixed PS2 lists still require the corresponding discs and HD engine. Keep PS2 and original versions of the same numbered CAW in separate destinations.
 
 ### Private Backlash textures
 
-Use **Export saved lists → Custom CAWs** with Preview 6 or 3 installed in the selected game's `roms` folder. If the local Backlash Custom list contains Project64 textures for slots 7–14, choose **Protect private textures** and enter your password twice. The verified encrypted copy replaces those private looks in the working list with ROM-backed recipes. The first six personal CAWs remain available.
+Use **Export saved lists → Custom CAWs** with Preview 6 or 3 installed in the selected game's `roms` folder. If the local Backlash Custom list contains custom textures for slots 7–14, choose **Protect private textures** and enter your password twice. The verified encrypted copy replaces those private looks in the working list with ROM-backed recipes. The first six personal CAWs remain available.
 
 Copy `Lists/Backlash.forgepack` to the same location in Forge on another PC. Supply the ROMs there and choose **Unlock private textures** before export. Unlocking applies to one export. Changing lists locks the pack. Save As keeps private textures out of JSON. Keep a backup of the encrypted file and your password. There is no password recovery. Game exports, original texture folders and pre-existing copies of lists are readable files.
 
@@ -305,18 +305,6 @@ For all 14 slots, choose **Custom CAWs** and unlock the private pack. A Backlash
 
 For **Vanilla replacements with custom additions**, optionally enable **Backlash menu music** and export directly to the game. This reads Preview 6 or 3 locally and writes `music/14.wav`. Keep the option off for the normal menu. Re-export the full list with the option off to remove Forge's unchanged override. This does not change entrance themes. Other Backlash revisions are unverified. Custom arenas, championships and story mode are outside this importer.
 
-## Project64 and WWF Backlash
-
-The **Project64** tab targets the original Preview 6 ROM in Project64. Forge looks for the last selected installation, common install locations and Project64 folders on local drive roots. Use **Choose folder** if needed.
-
-1. Select the folder containing Project64.exe. Check the Preview 6 ROM, original personal Preview 3 .fla and destination Preview 6 .fla.
-2. If the destination is missing, choose **Start Preview 6**, wait for the menu, close Project64 and click **Refresh**.
-3. Enter the private pack password. **Export 14 CAWs and textures** replaces slots 1–14 and writes GLideN64 textures. Review the confirmation before continuing.
-4. Start the game normally. Loading an old save state can restore old data. Backups of affected files are under the emulator's **Forge backups** directory.
-
-The conversion is specific to the personal Preview 3 source layout. It keeps the other Preview 6 slots and preserves the six personal move records. Slots 7–14 use converted Ultimate No Mercy choices where compatible. Native alternatives cover HD-only specials, including individual signatures for Sting and Warrior. Niksan, Terzo, Ancho Ico, Ico Muskula, Racho Paveto and Tosho each get their own slot. Per-game GLideN64 settings point to the local texture directory. Game exports are readable after installation.
-
-**If a costume looks wrong** · Close Project64 before exporting. Confirm the destination save belongs to Preview 6, select GLideN64 and enable high-resolution textures. Re-export and start from the ROM. Forge translates Preview 3 body and shirt selectors and installs the verified first-outfit texture and palette aliases using the uppercase game key. Check the first outfit before comparing alternates. Keep the backup until you have checked all slots.
 ### Ultimate No Mercy presets
 
 The HD engine still uses Rev 1 with optional Backlash parts. **Vanilla replacements** uses 47 matches. **Vanilla replacements with custom additions** is the former 2002 list. **WWF Backlash replacements** matches 63 Preview 6 names, including 21 added folders for identities without a Rev 1 slot. **WWF Backlash replacements with custom additions** includes the 11 additions and six personal CAWs. These lists do not change game code, remove unmatched wrestlers or replace story scripts. **Custom CAWs** exports the 14 personal and real-world CAWs with the password-protected texture pack.

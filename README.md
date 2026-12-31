@@ -4,7 +4,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 ## Windows x64 downloads
 
-[Download Forge 0.6.13 for Windows x64](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.13/NoMercyForge-0.6.13-win-x64.zip) · [SHA-256 checksum](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.13/SHA256SUMS.txt) · [Release notes](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.13)
+[Download Forge 0.6.14 for Windows x64](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.14/NoMercyForge-0.6.14-win-x64.zip) · [SHA-256 checksum](https://github.com/jdmter1991/NoMercyForge/releases/download/v0.6.14/SHA256SUMS.txt) · [Release notes](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.14)
 
 **Upgrading** · Close Forge and the game. Extract the entire NoMercyForge folder. Keep your Lists and TexturePacks folders, including any private .forgepack file. [Follow the installation guide](docs/How-to-use.md#install-the-matched-versions) and re-export the affected wrestlers to apply changes.
 
@@ -12,7 +12,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 **[Five roster presets](docs/How-to-use.md#ultimate-no-mercy-presets)** · Choose Vanilla or WWF Backlash replacements, with or without additions, or Custom CAWs. The six personal recipes use your local ROMs. Slots 7–14 require the private texture pack. [Bonus Arenas](docs/How-to-use.md#bonus-arenas) are optional.
 
-**[Project64 and WWF Backlash](docs/How-to-use.md#project64-and-wwf-backlash)** · Export 14 CAWs to a compatible Preview 6 save with GLideN64 textures. This requires the original personal Preview 3 save and private pack. The download excludes saves, passwords, ROMs and texture packs.
+**Ultimate No Mercy** · Use the HD engine for mixed PS2 rosters. Choose the initialized game folder, review your selection and export with the game closed. Launch Ultimate No Mercy directly once the export finishes.
 
 **HD belts** · [Load HCTP HD belt textures](docs/How-to-use.md#optional-hd-title-textures) from your own extracted HD 2.1 pack.
 

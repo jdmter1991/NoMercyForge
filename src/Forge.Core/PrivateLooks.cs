@@ -87,10 +87,6 @@ public static class PrivateLooks {
         }
         return DecryptPack(password);
     }
-    internal static SavedRoster UnlockProject64(string rom,string password){
-        if(!Project64Export.IsSix(rom))throw new InvalidDataException("Choose the verified Preview 6 ROM.");
-        return DecryptPack(password);
-    }
     static SavedRoster DecryptPack(string password){
         var bytes=Open(File.ReadAllBytes(FilePath),password);
         try{return Read(Encoding.UTF8.GetString(bytes));}

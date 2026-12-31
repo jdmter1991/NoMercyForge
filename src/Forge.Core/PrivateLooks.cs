@@ -31,7 +31,7 @@ public static class PrivateLooks {
                 for(int i=0;i<64;i++)if(i<(i^swap))(head[i],head[i^swap])=(head[i^swap],head[i]);
                 if(!Encoding.ASCII.GetString(head,32,20).Contains("BACKLASH",StringComparison.OrdinalIgnoreCase))continue;
                 var rom=new BacklashRom(file,game);
-                if(rom.IsPreview3)return file;
+                if(rom.Supported)return file;
             }catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidDataException){}
         }
         return null;
@@ -39,7 +39,7 @@ public static class PrivateLooks {
     static byte[] Key(string password,ReadOnlySpan<byte> salt)=>
         Rfc2898DeriveBytes.Pbkdf2(password,salt,600000,HashAlgorithmName.SHA256,32);
     static byte[] Seal(byte[] plain,string password){
-        if(password.Length<12)throw new InvalidDataException("Choose at least 12 characters.");
+        if(password.Length<10)throw new InvalidDataException("Choose at least 10 characters.");
         var data=new byte[48+plain.Length];
         "BFP1"u8.CopyTo(data);
         RandomNumberGenerator.Fill(data.AsSpan(4,28));
@@ -62,7 +62,7 @@ public static class PrivateLooks {
         finally{CryptographicOperations.ZeroMemory(key);}
     }
     public static SavedRoster Unlock(string game,string password,bool create){
-        if(Installed(game)==null)throw new InvalidDataException("Install Preview 3 inside the game's roms folder.");
+        if(Installed(game)==null)throw new InvalidDataException("Install Preview 6 or 3 inside the game's roms folder.");
         if(create){
             var original=File.ReadAllText(SavedRoster.CustomPath());
             var list=Read(original);

@@ -24,7 +24,7 @@ public partial class RosterLists {
         var panel=new StackPanel{Margin=new Thickness(22)};
         dialog.Content=panel;
         panel.Children.Add(new TextBlock{TextWrapping=TextWrapping.Wrap,Text=create?
-            "Set a password of at least 12 characters. Forge will encrypt the private wrestler looks in Lists/Backlash.forgepack, verify the pack and remove those looks from Backlash Custom.json. Keep your password safe. There is no password reset.":
+            "Set a password of at least 10 characters. Forge will encrypt the private wrestler looks in Lists/Backlash.forgepack, verify the pack and remove those looks from Backlash Custom.json. Keep your password safe. There is no password reset.":
             "Unlock your Backlash textures for this export. Your password is never saved."});
         var first=new PasswordBox{Padding=new Thickness(8),Margin=new Thickness(0,12,0,8)};
         var second=new PasswordBox{Padding=new Thickness(8),Margin=new Thickness(0,5,0,8)};

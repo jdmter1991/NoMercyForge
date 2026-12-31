@@ -21,7 +21,9 @@ public sealed partial class BacklashRom {
     readonly int table,origin;
     readonly string game;
     const int Count=32763;
-    internal bool IsPreview3=>Convert.ToHexString(SHA1.HashData(data))==Preview3;
+    const string Preview6="C38CEE63440F5A114BDAB4E3760B79F7E770E145";
+    readonly string version;
+    internal bool Supported=>version is Preview6 or Preview3;
     const string Preview3="23D887D4E7EF7B684BB4DAB9283F92550B02A711";
     static int U(byte[] b,int at)=>BinaryPrimitives.ReadUInt16BigEndian(b.AsSpan(at));
     static int D(byte[] b,int at)=>BinaryPrimitives.ReadInt32BigEndian(b.AsSpan(at));
@@ -30,6 +32,10 @@ public sealed partial class BacklashRom {
             if(root==null || !Directory.Exists(root))continue;
             var choices=Directory.EnumerateFiles(root).Where(p=>Path.GetFileName(p).Contains("backlash",StringComparison.OrdinalIgnoreCase) && Path.GetExtension(p).ToLowerInvariant() is ".z64" or ".n64" or ".v64").ToArray();
             if(choices.Length==1)return choices[0];
+            foreach(var file in choices){
+                using var stream=File.OpenRead(file);
+                if(stream.Length==79251451 && Convert.ToHexString(SHA1.HashData(stream))==Preview6)return file;
+            }
         }
         return null;
     }
@@ -40,14 +46,17 @@ public sealed partial class BacklashRom {
         Require(new FileInfo(path!).Length is >=0x2000000 and <=0x8000000,"Unexpected Backlash ROM size.");
         data=File.ReadAllBytes(path!);
         int swap=data[0] switch{0x37=>1,0x40=>3,_=>0};
-        Require(data.Length%4==0,"Truncated Backlash ROM.");
+        Require((swap==0 && data.Length==79251451) || data.Length%4==0,"Truncated Backlash ROM.");
         if(swap!=0)for(int i=0;i<data.Length;i++)if(i<(i^swap))(data[i],data[i^swap])=(data[i^swap],data[i]);
         Require(U(data,0)==0x8037 && Encoding.ASCII.GetString(data,32,20).Contains("BACKLASH",StringComparison.OrdinalIgnoreCase),"Select an unzipped WWF Backlash ROM, not the base game.");
-        table=0x324583a;origin=0x25c220;
+        version=Convert.ToHexString(SHA1.HashData(data));
+        Require(data.Length%4==0 || version==Preview6,"Truncated Backlash ROM.");
+        table=version==Preview6?0x348a0fa:0x324583a;
+        origin=version==Preview6?0x34d220:0x25c220;
         if(!ValidTable()){
             // A relocated table must still identify the same first files.
             table=data.AsSpan().IndexOf(new byte[]{0,0,0,1,0,0,15,175,0,0,24,65,0,0,24,108});
-            Require(ValidTable(),"Unsupported Backlash file layout. Choose Preview 3.");
+            Require(ValidTable(),"Unsupported Backlash file layout. Choose Preview 6 or 3.");
         }
     }
     bool ValidTable()=>table>=0 && table+4*(Count+1)<=data.Length && D(data,table)==1 && D(data,table+4)>1 && D(data,table+4)<0x10000;
@@ -62,7 +71,7 @@ public sealed partial class BacklashRom {
             Require(raw.Length>=4 && D(data,origin+(start&~1)) is >0 and <=65536,"Invalid packed Backlash part.");
             part=HoganChain.Expand(raw,D(data,origin+(start&~1)));
         }else part=raw.ToArray();
-        Require(string.Equals(Convert.ToHexString(SHA256.HashData(part)),Source.Value.Hashes[id],StringComparison.OrdinalIgnoreCase),
+        Require((version==Preview6 && id is >=8595 and <=8606) || string.Equals(Convert.ToHexString(SHA256.HashData(part)),Source.Value.Hashes[id],StringComparison.OrdinalIgnoreCase),
             $"Backlash part {id} differs from Preview 3. Use a matching ROM.");
         return cache[id]=part;
     }

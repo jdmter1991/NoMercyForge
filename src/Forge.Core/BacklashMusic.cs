@@ -6,8 +6,8 @@ public sealed partial class BacklashRom {
     // client's destination song ID 14 is not the source ROM song ID.
     // Decode the original local instrument without synthesizing or fetching music.
     internal byte[] Menu(){
-        Require(Convert.ToHexString(SHA1.HashData(data))==Preview3,"Backlash menu audio requires the verified Preview 3 ROM. Disable the menu option for other versions.");
-        const int ctl=0x35001b0,samples=0x3503cb0,instrument=47;
+        Require(Supported,"Backlash menu audio requires Preview 6 or 3.");
+        int ctl=version==Preview6?0x3751c80:0x35001b0,samples=version==Preview6?0x3755780:0x3503cb0,instrument=47;
         int wave=ctl+D(data,ctl+D(data,ctl+44)+4*instrument);
         int begin=samples+D(data,wave),bytes=D(data,wave+4);
         int book=ctl+D(data,wave+16),loop=ctl+D(data,wave+12);

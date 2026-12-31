@@ -86,7 +86,8 @@ public partial class RosterLists:Window
         Closed+=(_,_)=>lifetime.Cancel();
         Files.SelectionChanged+=PresetChanged;
         Loaded+=(_,_)=>{
-            if(Environment.GetCommandLineArgs().Contains("--private-list")){
+            if(Environment.GetCommandLineArgs().Contains("--review-lists"))Files.SelectedIndex=2;
+            else if(Environment.GetCommandLineArgs().Contains("--private-list")){
                 Files.SelectedIndex=2;
                 if(LooksButton.Visibility==Visibility.Visible)ToggleLooks(this,new RoutedEventArgs());
             }else ScanTask=Discover();
@@ -170,7 +171,7 @@ public partial class RosterLists:Window
         Directory.CreateDirectory(SavedRoster.Folder);
         SavedRoster.CustomPath();
         Files.Items.Clear();Files.Items.Add("Vanilla replacements only   (built in)");Files.Items.Add("2002   •   SYM Fixes + Ultimate + HCTP   (built in)");
-        Files.Items.Add("Backlash Only   •   6 personal + 8 real wrestlers   (built in)");
+        Files.Items.Add("WWF Backlash   •   6 personal + 8 real wrestlers");
         foreach(var path in Directory.GetFiles(SavedRoster.Folder,"*.json").Order())Files.Items.Add(Path.GetFileName(path));
         if(!Files.Items.Contains(CompleteFile))Files.Items.Add(CompleteFile);
         Files.SelectedIndex=0;if(select!=null)Files.SelectedItem=select;

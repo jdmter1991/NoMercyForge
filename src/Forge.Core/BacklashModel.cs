@@ -7,9 +7,13 @@ namespace Forge.Core;
 // tables. No PS2 model, runtime mod or HD folder is involved in this path.
 public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,byte[] Photo,string BaseMoves,
     BacklashModel? Alternate=null,Dictionary<string,byte[]>? Hires=null,byte[]? AlternateLook=null,
-    int[]? LiveBytes=null,Dictionary<int,byte[]>? EntranceParts=null)
+    int[]? LiveBytes=null,Dictionary<int,byte[]>? EntranceParts=null,byte[]? PortraitRgba=null)
 {
+    // Final ring portrait, rendered with the personal list's own texture set.
+    public Surface? RingPortrait()=>PortraitRgba is {Length:256*256*4} rgba
+        ?new Surface("Backlash ring portrait",256,256,rgba):null;
     internal void Validate(){
+        Require(PortraitRgba==null || PortraitRgba.Length==256*256*4,"Invalid Backlash ring portrait.");
         Require(Model is {Length:0x270} && Model.AsSpan(0x268,4).IndexOfAnyExcept((byte)0)<0 &&
             Photo is {Length:2080} && BaseMoves is {Length:368} && BaseMoves.All(char.IsAsciiHexDigit),
             "Incomplete Backlash model, portrait or moves.");
@@ -94,7 +98,10 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
         Put("wrestler.json",JsonSerializer.SerializeToUtf8Bytes(profile));
         Put("moves.json",JsonSerializer.SerializeToUtf8Bytes(new{slots=c.Moves,abilities=c.Abilities}));
         // The game uses a unique photo to associate a loaded body with its folder.
-        Put("photo.bin",Photo);
+        if(RingPortrait() is { } icon){
+            Put("photo.png",Png.Encode(icon));
+            Put("photo.bin",Unm.Portrait(icon));
+        }else Put("photo.bin",Photo);
         if(Hires!=null)foreach(var pair in Hires)Put("hires/"+pair.Key,pair.Value);
         var files=new List<string>();
         object Costume(BacklashModel data,string descriptor,int[] selector){

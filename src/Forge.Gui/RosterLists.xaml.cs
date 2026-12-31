@@ -47,6 +47,7 @@ public partial class RosterLists:Window
 {
     public sealed class Line(ListPick pick,bool selected){
         public ListPick Pick{get;}=pick;
+        public System.Windows.Media.Imaging.BitmapSource? Icon{get;}=pick.Original?.RingPortrait() is { } icon?Viewer.Pixels(icon):null;
         public bool Selected{get;set;}=selected;
         public string Details=>Pick.Original!=null?$"Slot {Pick.Caw!.Slot:00} · {Pick.Caw.Pounds} lb · {(Pick.Original.Hires?.Count>0?"Project64 textures":"Backlash")}":Pick.Caw is { } f?$"CAW {f.Slot:00} · {60+f.Height} in · {f.Pounds} lb":Pick.Looks!=null?string.Join(" · ",Pick.Looks)+(Pick.Red?"   /   Wine red / dark gold":""):
             (Pick.Disc,Pick.Name) switch{

@@ -147,6 +147,11 @@ internal static class Program
         using var layout=JsonDocument.Parse(File.ReadAllText(pages));
         Check(layout.RootElement.GetProperty("pages").GetArrayLength()==1,"one Backlash page after re-export");
         Check(meta.RootElement.GetProperty("looks")[0][8].GetInt32()==0,"no inherited entrance");
+        var image=Enumerable.Repeat((byte)255,256*256*4).ToArray();
+        var portrait=pick with{Original=b with{PortraitRgba=image}};
+        (list with{Items=[portrait]}).Export(new(),dir,true,null,default);
+        Check(File.Exists(Path.Combine(target,"photo.png")) && !File.ReadAllBytes(Path.Combine(target,"photo.bin")).SequenceEqual(b.Photo),"final ring portrait in both formats");
+        Reject<InvalidDataException>(()=>(list with{Items=[pick with{Original=b with{PortraitRgba=[1]}}]}).Validate(),"truncated ring portrait");
         foreach(var (gear,field) in new[]{(1,0x18c),(12,0x158),(23,0x150),(29,0x18c)}){
             var selector=new byte[38];selector[8]=(byte)gear;
             var model=b with{LiveBytes=null,Fields=[[field,0]],Parts=[[1],[2]]};

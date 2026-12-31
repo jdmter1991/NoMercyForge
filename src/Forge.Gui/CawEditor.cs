@@ -53,7 +53,7 @@ public partial class RosterLists
             var pants=Box("SYM bottoms",f.Shorts);var bc=Box("Bottoms RGB",f.BottomColor);
             if(row.Original!=null){
                 for(int i=4;i<grid.Children.Count;i++)grid.Children[i].Visibility=Visibility.Collapsed;
-                panel.Children.Add(new TextBlock{Text="Original Backlash model. The portrait shows the base face before Project64 texture replacements.",TextWrapping=TextWrapping.Wrap});
+                panel.Children.Add(new TextBlock{Text=row.Original.PortraitRgba!=null?"Saved ring outfit and textured selection portrait.":"Legacy list with a base portrait.",TextWrapping=TextWrapping.Wrap});
             }
             var moves=f.Moves.Select(x=>x.ToArray()).ToArray();
             panel.Children.Add(new TextBlock{Text="Move slots 0–291   /   No Mercy ID and three flags per line",Margin=new Thickness(4,12,4,4)});
@@ -76,7 +76,8 @@ public partial class RosterLists
             void Preview(bool apply){
                 try{
                     var pick=Read();
-                    if(pick.Original is { } original){
+                    if(pick.Original?.RingPortrait() is { } icon)image.Source=Viewer.Pixels(icon);
+                    else if(pick.Original is { } original){
                         var photo=original.Photo;
                         var pixels=new byte[64*64*4];
                         for(int i=0;i<4096;i++){

@@ -26,8 +26,10 @@ object Run(){
     string op=args.FirstOrDefault()??"help";
     if(op=="export-list"){
         var roster=Option("list") is string list?SavedRoster.Parse(File.ReadAllText(list)):SavedRoster.Preset2002();
+        if(Flag("backlash-music"))roster=roster with{BacklashMusic=true};
         if(Flag("add-caws"))roster=roster.WithPersonalSlots(SavedRoster.LoadPersonalSlots());
         var paths=new Dictionary<string,string>{{"SYM",Option("sym")??""},{"Ultimate",Option("ultimate")??""},{"HCTP",Option("hctp")??""},{"OriginalSYM",Option("original-sym")??""}};
+        paths["Backlash"]=Option("backlash")??"";
         return roster.Export(paths,Option("game")??Need("out"),Option("game")!=null,Option("game"),stop.Token,new Progress<string>(Console.Error.WriteLine),Option("sym-hd"));
     }
     if(op=="live-index"){

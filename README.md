@@ -6,6 +6,8 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 [Latest verified Windows build](https://github.com/jdmter1991/NoMercyForge/releases/download/latest-build/NoMercyForge-win-x64.zip) · [SHA-256 checksum](https://github.com/jdmter1991/NoMercyForge/releases/download/latest-build/SHA256SUMS.txt)
 
+**Backlash preview** · [Build six personal CAWs locally and optionally replace the menu music](docs/How-to-use.md#backlash-preview-3) using your own ROMs.
+
 **[0.6.12](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.12)** · Vanilla replacements only selects 47 existing identities. The built-in 2002 list includes 58 selections and five titles. With all six personal slots in your local `Lists/Backlash Custom.json`, it automatically selects 64 wrestlers. Both presets use HCTP Ultimate Edition for the original Undertaker slot with SYM Fixes biker media and separate Ministry media. Arenas are optional and start empty. [Export saved lists](docs/How-to-use.md#export-saved-lists) opens for review before any installation. [Personal Backlash lists](docs/How-to-use.md#personal-backlash-lists) export native wrestler folders for stock Ultimate No Mercy. Bring your own prepared list with models and optional Project64 textures. The public download excludes private rosters and game assets.
 
 **Bonus Arenas** · [Bonus Arenas](docs/How-to-use.md#bonus-arenas) lets you preview stages across discs and save picks to the 2002 list. Forge uses dark mode and shares the SYM title viewer textures with saved lists.

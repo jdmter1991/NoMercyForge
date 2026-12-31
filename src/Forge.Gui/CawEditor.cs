@@ -24,7 +24,7 @@ public partial class RosterLists
         try{
             var row=line.Pick;
             var disc=verified.GetValueOrDefault(Paths().GetValueOrDefault(row.Disc,""));
-            if(row.Original==null && disc.Source==null)throw new InvalidDataException("Scan the SYM image first.");
+            if(row.Disc!="Backlash" && disc.Source==null)throw new InvalidDataException("Scan the SYM image first.");
             var panel=new StackPanel{Margin=new Thickness(16)};
             var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=2};
             var buttons=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
@@ -51,9 +51,9 @@ public partial class RosterLists
             var beard=Box("Beard (- for none)",f.Beard);var logo=Box("HCTP emblem (optional)",f.Logo??"");
             var top=Box("SYM shirt",f.Shirt);var tc=Box("Shirt RGB",f.TopColor);
             var pants=Box("SYM bottoms",f.Shorts);var bc=Box("Bottoms RGB",f.BottomColor);
-            if(row.Original!=null){
+            if(row.Disc=="Backlash"){
                 for(int i=4;i<grid.Children.Count;i++)grid.Children[i].Visibility=Visibility.Collapsed;
-                panel.Children.Add(new TextBlock{Text=row.Original.PortraitRgba!=null?"Saved ring outfit and textured selection portrait.":"Legacy list with a base portrait.",TextWrapping=TextWrapping.Wrap});
+                panel.Children.Add(new TextBlock{Text=row.Original==null?"Appearance built from the local Backlash ROM.":row.Original.PortraitRgba!=null?"Saved ring outfit and textured selection portrait.":"Legacy list with a base portrait.",TextWrapping=TextWrapping.Wrap});
             }
             var moves=f.Moves.Select(x=>x.ToArray()).ToArray();
             panel.Children.Add(new TextBlock{Text="Move slots 0–291   /   No Mercy ID and three flags per line",Margin=new Thickness(4,12,4,4)});
@@ -76,7 +76,10 @@ public partial class RosterLists
             void Preview(bool apply){
                 try{
                     var pick=Read();
-                    if(pick.Original?.RingPortrait() is { } icon)image.Source=Viewer.Pixels(icon);
+                    if(pick.Disc=="Backlash" && pick.Original==null){
+                        var rom=new BacklashRom(BacklashPath.Text.Trim(),gameMode?destination:target);
+                        image.Source=Viewer.Pixels(rom.Resolve(pick).RingPortrait()!);
+                    }else if(pick.Original?.RingPortrait() is { } icon)image.Source=Viewer.Pixels(icon);
                     else if(pick.Original is { } original){
                         var photo=original.Photo;
                         var pixels=new byte[64*64*4];

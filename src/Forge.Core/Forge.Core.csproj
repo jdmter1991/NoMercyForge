@@ -1,3 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup><EmbeddedResource Include="Default2002.json" LogicalName="Forge.Default2002.json"/></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="BacklashRecipes.json" LogicalName="Forge.BacklashRecipes.json"/></ItemGroup>
 </Project>

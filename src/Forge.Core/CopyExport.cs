@@ -49,6 +49,34 @@ public sealed class CopyExport : IDisposable
         }
         folders.Add(relative);
     }
+    static readonly string MenuPath=Path.Combine("music","14.wav");
+    static readonly string MenuStamp=Path.Combine("music",".forge-backlash-14");
+    string? menuBefore;
+    bool removeMenu;
+    internal void MenuMusic(byte[]? audio){
+        string dest=Path.Combine(Destination,"music");
+        Require(new DirectoryInfo(dest).LinkTarget==null,"Music folder must not be a link.");
+        string file=Path.Combine(Destination,MenuPath),stamp=Path.Combine(Destination,MenuStamp);
+        if(audio==null && !File.Exists(stamp))return;
+        if(Directory.Exists(dest) && audio!=null)
+            foreach(string path in Directory.EnumerateFiles(dest)){
+                var id=Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                if(id is "14" or "0xe" or "0x0e" && Path.GetExtension(path).ToLowerInvariant() is ".wav" or ".ogg" or ".mp3" or ".flac")
+                    Require(path.Equals(file,StringComparison.OrdinalIgnoreCase),"Move the existing main menu music override aside before exporting.");
+            }
+        Require(new FileInfo(file).LinkTarget==null && new FileInfo(stamp).LinkTarget==null,"Music override must not be linked.");
+        if(File.Exists(file) || File.Exists(stamp)){
+            Require(File.Exists(stamp) && File.Exists(file) && File.ReadAllText(stamp)==Sha(File.ReadAllBytes(file)),"Existing menu music is not an unchanged Forge export.");
+            menuBefore=File.ReadAllText(stamp);
+        }
+        removeMenu=audio==null;
+        if(audio!=null){
+            Directory.CreateDirectory(Path.Combine(stage,"music"));
+            File.WriteAllBytes(Path.Combine(stage,MenuPath),audio);
+            File.WriteAllText(Path.Combine(stage,MenuStamp),Sha(audio));
+        }
+        folders.Add(MenuPath);folders.Add(MenuStamp);
+    }
     readonly HashSet<string> originals=new(StringComparer.OrdinalIgnoreCase);
     internal void AddBacklash(ListPick row){
         string id=$"backlash_{row.Caw!.Slot:00}";
@@ -346,13 +374,23 @@ public sealed class CopyExport : IDisposable
         void Move(string from,string to,string relative){
             var dest=Path.Combine(to,relative);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            if(relative==IndexPath || relative==Pages || relative==Groups)File.Move(Path.Combine(from,relative),dest);
+            if(relative==IndexPath || relative==Pages || relative==Groups || relative==MenuPath || relative==MenuStamp)File.Move(Path.Combine(from,relative),dest);
             else Directory.Move(Path.Combine(from,relative),dest);
         }
         var backup=Path.Combine(stage,".previous");
         try{
             foreach(var relative in folders){
                 cancel.ThrowIfCancellationRequested();
+                if(relative==MenuPath || relative==MenuStamp){
+                    var file=Path.Combine(Destination,relative);
+                    Require(new DirectoryInfo(Path.GetDirectoryName(file)!).LinkTarget==null && new FileInfo(file).LinkTarget==null,"Linked music location.");
+                    if(menuBefore!=null){
+                        Require(File.Exists(file) && (relative==MenuPath?Sha(File.ReadAllBytes(file)):File.ReadAllText(file))==menuBefore,"Music changed during export.");
+                        Move(Destination,backup,relative);backups.Push(relative);
+                    }
+                    if(!removeMenu){Move(stage,Destination,relative);moved.Push(relative);}
+                    continue;
+                }
                 if(relative==Pages || relative==Groups){
                     var prior=relative==Groups?priorGroups:priorPages;
                     var page=Path.Combine(Destination,relative);

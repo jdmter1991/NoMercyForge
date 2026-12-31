@@ -4,7 +4,7 @@ namespace Forge.Core;
 
 public sealed record ArenaPick(string Disc,string Key,string Name);
 public sealed record ListPick(string Disc,string Key,string Name,string Mode,string[]? Looks=null,bool Red=false,CustomFighter? Caw=null,BacklashModel? Original=null);
-public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false,ArenaPick[]? Arenas=null)
+public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false,ArenaPick[]? Arenas=null,bool BacklashMusic=false)
 {
     public const string CustomFile="Backlash Custom.json";
     public static string CustomPath(){
@@ -20,8 +20,15 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
     }
     public static ListPick[] LoadPersonalSlots(){
         var path=CustomPath();
-        Require(File.Exists(path),"Place your personal Backlash Custom.json in the Lists folder.");
+        if(!File.Exists(path))return BacklashRom.Bundled.PersonalSlots();
         return Parse(File.ReadAllText(path)).PersonalSlots();
+    }
+    public static SavedRoster BacklashOnly(){
+        var path=CustomPath();
+        var local=File.Exists(path)?Parse(File.ReadAllText(path)).Items:[];
+        var picks=BacklashRom.Complete.Items.Select(p=>local.FirstOrDefault(x=>
+            x.Disc=="Backlash" && x.Caw?.Slot==p.Caw!.Slot)??p).ToArray();
+        return new SavedRoster(1,false,picks);
     }
     public const string BonusFile="2002 + Bonus Arenas.json";
     public static SavedRoster Bonus(){
@@ -37,7 +44,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
     // Keep private CAWs local and resolve the current saved versions on each load.
     public static SavedRoster Preset2002(){
         var roster=Default();
-        return File.Exists(CustomPath()) ? roster.WithPersonalSlots(LoadPersonalSlots()) : roster;
+        return roster.WithPersonalSlots(LoadPersonalSlots());
     }
     public SavedRoster WithPersonalSlots(IEnumerable<ListPick> personal){
         var used=Items.Select(x=>x.Caw?.Slot).ToHashSet();
@@ -77,7 +84,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
                 && i.Mode is "Replace" or "Add" or "Separate" && keys.Add((i.Disc,i.Key)),"Invalid or duplicate list entry.");
             Require(i.Looks==null || i.Looks.Length is >=1 and <=4 && i.Looks.Distinct().Count()==i.Looks.Length
                 && i.Looks.All(x=>x is {Length:4} && x.All(char.IsAsciiDigit)),"Invalid outfit choices.");
-            Require((i.Disc=="Backlash")==(i.Original!=null) && (i.Original==null || i.Caw!=null),"Backlash rows need their saved model.");
+            Require(i.Disc=="Backlash" ? i.Caw!=null && (i.Original!=null || i.Caw.Slot is >=1 and <=14) : i.Original==null,"Unknown Backlash wrestler recipe.");
             if(i.Caw!=null)Require(customSlots.Add(i.Caw.Slot),"Choose only one appearance per CAW slot.");
             i.Original?.Validate();
             i.Caw?.Validate(i);
@@ -123,7 +130,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
     }
     public string Export(Dictionary<string,string> paths,string dest,bool game,string? target,CancellationToken token,IProgress<string>? log=null,string? hdFolder=null,IReadOnlyDictionary<string,Surface>? hdMaps=null){
         Validate();
-        bool originalsOnly=Items.All(i=>i.Original!=null) && !Titles && Arenas is not {Length:>0};
+        bool originalsOnly=Items.All(i=>i.Disc=="Backlash") && !Titles && Arenas is not {Length:>0};
         if(game && !originalsOnly){
             Require(CopyExport.Protocol(dest)==2,"Choose the HD folders v2 engine.");
             Require(File.Exists(Path.Combine(dest,"stories","_roster.json")) && File.Exists(Path.Combine(dest,"data","builtin_roster.json")) &&
@@ -131,6 +138,15 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         }
         using var output=game?CopyExport.ForGame(dest):new CopyExport(dest);
         output.GoodfatherFirst=GoodfatherFirst;
+        BacklashRom? bp=null;
+        if(BacklashMusic || Items.Any(i=>i.Disc=="Backlash" && i.Original==null)){
+            bp=new BacklashRom(paths.GetValueOrDefault("Backlash"),game?dest:target);
+            log?.Report("Backlash ROM   /   Reading local parts");
+        }
+        if(BacklashMusic || Items.Any(BikerMedia)){
+            output.MenuMusic(BacklashMusic?bp!.Menu():null);
+            if(BacklashMusic)log?.Report("Backlash   /   Replacing main menu music");
+        }
         var discs=new Dictionary<string,Catalog>();
         foreach(string name in Order.Where(Needs)){
             Require(paths.ContainsKey(name),"Choose a disc for "+name);
@@ -160,10 +176,10 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
             output.BonusGroup(game?dest:target);
         }
         int count=0;
-        foreach(var pick in Items.Where(x=>x.Original!=null).OrderBy(x=>x.Caw!.Slot)){
+        foreach(var pick in Items.Where(x=>x.Disc=="Backlash").OrderBy(x=>x.Caw!.Slot)){
             token.ThrowIfCancellationRequested();
             log?.Report($"{++count}/{Items.Length}   Backlash original   /   {pick.Name}");
-            output.AddBacklash(pick);
+            output.AddBacklash(pick.Original!=null?pick:pick with{Original=bp!.Resolve(pick)});
             log?.Report($"Ready   {pick.Name}   /   Native model, saved appearance, moves and CPU");
         }
         foreach(var (name,c) in discs){

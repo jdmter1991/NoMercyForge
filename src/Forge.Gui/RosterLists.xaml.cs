@@ -70,9 +70,12 @@ public partial class RosterLists:Window
         MaxHeight=SystemParameters.WorkArea.Height;
         fields=new(){{"SYM",Sym},{"Ultimate",Ultimate},{"HCTP",Hctp},{"OriginalSYM",OriginalSym}};
         Destination.Text=(folder?"Export folder   /   ":"Game   /   ")+destination;
+        var romFile=Path.Combine(SavedRoster.Folder,"backlash.local");
+        string remembered=File.Exists(romFile)?File.ReadAllText(romFile).Trim():"";
+        BacklashPath.Text=File.Exists(remembered)?remembered:BacklashRom.Locate(gameMode?destination:target)??"";
         Reload();
         if((c==null || Environment.GetCommandLineArgs().Any(arg=>arg is "--backlash-list" or "--custom-list")) && Files.Items.Contains(CompleteFile)){
-            Files.SelectedItem=CompleteFile;ShowList(SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,CompleteFile))));
+            Files.SelectedItem=CompleteFile;ShowList(BacklashList());
         }else if(Files.Items.Contains(SavedRoster.BonusFile)){
             Files.SelectedItem=SavedRoster.BonusFile;
             ShowList(SavedRoster.Bonus());
@@ -99,8 +102,8 @@ public partial class RosterLists:Window
         }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){ScanState.Text="Paths could not be saved. "+ex.Message;}
     }
     async Task Discover(string? chosen=null){
-        if(chosen==null && lines.Count>0 && lines.All(x=>x.Pick.Original!=null) && arenas.Length==0 && Belts.IsChecked!=true){
-            ScanState.Text="Backlash   /   Ready without discs   •   Includes saved models and available Project64 textures";
+        if(chosen==null && lines.Count>0 && lines.All(x=>x.Pick.Disc=="Backlash") && arenas.Length==0 && Belts.IsChecked!=true){
+            ScanState.Text=lines.Any(x=>x.Pick.Original==null)?"Personal CAWs   /   Use your Backlash and No Mercy ROMs. No PS2 discs needed.":"Backlash   /   Ready without discs   •   Includes saved models and available Project64 textures";
             return;
         }
         Go.IsEnabled=SourceTools.IsEnabled=false;
@@ -146,6 +149,13 @@ public partial class RosterLists:Window
         catch(Exception ex){ScanState.Text=ex.Message;}
         finally{Go.IsEnabled=SourceTools.IsEnabled=true;}
     }
+    void PickBacklash(object sender,RoutedEventArgs e){
+        var picker=new OpenFileDialog{Filter="Backlash ROM|*.z64;*.v64;*.n64"};
+        if(picker.ShowDialog(this)!=true)return;
+        BacklashPath.Text=picker.FileName;
+        try{File.WriteAllText(Path.Combine(SavedRoster.Folder,"backlash.local"),picker.FileName);}
+        catch(Exception ex){Warn(ex);}
+    }
     void Browse(object sender,RoutedEventArgs e){
         var picker=new OpenFileDialog{Filter="PS2 disc image|*.iso"};
         if(picker.ShowDialog(this)==true)ScanTask=Discover(picker.FileName);
@@ -155,7 +165,9 @@ public partial class RosterLists:Window
         Directory.CreateDirectory(SavedRoster.Folder);
         SavedRoster.CustomPath();
         Files.Items.Clear();Files.Items.Add("Vanilla replacements only   (built in)");Files.Items.Add("2002   •   SYM Fixes + Ultimate + HCTP   (built in)");
+        Files.Items.Add("Backlash Only   •   6 personal + 8 real wrestlers   (built in)");
         foreach(var path in Directory.GetFiles(SavedRoster.Folder,"*.json").Order())Files.Items.Add(Path.GetFileName(path));
+        if(!Files.Items.Contains(CompleteFile))Files.Items.Add(CompleteFile);
         Files.SelectedIndex=0;if(select!=null)Files.SelectedItem=select;
     }
     void UpdateCount()=>CountLabel.Text=$"{lines.Count(x=>x.Selected)} of {lines.Count} wrestlers  •  {arenas.Length} arenas";
@@ -163,6 +175,8 @@ public partial class RosterLists:Window
     void ShowList(SavedRoster list){
         arenas=list.Arenas??[];
         lines.Clear();lines.AddRange(list.Items.Select(x=>new Line(x,true)));
+        BacklashMenu.IsChecked=list.BacklashMusic;
+        BacklashMenu.Visibility=Files.SelectedIndex==1 || list.BacklashMusic || list.Items.Any(SavedRoster.BikerMedia)?Visibility.Visible:Visibility.Collapsed;
         HdWorld.IsChecked=list.HdUndisputed;Goodfather.IsChecked=list.GoodfatherFirst==true;BeltDisc.SelectedIndex=list.TitleDisc=="OriginalSYM"?1:0;Belts.IsChecked=list.Titles;Refresh();
     }
     void Toggle(object sender,RoutedEventArgs e)=>UpdateCount();
@@ -181,15 +195,16 @@ public partial class RosterLists:Window
     void SelectAllRows(object sender,RoutedEventArgs e){foreach(var line in lines)line.Selected=true;Refresh();}
     void Warn(Exception ex)=>MessageBox.Show(this,ex.Message,"Export saved lists",MessageBoxButton.OK,MessageBoxImage.Warning);
     const string CompleteFile=SavedRoster.CustomFile;
+    static SavedRoster BacklashList()=>File.Exists(SavedRoster.CustomPath())?SavedRoster.Parse(File.ReadAllText(SavedRoster.CustomPath())):BacklashRom.Bundled;
     void PresetChanged(object sender,SelectionChangedEventArgs e){
         if(Files.SelectedIndex>=0 && active==null)LoadList(sender,e);
     }
     void LoadList(object sender,RoutedEventArgs e){
-        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Preset2002():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
+        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Preset2002():Files.SelectedIndex==2?SavedRoster.BacklashOnly():Files.SelectedItem as string==CompleteFile?BacklashList():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
         catch(Exception ex){Files.SelectedIndex=-1;Warn(ex);}
     }
     SavedRoster Selection(){
-        var result=new SavedRoster(1,Belts.IsChecked==true,lines.Where(x=>x.Selected).Select(x=>x.Pick).ToArray(),Goodfather.IsChecked==true,BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM",Belts.IsChecked==true && HdWorld.IsChecked==true,arenas);
+        var result=new SavedRoster(1,Belts.IsChecked==true,lines.Where(x=>x.Selected).Select(x=>x.Pick).ToArray(),Goodfather.IsChecked==true,BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM",Belts.IsChecked==true && HdWorld.IsChecked==true,arenas,BacklashMenu.IsChecked==true);
         result.Validate();return result;
     }
     void Save(object sender,RoutedEventArgs e){
@@ -230,9 +245,11 @@ public partial class RosterLists:Window
     async void Confirm(object sender,RoutedEventArgs e){
         try{
             var list=Selection();
+            if((list.BacklashMusic || list.Items.Any(i=>i.Disc=="Backlash" && i.Original==null)) && !File.Exists(BacklashPath.Text.Trim()))throw new InvalidDataException("Choose your Backlash ROM before exporting.");
             foreach(var path in Paths())if(list.Needs(path.Key) && !File.Exists(path.Value))throw new InvalidDataException("Choose the "+path.Key+" disc.");
             if(MessageBox.Show(this,$"Export {list.Items.Length} wrestlers and {list.Arenas?.Length??0} arenas"+(list.Titles?" and SYM titles":"")+"? Matching Forge entries will be replaced.\n\n"+Destination.Text,"Export saved list",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             var paths=Paths();
+            paths["Backlash"]=BacklashPath.Text.Trim();
             var hdMaps=list.HdUndisputed?TitleTextures.UndisputedMaps():null;
             if(list.Items.Any(i=>i.Original==null)||list.Titles||list.Arenas is {Length:>0})Remember();
             active=new CancellationTokenSource();var token=active.Token;

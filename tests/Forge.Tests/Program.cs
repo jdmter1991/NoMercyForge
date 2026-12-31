@@ -11,6 +11,18 @@ internal static class Program
     {
         (string Name, Action Run)[] suites =
         [
+            ("Bundled Backlash recipes",()=>{
+                var all=SavedRoster.BacklashOnly();
+                all.Validate();
+                Check(all.Items.Select(i=>i.Caw!.Slot).SequenceEqual(Enumerable.Range(1,14)) && !all.Titles && !all.BacklashMusic,"Backlash Only slots");
+                var roster=BacklashRom.Bundled;
+                roster.Validate();
+                Check(roster.Items.Length==6 && roster.Items.All(x=>x.Original==null && x.Disc=="Backlash"),"six recipes only");
+                Check(roster.Items.Select(x=>x.Caw!.Slot).SequenceEqual(Enumerable.Range(1,6)),"personal order");
+                var full=SavedRoster.Default().WithPersonalSlots(roster.Items);
+                Check(full.Items.Length==64 && !full.BacklashMusic,"optional music");
+                Check(SavedRoster.Parse(System.Text.Json.JsonSerializer.Serialize(full with {BacklashMusic=true})).BacklashMusic,"music roundtrip");
+            }),
             ("Native Backlash roster",()=>WithFolder(NativeBacklash)),
             ("Export names and isolated texture edits", CustomExports),
             ("Shared stock Types", SharedTypes),("SYM title models", TitleCatalog),

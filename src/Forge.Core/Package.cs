@@ -95,7 +95,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             e=c.StockLooks(replace)[0];
         if(alternatives)e=Slots(c,e)[0];
         var id=NewId(e);
-        string full=(hogan?"Hollywood Hulk Hogan":e.Name).ToUpperInvariant();
+        string full=(c.Edits.Name(e) is {Length:>0} label?label:hogan?"Hollywood Hulk Hogan":e.Name).ToUpperInvariant();
         // HCTP slot 63 is a catalog warning, longer than the in-game
         // display field. Keep the warning in review and use a neutral label
         // until the user supplies a name.

@@ -15,6 +15,10 @@ internal static class Program
                 var matches=SavedRoster.BacklashReplacements(false);
                 var expanded=SavedRoster.BacklashReplacements(true);
                 matches.Validate();expanded.Validate();
+                foreach(var list in new[]{SavedRoster.Preset2002(),expanded}){
+                    Check(list.Items.Single(i=>i.Name=="John Cena").DisplayName=="The Prototype" &&
+                        list.Items.Single(i=>i.Name=="Batista").DisplayName=="Leviathan","OVW export identities");
+                }
                 Check(matches.Items.Length==63 && expanded.Items.Length==80 && matches.Items.All(i=>i.Caw==null) && expanded.PersonalSlots().Length==6,"Preview 6 presets");
                 var all=SavedRoster.BacklashOnly();
                 Check(all.RequiresPrivatePack && !expanded.RequiresPrivatePack,"private pack gating");

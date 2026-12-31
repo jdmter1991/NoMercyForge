@@ -3,7 +3,13 @@ using static Forge.Core.Formats;
 namespace Forge.Core;
 
 public sealed record ArenaPick(string Disc,string Key,string Name);
-public sealed record ListPick(string Disc,string Key,string Name,string Mode,string[]? Looks=null,bool Red=false,CustomFighter? Caw=null,BacklashModel? Original=null);
+public sealed record ListPick(string Disc,string Key,string Name,string Mode,string[]? Looks=null,bool Red=false,CustomFighter? Caw=null,BacklashModel? Original=null){
+    public string DisplayName=>Name switch{
+        "Batista" when Disc is "Ultimate" or "HCTP"=>"Leviathan",
+        "John Cena" when Disc is "Ultimate" or "HCTP"=>"The Prototype",
+        _=>Name
+    };
+}
 public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false,ArenaPick[]? Arenas=null,bool BacklashMusic=false)
 {
     public const string CustomFile="Backlash Custom.json";
@@ -136,6 +142,27 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         && (pick.Looks==null || pick.Looks.Any(id=>id!="7210"));
     public bool Needs(string disc)=>disc=="SYM" && Items.Any(BikerMedia) || disc=="HCTP" && Items.Any(x=>x.Caw?.Logo!=null) || Titles && disc==TitleDisc || HdUndisputed && disc=="OriginalSYM" || Items.Any(x=>x.Disc==disc) || Arenas?.Any(a=>a.Disc==disc)==true;
     public static string Disc(Catalog c)=>c.Fixes?"SYM":c.UltimateFree?"Ultimate":c.Reviewed && c.Hctp?"HCTP":c.Reviewed && c.Pal?"OriginalSYM":throw new InvalidDataException("Use SYM 2024 FIXES, HCTP Ultimate V1 Free, original HCTP or original PAL SYM.");
+    static void PrototypeHair(Catalog c,Entry look){
+        var a=c.Decode(look);
+        foreach(var t in a.Textures){
+            bool crown=t.Name=="JC_Head" && t.Width==128 && t.Height==128;
+            bool face=t.Name=="JC_a7med7assan5" && t.Width==256 && t.Height==128;
+            if(!face && !crown)continue;
+            var p=t.Rgba.ToArray();
+            for(int i=0;i<p.Length;i+=4){
+                int y=i/4/t.Width;
+                if(p[i+3]==0 || (face && y>49) || (crown && (y<14 || y>105)))continue;
+                double fade=face?Math.Clamp((48-y)/20.0,0,1):Math.Clamp(Math.Min((y-14)/9.0,(106-y)/27.0),0,1);
+                // The hairline shares the face map. Leave warm skin and the brows alone.
+                fade*=Math.Clamp((43-(p[i]-p[i+2]))/18.0,0,1);
+                double luma=(p[i]*3+p[i+1]*6+p[i+2])/10.0;
+                double gold=Math.Clamp(39+(luma-11)*6.1,28,252);
+                double[] rgb=[gold,Math.Max(20,gold*.85),Math.Max(15,gold*.62)];
+                for(int ch=0;ch<3;ch++)p[i+ch]=(byte)Math.Round(p[i+ch]*(1-fade)+rgb[ch]*fade);
+            }
+            c.Edits.Replace(a,t,t with{Rgba=p});
+        }
+    }
     public static void RedTrunks(Catalog c,Entry entry){
         Require(c.Fixes && entry.Key=="CH2/EMD2/0440","Expected SYM Fixes Brock Lesnar.");
         var a=c.Decode(entry);
@@ -214,7 +241,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
             token.ThrowIfCancellationRequested();
             log?.Report($"{++count}/{Items.Length}   Backlash original   /   {pick.Name}");
             output.AddBacklash(pick.Original!=null?pick:pick with{Original=bp!.Resolve(pick)});
-            log?.Report($"Ready   {pick.Name}   /   Native model, saved appearance, moves and CPU");
+            log?.Report($"Ready   {pick.DisplayName}   /   Native model, saved appearance, moves and CPU");
         }
         foreach(var (name,c) in discs){
             var offers=ListOffers(c).ToDictionary(x=>x.Source);
@@ -224,7 +251,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
                 try{
                     if(pick.Caw is { } fighter){
                         output.Add(fighter.Export(pick,c,discs.GetValueOrDefault("HCTP")),token);
-                        log?.Report($"Ready   {pick.Name}   /   CAW {fighter.Slot:00}   /   292 move slots and 55 abilities");
+                        log?.Report($"Ready   {pick.DisplayName}   /   CAW {fighter.Slot:00}   /   292 move slots and 55 abilities");
                         continue;
                     }
                     var row=offers.GetValueOrDefault(pick.Key)??throw new InvalidDataException("Source slot missing.");
@@ -242,9 +269,14 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
                             e=Package.Slots(c,e).Single(x=>x.Id==pick.Looks[0]);all=false;
                         }
                     }
+                    if(pick.DisplayName!=pick.Name){
+                        c.Edits.Rename(e,pick.DisplayName);
+                        if(pick.DisplayName=="The Prototype")
+                            foreach(var selected in all?Package.Slots(c,e).ToArray():new[]{e})PrototypeHair(c,selected);
+                    }
                     if(pick.Red)RedTrunks(c,e);
                     string looks=e.Key.StartsWith("Stock/",StringComparison.Ordinal)?"No Mercy Types 1–4":all?string.Join(", ",Package.Slots(c,e).Select(x=>x.Id)):e.Id;
-                    log?.Report($"{pick.Mode}   /   {pick.Name}   /   {looks}"+(pick.Red?"   /   Wine red and dark gold":""));
+                    log?.Report($"{pick.Mode}   /   {pick.DisplayName}   /   {looks}"+(pick.Red?"   /   Wine red and dark gold":""));
                     var p=Package.Create(c,e,replace:pick.Mode=="Replace"?row.Target:null,alternatives:all,cancel:token,folderLooks:true);
                     if(BikerMedia(pick)){
                         var sym=discs["SYM"];
@@ -258,7 +290,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
                         p.Files["titantron.m2v"]=TitanTron.Convert(sym.Media(FormattableString.Invariant($"MOVIE/TT{video/30}/{video:000}.IPU")),token);
                     }
                     output.Add(pick.Mode=="Separate"?p.AsSourceEntry(e,c.Game):p,token);
-                    log?.Report($"Ready   {pick.Name}   /   Theme {(p.Files.ContainsKey("theme.wav")?"yes":"unavailable")}   /   TitanTron {(p.Files.ContainsKey("titantron.m2v")?"yes":"unavailable")}");
+                    log?.Report($"Ready   {pick.DisplayName}   /   Theme {(p.Files.ContainsKey("theme.wav")?"yes":"unavailable")}   /   TitanTron {(p.Files.ContainsKey("titantron.m2v")?"yes":"unavailable")}");
                 }catch(Exception ex) when(ex is not OperationCanceledException){throw new InvalidDataException($"{name} {pick.Name} ({pick.Key}) — {ex.Message}",ex);}
             }
         }

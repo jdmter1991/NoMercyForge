@@ -9,7 +9,7 @@
    <TextBlock Text="Export saved lists" FontWeight="Bold" FontSize="26"/>
    <TextBlock x:Name="Destination" TextTrimming="CharacterEllipsis" Foreground="#9EC3EB" Margin="0,3,0,15"/>
    <StackPanel Name="SourceTools">
-   <DockPanel><Button DockPanel.Dock="Right" Click="Save">Save as…</Button><Button DockPanel.Dock="Right" Click="LoadList">Load</Button><ComboBox Name="Files" Padding="8,6"/></DockPanel>
+   <DockPanel><Button DockPanel.Dock="Right" Click="EditCustom">Edit CAW</Button><Button DockPanel.Dock="Right" Click="AddCustom" ToolTip="Add slots 1–6 from Backlash Complete to this roster">Add CAWs</Button><Button DockPanel.Dock="Right" Click="Save">Save as…</Button><Button DockPanel.Dock="Right" Click="LoadList">Load</Button><ComboBox Name="Files" Padding="8,6"/></DockPanel>
    <TextBlock Name="ScanState" Margin="0,10,0,7" TextTrimming="CharacterEllipsis" Text="Checking disc images…" FontWeight="SemiBold"/>
    <DockPanel Margin="0,0,0,5"><TextBlock VerticalAlignment="Center" Width="164">1   SYM 2024 FIXES</TextBlock><Button DockPanel.Dock="Right" Click="Browse" Tag="SYM">Browse…</Button><TextBox Name="Sym"/></DockPanel>
    <DockPanel Margin="0,0,0,5"><TextBlock VerticalAlignment="Center" Width="164">2   HCTP Ultimate V1</TextBlock><Button DockPanel.Dock="Right" Click="Browse" Tag="Ultimate">Browse…</Button><TextBox Name="Ultimate"/></DockPanel>

@@ -48,7 +48,22 @@ public sealed class CopyExport : IDisposable
         }
         folders.Add(relative);
     }
+    readonly HashSet<string> originals=new(StringComparer.OrdinalIgnoreCase);
+    internal void AddBacklash(ListPick row){
+        string id=$"backlash_{row.Caw!.Slot:00}";
+        var prior=Path.Combine(Destination,Active,"Roster.json");
+        if(File.Exists(prior) && File.ReadAllText(prior).Contains("\""+id+"\"",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("A PS2 conversion already occupies "+id+". Use a clean export folder first.");
+        var relative=Path.Combine("wrestlers","Backlash CAWs",id);
+        Require(originals.Add(relative),"Duplicate Backlash slot.");
+        var dir=Path.Combine(stage,relative);
+        row.Original!.Write(dir,row);
+        File.WriteAllText(Path.Combine(dir,Marker),Fingerprint(dir));
+        folders.Add(relative);
+    }
     public void Add(Package p,CancellationToken cancel=default,string? firstOutfit=null){
+        if(p.Identity.StartsWith("backlash_",StringComparison.Ordinal) && Directory.Exists(Path.Combine(Destination,"wrestlers","Backlash CAWs",p.Identity)))
+            throw new InvalidDataException("An original Backlash model already occupies this slot. Use a separate export folder.");
         Require(Unm.StockHeightCode(p.Donor)!=null,"Choose a built-in No Mercy donor for a portable export.");
         Require(p.Replace==null || p.Identity==p.Replace && Unm.StockHeightCode(p.Identity)!=null,"Unknown stock wrestler");
         Require(p.Identity==Package.SafeId(p.Identity) && p.Identity.Length>0,"Invalid wrestler ID");
@@ -133,7 +148,7 @@ public sealed class CopyExport : IDisposable
     public int ActiveCount{get;private set;}
     public int LibraryCount{get;private set;}
     public bool NativeFolders{get;private set;}
-    public string Summary=>ActiveCount==0?Destination:NativeFolders?
+    public string Summary=>originals.Count>0?$"{originals.Count} Backlash originals   /   {ActiveCount} HD profiles   /   {Destination}":ActiveCount==0?Destination:NativeFolders?
         $"{ActiveCount} exported   /   {Path.Combine(Destination,Active)}   •   Start the game directly":
         $"{ActiveCount} of {LibraryCount} active   /   {Path.Combine(Destination,Active)}"+
         (ActiveCount<LibraryCount?"   •   Stock limit reached. Re-export preferred wrestlers to prioritize them.":"");
@@ -309,6 +324,20 @@ public sealed class CopyExport : IDisposable
             PrepareActive(cancel,integrated?2:Protocol(target),target);
         }
         cancel.ThrowIfCancellationRequested();
+        if(gameTarget && originals.Count>0 && smooth.Packs.Count==0){
+            var path=Path.Combine(Destination,Pages);
+            if(File.Exists(path) && new FileInfo(path).LinkTarget==null){
+                priorPages=File.ReadAllText(path);
+                var layout=JsonNode.Parse(priorPages);
+                if(layout?["pages"] is JsonArray pages && pages.Count<127 &&
+                    !priorPages.Contains("Backlash CAWs",StringComparison.OrdinalIgnoreCase) &&
+                    !priorPages.Contains("backlash_",StringComparison.OrdinalIgnoreCase)){
+                    pages.Add(new JsonObject{["name"]="BACKLASH CAWS",["wrestlers"]=new JsonArray(new JsonObject{["game"]="Backlash CAWs"})});
+                    File.WriteAllText(Path.Combine(stage,Pages),layout.ToJsonString(new System.Text.Json.JsonSerializerOptions{WriteIndented=true}));
+                    folders.Add(Pages);
+                }
+            }
+        }
         var backups=new Stack<string>();
         var moved=new Stack<string>();
         void Move(string from,string to,string relative){
@@ -341,7 +370,7 @@ public sealed class CopyExport : IDisposable
                 }
                 if(Directory.Exists(current)){
                     var marker=Path.Combine(current,Marker);
-                    Require((relative==Active || relative==CatalogPath || bonus.Any(id=>relative==Path.Combine("arenas",id))) && File.Exists(marker) && Fingerprint(current)==File.ReadAllText(marker),
+                    Require((relative==Active || relative==CatalogPath || originals.Contains(relative) || bonus.Any(id=>relative==Path.Combine("arenas",id))) && File.Exists(marker) && Fingerprint(current)==File.ReadAllText(marker),
                         "Existing or edited files at "+relative+". Move them aside before exporting.");
                     Move(Destination,backup,relative);
                     backups.Push(relative);

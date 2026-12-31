@@ -44,6 +44,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
     public static Entry[] Slots(Catalog c,Entry e){
         Require(e.Kind=="Wrestler","Select a wrestler to resolve outfit slots");
         if(c.Hctp){
+            if(e.Key.StartsWith("Stock/",StringComparison.Ordinal))return c.StockLooks(Candidate(e));
             if(c.PickedLooks(e) is { } picks)return picks;
             var looks=c.AvailableLooks(e);
             if(c.UltimateFree && e.Family=="03")return looks.Where(x=>x.BikerFirst || x.Id=="0300" || x.MinistryLook).ToArray();
@@ -90,6 +91,8 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
     {
         Require(c.Reviewed && e.Kind=="Wrestler" && e.Length>0,"Only verified disc wrestlers can target UNM");
         bool hogan=IsHogan(e);
+        if(alternatives && c.UltimateFree && replace=="mick_foley" && e.Key=="CH/EMD/1800" && c.PickedLooks(e)==null)
+            e=c.StockLooks(replace)[0];
         if(alternatives)e=Slots(c,e)[0];
         var id=NewId(e);
         string full=(hogan?"Hollywood Hulk Hogan":e.Name).ToUpperInvariant();
@@ -114,7 +117,8 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
             "Custom CPU settings require a verified USA Rev 1 ROM and a stock No Mercy base.");
         var accessory=belt==null?null:c.Decode(c.Find("BG/SOBJ/"+belt));
         Require(accessory==null || accessory.Source.Kind=="Belt","Select a reviewed SYM championship belt");
-        var size=BodySize.Read(c,e,replace,useSymSize);
+        // The disc has one physical size record for all three stock Foley entries.
+        var size=BodySize.Read(c,c.ProfileSource(e),replace,useSymSize);
         var files=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         var models=new List<string>();
         Entry[] entries=alternatives?Slots(c,e):[e];
@@ -129,7 +133,8 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         foreach(var entry in entries){
             cancel.ThrowIfCancellationRequested();
             var asset=c.Decode(entry);
-            var file=c.ModelPrefix+entry.Id+".w13w";
+            var suffix=entry.Key.StartsWith("Stock/",StringComparison.Ordinal)?"_"+Candidate(entry)+"_"+entry.Key[^1]:"";
+            var file=c.ModelPrefix+entry.Id+suffix+".w13w";
             byte[] binary=size.Encode(asset,pelvis);
             Weighted.Read(binary,entry);
             models.Add(file);files.Add(file,binary);

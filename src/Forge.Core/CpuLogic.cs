@@ -97,11 +97,24 @@ internal sealed class StockRecords
     internal IReadOnlyDictionary<string,byte[]> ChainFiles {get;}
     public byte[]? Get(string name)=>rows.TryGetValue(name,out var r)?(byte[])r.Clone():null;
 
+    internal ushort[] ShirtPrint {get;}=new ushort[4096];
+    void ReadPrint(byte[] rom){
+        for(int half=0;half<2;half++){
+            int p=0x16c31d8+(0x2195+half*2-1)*4;
+            int Offset(int k)=>0x1bd150+(BinaryPrimitives.ReadInt32BigEndian(rom.AsSpan(p+4*k))&~1);
+            var tex=HoganChain.Expand(rom.AsSpan(Offset(1),Offset(2)-Offset(1)),1032);
+            for(int i=0;i<2048;i++){
+                int index=(tex[8+i/2]>>(4*(i%2)))&15;
+                ShirtPrint[half*2048+i]=BinaryPrimitives.ReadUInt16BigEndian(rom.AsSpan(Offset(0)+index*2));
+            }
+        }
+    }
     public StockRecords(string path)
     {
         PathUsed=Path.GetFullPath(path);
         byte[] rom=ReadRom(PathUsed);
         ChainFiles=HoganChain.ReadParts(rom);
+        ReadPrint(rom);
         int U16At(int p)=>BinaryPrimitives.ReadUInt16BigEndian(rom.AsSpan(p));
         uint U32At(int p)=>BinaryPrimitives.ReadUInt32BigEndian(rom.AsSpan(p));
         ReadOnlySpan<byte> FilePart(int id,int size)

@@ -87,6 +87,15 @@ public static class SymTexture
     }
 
     /// <summary>Reads an unwrapped MENU portrait, including either observed header alignment.</summary>
+    internal static Surface EditorLayer(byte[] data){
+        if(data.Length<64 || !data.AsSpan().StartsWith("TIM2"u8) || data[4]!=4 || data[5]!=0 || U16(data,6)!=1)
+            throw new InvalidDataException("Expected a single TIM2 editor layer.");
+        int w=U16(data,36),h=U16(data,38),n=Dimensions(w,h,512*512);
+        if(w>512 || h>256 || U32(data,20)!=1024 || U32(data,24)!=n || U16(data,28)!=48 || data[35]!=5 || data.Length<64+n+1024)
+            throw new InvalidDataException("Unsupported CAW palette or size.");
+        return Expand("CAW",w,h,data.AsSpan(64,n),data.AsSpan(64+n,1024),true,false);
+    }
+
     public static Surface Portrait(byte[] tim2)
     {
         ReadOnlySpan<byte> source = tim2;

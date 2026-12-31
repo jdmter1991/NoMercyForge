@@ -3,7 +3,7 @@ using static Forge.Core.Formats;
 namespace Forge.Core;
 
 public sealed record ArenaPick(string Disc,string Key,string Name);
-public sealed record ListPick(string Disc,string Key,string Name,string Mode,string[]? Looks=null,bool Red=false);
+public sealed record ListPick(string Disc,string Key,string Name,string Mode,string[]? Looks=null,bool Red=false,CustomFighter? Caw=null,BacklashModel? Original=null);
 public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false,ArenaPick[]? Arenas=null)
 {
     public const string BonusFile="2002 + Bonus Arenas.json";
@@ -17,6 +17,20 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         using var s=typeof(SavedRoster).Assembly.GetManifestResourceStream("Forge.Default2002.json")!;
         return Parse(new StreamReader(s).ReadToEnd());
     }
+    public static SavedRoster Replacements(){
+        var list=Default();
+        return list with{Items=list.Items.Where(x=>x.Mode=="Replace").ToArray()};
+    }
+    public static IEnumerable<Upgrade> ListOffers(Catalog c){
+        foreach(var row in Install.StockMatches(c)){
+            yield return row;
+            if(!c.UltimateFree || row.Target!="mick_foley" || row.Status!="Ready")continue;
+            foreach(string target in new[]{"mankind","cactus_jack"}){
+                var looks=c.StockLooks(target);
+                yield return new Upgrade(looks[0].Key,looks[0].Name,target,looks.Select(x=>x.Id).ToArray(),"Ready","No Mercy Types 1–4");
+            }
+        }
+    }
     public static SavedRoster Parse(string text){
         var list=JsonSerializer.Deserialize<SavedRoster>(text)??throw new InvalidDataException("Empty list.");
         list.Validate();return list;
@@ -29,12 +43,17 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         Require(!HdUndisputed || Titles,"Enable championship belts for the HD Undisputed option.");
         Require(TitleDisc is "SYM" or "OriginalSYM","Choose a SYM disc for championships.");
         var keys=new HashSet<(string,string)>();
+        var customSlots=new HashSet<int>();
         foreach(var i in Items){
             if(i==null)throw new InvalidDataException("Empty row.");
-            Require(Order.Contains(i.Disc) && !string.IsNullOrWhiteSpace(i.Name) && !string.IsNullOrWhiteSpace(i.Key)
+            Require((Order.Contains(i.Disc) || i.Disc=="Backlash") && !string.IsNullOrWhiteSpace(i.Name) && !string.IsNullOrWhiteSpace(i.Key)
                 && i.Mode is "Replace" or "Add" or "Separate" && keys.Add((i.Disc,i.Key)),"Invalid or duplicate list entry.");
             Require(i.Looks==null || i.Looks.Length is >=1 and <=4 && i.Looks.Distinct().Count()==i.Looks.Length
                 && i.Looks.All(x=>x is {Length:4} && x.All(char.IsAsciiDigit)),"Invalid outfit choices.");
+            Require((i.Disc=="Backlash")==(i.Original!=null) && (i.Original==null || i.Caw!=null),"Backlash rows need their saved model.");
+            if(i.Caw!=null)Require(customSlots.Add(i.Caw.Slot),"Choose only one appearance per CAW slot.");
+            i.Original?.Validate();
+            i.Caw?.Validate(i);
             Require(!i.Red || i.Disc=="SYM" && i.Key=="CH2/EMD2/0440","Red trunks require SYM Lesnar.");
         }
     }
@@ -46,7 +65,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         var tmp=dst+"."+Guid.NewGuid().ToString("N");
         try{File.WriteAllText(tmp,Json());File.Move(tmp,dst,true);}finally{File.Delete(tmp);}
     }
-    public bool Needs(string disc)=>Titles && disc==TitleDisc || HdUndisputed && disc=="OriginalSYM" || Items.Any(x=>x.Disc==disc) || Arenas?.Any(a=>a.Disc==disc)==true;
+    public bool Needs(string disc)=>disc=="HCTP" && Items.Any(x=>x.Caw?.Logo!=null) || Titles && disc==TitleDisc || HdUndisputed && disc=="OriginalSYM" || Items.Any(x=>x.Disc==disc) || Arenas?.Any(a=>a.Disc==disc)==true;
     public static string Disc(Catalog c)=>c.Fixes?"SYM":c.UltimateFree?"Ultimate":c.Reviewed && c.Hctp?"HCTP":c.Reviewed && c.Pal?"OriginalSYM":throw new InvalidDataException("Use SYM 2024 FIXES, HCTP Ultimate V1 Free, original HCTP or original PAL SYM.");
     public static void RedTrunks(Catalog c,Entry entry){
         Require(c.Fixes && entry.Key=="CH2/EMD2/0440","Expected SYM Fixes Brock Lesnar.");
@@ -75,7 +94,8 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
     }
     public string Export(Dictionary<string,string> paths,string dest,bool game,string? target,CancellationToken token,IProgress<string>? log=null,string? hdFolder=null,IReadOnlyDictionary<string,Surface>? hdMaps=null){
         Validate();
-        if(game){
+        bool originalsOnly=Items.All(i=>i.Original!=null) && !Titles && Arenas is not {Length:>0};
+        if(game && !originalsOnly){
             Require(CopyExport.Protocol(dest)==2,"Choose the HD folders v2 engine.");
             Require(File.Exists(Path.Combine(dest,"stories","_roster.json")) && File.Exists(Path.Combine(dest,"data","builtin_roster.json")) &&
                 File.Exists(Path.Combine(dest,"select_pages.json")),"Start the game with the No Mercy ROM, reach the main menu and quit before exporting.");
@@ -111,15 +131,30 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
             output.BonusGroup(game?dest:target);
         }
         int count=0;
+        foreach(var pick in Items.Where(x=>x.Original!=null).OrderBy(x=>x.Caw!.Slot)){
+            token.ThrowIfCancellationRequested();
+            log?.Report($"{++count}/{Items.Length}   Backlash original   /   {pick.Name}");
+            output.AddBacklash(pick);
+            log?.Report($"Ready   {pick.Name}   /   Native model, saved appearance, moves and CPU");
+        }
         foreach(var (name,c) in discs){
-            var offers=Install.StockMatches(c).ToDictionary(x=>x.Source);
+            var offers=ListOffers(c).ToDictionary(x=>x.Source);
             foreach(var pick in Items.Where(x=>x.Disc==name)){
                 token.ThrowIfCancellationRequested();
                 log?.Report($"{++count}/{Items.Length}   {name}   {pick.Name}");
                 try{
+                    if(pick.Caw is { } fighter){
+                        output.Add(fighter.Export(pick,c,discs.GetValueOrDefault("HCTP")),token);
+                        log?.Report($"Ready   {pick.Name}   /   CAW {fighter.Slot:00}   /   292 move slots and 55 abilities");
+                        continue;
+                    }
                     var row=offers.GetValueOrDefault(pick.Key)??throw new InvalidDataException("Source slot missing.");
                     Require(row.Name==pick.Name && (pick.Mode switch{"Replace"=>row.Status=="Ready" && row.Target!=null,"Add"=>row.Status=="Add",_=>row.Status is "Ready" or "Add"}),"Identity or target changed. Review the list.");
                     var e=c.Find(pick.Key);
+                    if(pick.Key.StartsWith("Stock/",StringComparison.Ordinal))
+                        Require(pick.Mode=="Replace" && pick.Looks==null,"Stock outfits require their original replacement slot.");
+                    if(c.UltimateFree && pick.Key=="CH/EMD/1800" && pick.Mode=="Replace" && pick.Looks==null)
+                        e=c.StockLooks("mick_foley")[0];
                     bool all=true;
                     if(pick.Looks!=null){
                         if(c.UltimateFree)c.PickLooks(e,pick.Looks.Select(id=>c.AvailableLooks(e).Single(x=>x.Id==id)).ToArray());
@@ -129,7 +164,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
                         }
                     }
                     if(pick.Red)RedTrunks(c,e);
-                    string looks=all?string.Join(", ",Package.Slots(c,e).Select(x=>x.Id)):e.Id;
+                    string looks=e.Key.StartsWith("Stock/",StringComparison.Ordinal)?"No Mercy Types 1–4":all?string.Join(", ",Package.Slots(c,e).Select(x=>x.Id)):e.Id;
                     log?.Report($"{pick.Mode}   /   {pick.Name}   /   {looks}"+(pick.Red?"   /   Wine red and dark gold":""));
                     var p=Package.Create(c,e,replace:pick.Mode=="Replace"?row.Target:null,alternatives:all,cancel:token,folderLooks:true);
                     output.Add(pick.Mode=="Separate"?p.AsSourceEntry(e,c.Game):p,token);
@@ -142,7 +177,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         if(Titles && !game)output.AddTitles(discs[TitleDisc]);
         if(Titles && game && Items.Length==0 && Arenas is not {Length:>0})return new Install(dest).SyncTitles(discs[TitleDisc]).Pack;
         if(Titles && game)TitlePack.Pictures(discs[TitleDisc]);
-        log?.Report("Verifying files and building the HD roster…");
+        log?.Report(originalsOnly?"Checking Backlash wrestler folders…":"Verifying files and building the HD roster…");
         output.Commit(token,integrated:!game,targetGame:target);
         if(Titles && game){
             log?.Report("Installing championship textures…");

@@ -76,6 +76,7 @@ public sealed partial class Catalog
     public IEnumerable<Entry> Roster=>Entries.Where(e=>e.Kind=="Wrestler" && (Hctp?e.Id.EndsWith("00",StringComparison.Ordinal):e.Id.EndsWith('0')) && e.Length>0);
     public Entry Find(string id)
     {
+        if(stockLooks.TryGetValue(id,out var stock))return stock;
         if(index.TryGetValue(id,out var exact))return exact;
         var list=Entries.Where(e=>!e.MinistryLook && e.Id==id && e.Kind is "Wrestler" or "Belt" or "Accessory").ToArray();
         if(list.Length!=1)throw new InvalidDataException("Use an unambiguous archive/group/id key for "+id);
@@ -105,7 +106,7 @@ public sealed partial class Catalog
                     if(d[p+33]>1){
                         string name=Label(d,p+33,d[p+32]).Split(';')[0];
                         Require(name.Length>0 && !name.Contains("..") && name.IndexOfAny(['/', '\\', ':'])<0,"Suspicious ISO path");
-                        if((d[p+25]&2)==0 || name is "PAC" or "MOVIE" or "ADS" || prefix=="" && name is ("BGM" or "ED1") || prefix=="ED1/" && name=="BGM" || prefix=="MOVIE/" && name.StartsWith("TT") || prefix=="ADS/" && name.StartsWith("BGM")) Visit(d,p,prefix+name+"/",depth+1);
+                        if((d[p+25]&2)==0 || name is "PAC" or "MOVIE" or "ADS" || prefix=="" && (name=="BGM" || Regex.IsMatch(name,@"^ED[0-9]?$")) || prefix=="ED/" && name.Length==2 || prefix=="ED1/" && name=="BGM" || prefix=="MOVIE/" && name.StartsWith("TT") || prefix=="ADS/" && name.StartsWith("BGM")) Visit(d,p,prefix+name+"/",depth+1);
                     }
                     p+=len;
                 }
@@ -113,6 +114,8 @@ public sealed partial class Catalog
                 ReadAfs(offset,n,prefix.StartsWith("MOVIE/",StringComparison.Ordinal),prefix[^6]-'0');
             }else if(prefix.StartsWith("MOVIE/TT") || prefix.StartsWith("ADS/BGM")){
                 media.Add(prefix.TrimEnd('/'),(offset,n));
+            }else if(Regex.IsMatch(prefix,@"^(ED[0-9]?/([0-9]{2}/)?ED[0-9]{2}|PAC/EDIT)\.PAC/$")){
+                if(n>=16384)editorPacks.Add(prefix[^9..^5],(offset,n));
             }else if(prefix=="SYSTEM.CNF/"){
                 Require(n<8192,"Oversized SYSTEM.CNF");
                 string cnf=Encoding.ASCII.GetString(Read(Source,offset,n));
@@ -357,6 +360,7 @@ public sealed partial class Catalog
             }
         }
         var asset=new Asset(entry,id,scene,textures){OpaqueCorrections=solid.ToArray()};
+        if(stockLooks.ContainsKey(entry.Key) && !baseTextures)return StockClothes(asset);
         return UltimateFree && LongBikerHair && !entry.MinistryLook && entry.Kind=="Wrestler" && entry.Family=="03" && entry.Id!="0340" && member==null && !baseTextures
             ?BikerHair(asset):asset;
     }

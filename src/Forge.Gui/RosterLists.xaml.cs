@@ -48,9 +48,10 @@ public partial class RosterLists:Window
     public sealed class Line(ListPick pick,bool selected){
         public ListPick Pick{get;}=pick;
         public bool Selected{get;set;}=selected;
-        public string Details=>Pick.Looks!=null?string.Join(" · ",Pick.Looks)+(Pick.Red?"   /   Wine red / dark gold":""):
+        public string Details=>Pick.Original!=null?$"Slot {Pick.Caw!.Slot:00} · {Pick.Caw.Pounds} lb · {(Pick.Original.Hires?.Count>0?"Project64 textures":"Backlash")}":Pick.Caw is { } f?$"CAW {f.Slot:00} · {60+f.Height} in · {f.Pounds} lb":Pick.Looks!=null?string.Join(" · ",Pick.Looks)+(Pick.Red?"   /   Wine red / dark gold":""):
             (Pick.Disc,Pick.Name) switch{
                 ("Ultimate","Undertaker")=>"0340 · 0300 · 7210",
+                ("Ultimate","Mick Foley" or "Cactus Jack" or "Mankind") when Pick.Mode=="Replace"=>"No Mercy Types 1–4",
                 ("Ultimate","Sting")=>"8000 · 8020 · 8040",_=>"All default looks"};
     }
     ArenaPick[] arenas=[];
@@ -67,12 +68,14 @@ public partial class RosterLists:Window
         Closing+=(_,e)=>{if(active!=null){e.Cancel=true;RequestStop();}};
         MaxHeight=SystemParameters.WorkArea.Height;
         fields=new(){{"SYM",Sym},{"Ultimate",Ultimate},{"HCTP",Hctp},{"OriginalSYM",OriginalSym}};
-        Destination.Text=(folder?"Export folder   /   ":"HD game   /   ")+destination;
+        Destination.Text=(folder?"Export folder   /   ":"Game   /   ")+destination;
         Reload();
-        if(Files.Items.Contains(SavedRoster.BonusFile)){
+        if((c==null || Environment.GetCommandLineArgs().Any(arg=>arg is "--backlash-list" or "--custom-list")) && Files.Items.Contains(CompleteFile)){
+            Files.SelectedItem=CompleteFile;ShowList(SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,CompleteFile))));
+        }else if(Files.Items.Contains(SavedRoster.BonusFile)){
             Files.SelectedItem=SavedRoster.BonusFile;
             ShowList(SavedRoster.Bonus());
-        }else ShowList(SavedRoster.Default());
+        }else ShowList(SavedRoster.Replacements());
         if(c!=null && File.Exists(c.Source)){
             try{fields[SavedRoster.Disc(c)].Text=c.Source;}catch(InvalidDataException){}
         }
@@ -94,6 +97,10 @@ public partial class RosterLists:Window
         }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){ScanState.Text="Paths could not be saved. "+ex.Message;}
     }
     async Task Discover(string? chosen=null){
+        if(chosen==null && lines.Count>0 && lines.All(x=>x.Pick.Original!=null) && arenas.Length==0 && Belts.IsChecked!=true){
+            ScanState.Text="Backlash   /   Ready without discs   •   Includes saved models and available Project64 textures";
+            return;
+        }
         Go.IsEnabled=SourceTools.IsEnabled=false;
         ScanState.Text="Checking disc images…";
         try{
@@ -123,7 +130,8 @@ public partial class RosterLists:Window
             }
             token.ThrowIfCancellationRequested();
             foreach(var pair in fields)pair.Value.Text=found.GetValueOrDefault(pair.Key,"");
-            var need=lines.Where(x=>x.Selected).Select(x=>x.Pick.Disc).ToList();
+            var need=lines.Where(x=>x.Selected).Select(x=>x.Pick.Disc).Where(x=>x!="Backlash").ToList();
+            if(lines.Any(x=>x.Selected && x.Pick.Caw?.Logo!=null))need.Add("HCTP");
             need.AddRange(arenas.Select(a=>a.Disc));
             if(Belts.IsChecked==true)need.Add(BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM");
             if(HdWorld.IsChecked==true)need.Add("OriginalSYM");
@@ -142,7 +150,7 @@ public partial class RosterLists:Window
 
     void Reload(string? select=null){
         Directory.CreateDirectory(SavedRoster.Folder);
-        Files.Items.Clear();Files.Items.Add("2002   •   SYM Fixes + Ultimate + HCTP   (built in)");
+        Files.Items.Clear();Files.Items.Add("Vanilla replacements only   (built in)");Files.Items.Add("2002   •   SYM Fixes + Ultimate + HCTP   (built in)");
         foreach(var path in Directory.GetFiles(SavedRoster.Folder,"*.json").Order())Files.Items.Add(Path.GetFileName(path));
         Files.SelectedIndex=0;if(select!=null)Files.SelectedItem=select;
     }
@@ -168,8 +176,9 @@ public partial class RosterLists:Window
     }
     void SelectAllRows(object sender,RoutedEventArgs e){foreach(var line in lines)line.Selected=true;Refresh();}
     void Warn(Exception ex)=>MessageBox.Show(this,ex.Message,"Export saved lists",MessageBoxButton.OK,MessageBoxImage.Warning);
+    const string CompleteFile="Backlash Complete.json";
     void LoadList(object sender,RoutedEventArgs e){
-        try{ShowList(Files.SelectedIndex==0?SavedRoster.Default():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
+        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Default():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
         catch(Exception ex){Warn(ex);}
     }
     SavedRoster Selection(){
@@ -193,7 +202,7 @@ public partial class RosterLists:Window
             var offers=await Task.Run(()=>paths.SelectMany(path=>{
                 var c=verified.TryGetValue(path.Value,out var cached)?cached.Source:new Catalog(path.Value);
                 if(SavedRoster.Disc(c)!=path.Key)throw new InvalidDataException("Check the disc selected for "+path.Key);
-                return Install.StockMatches(c).Where(r=>r.Status is "Ready" or "Add")
+                return SavedRoster.ListOffers(c).Where(r=>r.Status is "Ready" or "Add")
                     .Select(r=>new ListPick(path.Key,r.Source,r.Name,r.Target!=null?"Replace":"Add"));
             }).ToArray());
             if(!IsLoaded)return;
@@ -216,7 +225,7 @@ public partial class RosterLists:Window
             if(MessageBox.Show(this,$"Export {list.Items.Length} wrestlers and {list.Arenas?.Length??0} arenas"+(list.Titles?" and SYM titles":"")+"? Matching Forge entries will be replaced.\n\n"+Destination.Text,"Export saved list",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             var paths=Paths();
             var hdMaps=list.HdUndisputed?TitleTextures.UndisputedMaps():null;
-            Remember();
+            if(list.Items.Any(i=>i.Original==null)||list.Titles||list.Arenas is {Length:>0})Remember();
             active=new CancellationTokenSource();var token=active.Token;
             Actions.Visibility=SourceTools.Visibility=Rows.Visibility=Back.Visibility=Done.Visibility=Visibility.Collapsed;
             Running.Visibility=StopJob.Visibility=Visibility.Visible;StopJob.IsEnabled=true;

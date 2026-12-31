@@ -285,6 +285,18 @@
     },
     {
       "Disc": "Ultimate",
+      "Key": "Stock/mankind/1",
+      "Name": "Mankind",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "Ultimate",
+      "Key": "Stock/cactus_jack/1",
+      "Name": "Cactus Jack",
+      "Mode": "Replace"
+    },
+    {
+      "Disc": "Ultimate",
       "Key": "CH2/EMD2/4100",
       "Name": "Road Dogg",
       "Mode": "Replace"

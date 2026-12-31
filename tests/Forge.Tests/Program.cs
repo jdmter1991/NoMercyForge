@@ -11,6 +11,7 @@ internal static class Program
     {
         (string Name, Action Run)[] suites =
         [
+            ("Native Backlash roster",()=>WithFolder(NativeBacklash)),
             ("Export names and isolated texture edits", CustomExports),
             ("Shared stock Types", SharedTypes),("SYM title models", TitleCatalog),
             ("Championship casts", ChampionshipCasts),("YOBJ and GLB", GeometryTests.Run),
@@ -30,7 +31,9 @@ internal static class Program
                 using var rtc=JsonDocument.Parse(SharedSlots.Families([],[],true));
                 Check(again.GoodfatherFirst==true && rtc.RootElement.GetProperty("families")[0].GetProperty("variants")[0].GetProperty("variant").GetInt32()==2,"Goodfather first");
                 Check(again.Arenas is not {Length:>0},"built-in roster starts without arenas");
-                Check(list.Titles && again.Items.Length==57 && again.Items.Count(x=>x.Mode=="Replace")==45,"default roster");
+                Check(list.Titles && again.Items.Length==59 && again.Items.Count(x=>x.Mode=="Replace")==47,"default roster");
+                var stock=SavedRoster.Replacements();
+                Check(stock.Items.Length==47 && stock.Items.All(x=>x.Mode=="Replace") && stock.Items.Count(x=>x.Name is "Mankind" or "Cactus Jack" or "Mick Foley")==3,"stock-only roster");
                 Check(!again.HdUndisputed && (again with{HdUndisputed=true}).Needs("OriginalSYM"),"optional HD world title");
                 Check(!again.Needs("OriginalSYM") && (again with{TitleDisc="OriginalSYM"}).Needs("OriginalSYM"),"original SYM optional");
                 Check(again.Items.Single(x=>x.Name=="Batista").Looks!.Single()=="6040","Batista selection");
@@ -116,6 +119,29 @@ internal static class Program
         Check(order.GetArrayLength()==4 && order[1].GetString()=="forge_benoit_box" && order[2].GetString()=="chris_benoit" && order[3].GetString()=="big_show","Benoit box and rollback");
         Check(SharedSlots.PageLayout(typed,["forge_benoit_box"])==typed,"No duplicate Benoit box");
         Check(SharedSlots.Label("jerry_lawler")=="jim_ross · Type 2","Show owner and slot");
+    }
+    static void NativeBacklash(string dir){
+        var c=new CustomFighter(1,1,1,"TEST",12,230,100,100,"0030","-","-","230000","000000","770000","000000",
+            Enumerable.Range(0,292).Select(_=>new int[4]).ToArray(),new int[55],new string('0',76),new string('0',64));
+        var b=new BacklashModel(new byte[624],[[8,0]],[[1,2]],new byte[2080],new string('0',368),LiveBytes:[12,13]);
+        var pick=new ListPick("Backlash","CAW/01","TEST","Add",Caw:c,Original:b);
+        var list=new SavedRoster(1,false,[pick]);
+        var copy=SavedRoster.Parse(list.Json());
+        Check(!SavedRoster.Order.Any(copy.Needs),"originals do not require a disc");
+        var bad=pick with {Original=b with {Hires=new(){{"../bad.png",new byte[30]}}}};
+        Reject<InvalidDataException>(()=>(list with{Items=[bad]}).Validate(),"invalid texture path");
+        Reject<InvalidDataException>(()=>(list with{Items=[pick,pick]}).Validate(),"duplicate personal slot");
+        File.WriteAllText(Path.Combine(dir,"Ultimate No Mercy.exe"),"");
+        Directory.CreateDirectory(Path.Combine(dir,"content"));
+        var pages=Path.Combine(dir,"select_pages.json");
+        File.WriteAllText(pages,"{\"pages\":[]}");
+        for(int i=0;i<2;i++)copy.Export(new(),dir,true,null,default);
+        var target=Path.Combine(dir,"wrestlers","Backlash CAWs","backlash_01");
+        using var meta=JsonDocument.Parse(File.ReadAllText(Path.Combine(target,"wrestler.json")));
+        Check(meta.RootElement.GetProperty("source").GetProperty("ordinal").GetInt32()==1,"stable slot order");
+        Check(File.Exists(Path.Combine(target,"model","c0.bin")) && File.Exists(Path.Combine(target,"photo.bin")),"native parts and photo");
+        using var layout=JsonDocument.Parse(File.ReadAllText(pages));
+        Check(layout.RootElement.GetProperty("pages").GetArrayLength()==1,"one Backlash page after re-export");
     }
     static void CustomExports(){
         var e=new Entry("CH2/EMD2/0610","CH2","EMD2","0610",0,1,"Randy Orton","Wrestler","");

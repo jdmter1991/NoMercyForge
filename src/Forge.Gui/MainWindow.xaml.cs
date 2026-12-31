@@ -66,11 +66,16 @@ public partial class MainWindow:Window
         Closing+=(_,ev)=>{if(busy){job.Cancel();ev.Cancel=true;vm.Status="Finishing the current operation safely…";}else thumbs.Cancel();};
         Loaded+=async (_,_)=>{
             if(args.Length<1){RestoreGame();return;}
+            if(args[0]=="--backlash-list"){
+                OutputMode.SelectedIndex=1;
+                GamePath.Text=Path.Combine(AppContext.BaseDirectory,"Export");
+                OpenLists(this,new RoutedEventArgs());return;
+            }
 
             if(args.Length>1 && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe")))OutputMode.SelectedIndex=0;
             SourcePath.Text=args[0];if(args.Length>1)GamePath.Text=args[1];
             await LoadCatalog();
-            if(args.Length==3 && args[2]=="--saved-lists" && catalog!=null){
+            if(args.Length==3 && args[2] is "--saved-lists" or "--custom-list" or "--backlash-list" && catalog!=null){
                 OpenLists(this,new RoutedEventArgs());
                 return;
             }

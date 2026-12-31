@@ -6,7 +6,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 [Latest verified Windows build](https://github.com/jdmter1991/NoMercyForge/releases/download/latest-build/NoMercyForge-win-x64.zip) · [SHA-256 checksum](https://github.com/jdmter1991/NoMercyForge/releases/download/latest-build/SHA256SUMS.txt)
 
-**0.6.11** · Vanilla replacements only selects 47 existing identities. The built-in 2002 list includes 58 selections and five titles. Both presets use HCTP Ultimate Edition for the original Undertaker slot. Arenas are optional and start empty. [Export saved lists](docs/How-to-use.md#export-saved-lists) opens for review before any installation. [Personal Backlash lists](docs/How-to-use.md#personal-backlash-lists) export native wrestler folders for stock Ultimate No Mercy. Bring your own prepared list with models and optional Project64 textures. The public download excludes private rosters and game assets.
+**[0.6.12](https://github.com/jdmter1991/NoMercyForge/releases/tag/v0.6.12)** · Vanilla replacements only selects 47 existing identities. The built-in 2002 list includes 58 selections and five titles. With all six personal slots in your local `Lists/Backlash Custom.json`, it automatically selects 64 wrestlers. Both presets use HCTP Ultimate Edition for the original Undertaker slot with SYM Fixes biker media and separate Ministry media. Arenas are optional and start empty. [Export saved lists](docs/How-to-use.md#export-saved-lists) opens for review before any installation. [Personal Backlash lists](docs/How-to-use.md#personal-backlash-lists) export native wrestler folders for stock Ultimate No Mercy. Bring your own prepared list with models and optional Project64 textures. The public download excludes private rosters and game assets.
 
 **Bonus Arenas** · [Bonus Arenas](docs/How-to-use.md#bonus-arenas) lets you preview stages across discs and save picks to the 2002 list. Forge uses dark mode and shares the SYM title viewer textures with saved lists.
 
@@ -17,7 +17,7 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 | Download | Where it goes |
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
-| [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
+| [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.2/UNM-HD-0.88.1-hd.2-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.2) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
 | [Latest released Forge ZIP](https://github.com/jdmter1991/NoMercyForge/releases/latest) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/latest) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
@@ -50,7 +50,7 @@ Copy the contents of Export, including dot-prefixed files, into the game folder.
 
 ## Native folder export
 
-1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1). Use the same game version as the engine build.
+1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.2). Use the same game version as the engine build.
 2. Open your own ISO. Choose **Export wrestlers…**, check only the entries you want, and review the media and outfit columns. Leave the separate source-game category checked to keep the original roster. For an existing slot, turn that option off and choose its replacement.
 3. Export titles and supported arenas separately to the same destination. The arena layout and title graphics use the existing game loaders. Turn on texture packs and full entrances in the game. A title picture replacement changes waist and menu art. It does not create an extra championship slot or guarantee a new 3D belt on every champion.
 4. Close Forge. Start Ultimate No Mercy.exe normally. The V2 client reads the collection at startup, binds models when slots change and plays mapped media itself. Keep the initialized game and exported files. The source ISO is needed only for conversion.

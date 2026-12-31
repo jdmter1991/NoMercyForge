@@ -11,7 +11,7 @@ Choose **Ultimate No Mercy folder** for direct installation or **Forge export fo
 | Download | Where it goes |
 | --- | --- |
 | [Ultimate No Mercy 0.88.1 base game files](https://github.com/shadynightinteractive/ultimate-no-mercy/releases/tag/v0.88.1) | Extract the complete UltimateNoMercy-0.88.1.zip. Supply your own ROM during setup. |
-| [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.1/UNM-HD-0.88.1-hd.1-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
+| [HD engine ZIP](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/download/v0.88.1-hd.2/UNM-HD-0.88.1-hd.2-win-x64.zip) · [Release notes and checksum](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.2) | Replace only Ultimate No Mercy.exe in a copy of the initialized 0.88.1 folder. |
 | [Latest released Forge ZIP](https://github.com/jdmter1991/NoMercyForge/releases/latest) · [Release notes and checksum](https://github.com/jdmter1991/NoMercyForge/releases/latest) | Extract the NoMercyForge folder separately. |
 
 The HD download is an **executable upgrade** for 0.88.1. Keep the base package's DLLs and folders. Choose the Windows ZIP assets on GitHub. The automatic source archives do not include the programs.
@@ -98,7 +98,7 @@ For shared slots, check the Type number in the export list. Select the desired w
 
 After exporting, follow these steps to verify your installation. Close Forge and run **Ultimate No Mercy.exe** directly. Enable **Full Entrances**, **Smooth Motion** and texture packs for title graphics. Check Superstar Select for your source category. You can play without Forge or the source ISO. To roll back, start the untouched original installation.
 
-1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.1). Use the same game version as the engine build.
+1. Select **Ultimate No Mercy folder** and browse to the initialized test installation containing the [HD folder engine](https://github.com/jdmter1991/ultimate-no-mercy-hd-folders/releases/tag/v0.88.1-hd.2). Use the same game version as the engine build.
 2. Open your own ISO. Choose **Export wrestlers…**, check only the entries you want, and review the media and outfit columns. Leave the separate source-game category checked to keep the original roster. For an existing slot, turn that option off and choose its replacement.
 3. Export titles and supported arenas separately to the same destination. The arena layout and title graphics use the existing game loaders. Turn on texture packs and full entrances in the game. A title picture replacement changes waist and menu art. It does not create an extra championship slot or guarantee a new 3D belt on every champion.
 4. Close Forge. Start Ultimate No Mercy.exe normally. The V2 client reads the collection at startup, binds models when slots change and plays mapped media itself. Keep the initialized game and exported files. The source ISO is needed only for conversion.

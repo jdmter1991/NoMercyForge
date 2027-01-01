@@ -30,7 +30,7 @@ public partial class RosterLists {
         var second=new PasswordBox{Padding=new Thickness(8),Margin=new Thickness(0,5,0,8)};
         panel.Children.Add(first);
         if(create){panel.Children.Add(new TextBlock{Text="Confirm password"});panel.Children.Add(second);}
-        panel.Children.Add(new TextBlock{TextWrapping=TextWrapping.Wrap,Text="Exported game files and the original custom folder remain readable."});
+        panel.Children.Add(new TextBlock{TextWrapping=TextWrapping.Wrap,Text="Exported game files and the original Project64 folder remain readable."});
         var ok=new Button{Content=create?"Encrypt and unlock":"Unlock",IsDefault=true,Margin=new Thickness(0,16,0,0),Padding=new Thickness(8)};
         panel.Children.Add(ok);
         ok.Click+=(_,_)=>{

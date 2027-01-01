@@ -38,7 +38,7 @@ public static class PrivateLooks {
     }
     static byte[] Key(string password,ReadOnlySpan<byte> salt)=>
         Rfc2898DeriveBytes.Pbkdf2(password,salt,600000,HashAlgorithmName.SHA256,32);
-    static byte[] Seal(byte[] plain,string password){
+    internal static byte[] Seal(byte[] plain,string password){
         if(password.Length<10)throw new InvalidDataException("Choose at least 10 characters.");
         var data=new byte[48+plain.Length];
         "BFP1"u8.CopyTo(data);
@@ -50,7 +50,7 @@ public static class PrivateLooks {
             return data;
         }finally{CryptographicOperations.ZeroMemory(key);}
     }
-    static byte[] Open(byte[] data,string password){
+    internal static byte[] Open(byte[] data,string password){
         if(data.Length<49 || !data.AsSpan(0,4).SequenceEqual("BFP1"u8))throw new InvalidDataException("Invalid private pack.");
         var key=Key(password,data.AsSpan(4,16));
         try{
@@ -87,6 +87,7 @@ public static class PrivateLooks {
         }
         return DecryptPack(password);
     }
+
     static SavedRoster DecryptPack(string password){
         var bytes=Open(File.ReadAllBytes(FilePath),password);
         try{return Read(Encoding.UTF8.GetString(bytes));}

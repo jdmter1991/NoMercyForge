@@ -49,7 +49,7 @@ public partial class RosterLists:Window
         public ListPick Pick{get;}=pick;
         public System.Windows.Media.Imaging.BitmapSource? Icon{get;}=pick.Original?.RingPortrait() is { } icon?Viewer.Pixels(icon):null;
         public bool Selected{get;set;}=selected;
-        public string Details=>Pick.Original!=null?$"Slot {Pick.Caw!.Slot:00} · {Pick.Caw.Pounds} lb · {(Pick.Original.Hires?.Count>0?"custom textures":"Backlash")}":Pick.Caw is { } f?$"CAW {f.Slot:00} · {60+f.Height} in · {f.Pounds} lb":Pick.Looks!=null?string.Join(" · ",Pick.Looks)+(Pick.Red?"   /   Wine red / dark gold":""):
+        public string Details=>Pick.Original!=null?$"Slot {Pick.Caw!.Slot:00} · {Pick.Caw.Pounds} lb · {(Pick.Original.Hires?.Count>0?"Project64 textures":"Backlash")}":Pick.Caw is { } f?$"CAW {f.Slot:00} · {60+f.Height} in · {f.Pounds} lb":Pick.Looks!=null?string.Join(" · ",Pick.Looks)+(Pick.Red?"   /   Wine red / dark gold":""):
             (Pick.Disc,Pick.Name) switch{
                 ("Ultimate","Undertaker")=>"0340 · 0300 · 7210"+(SavedRoster.BikerMedia(Pick)?" / SYM Fixes biker media":""),
                 ("Ultimate","Mick Foley" or "Cactus Jack" or "Mankind") when Pick.Mode=="Replace"=>"No Mercy Types 1–4",
@@ -75,7 +75,7 @@ public partial class RosterLists:Window
         BacklashPath.Text=File.Exists(remembered)?remembered:BacklashRom.Locate(gameMode?destination:target)??"";
         Reload();
         if(Environment.GetCommandLineArgs().Any(arg=>arg is "--backlash-list" or "--custom-list")){
-            Files.SelectedIndex=4;ShowList(SavedRoster.BacklashOnly());
+            Files.SelectedIndex=2;ShowList(SavedRoster.BacklashOnly());
         }else if(Files.Items.Contains(SavedRoster.BonusFile)){
             Files.SelectedItem=SavedRoster.BonusFile;
             ShowList(SavedRoster.Bonus());
@@ -86,9 +86,9 @@ public partial class RosterLists:Window
         Closed+=(_,_)=>lifetime.Cancel();
         Files.SelectionChanged+=PresetChanged;
         Loaded+=(_,_)=>{
-            if(Environment.GetCommandLineArgs().Contains("--review-lists"))Files.SelectedIndex=4;
+            if(Environment.GetCommandLineArgs().Contains("--review-lists"))Files.SelectedIndex=2;
             else if(Environment.GetCommandLineArgs().Contains("--private-list")){
-                Files.SelectedIndex=4;
+                Files.SelectedIndex=2;
                 if(LooksButton.Visibility==Visibility.Visible)ToggleLooks(this,new RoutedEventArgs());
             }else ScanTask=Discover();
         };
@@ -109,7 +109,7 @@ public partial class RosterLists:Window
     }
     async Task Discover(string? chosen=null){
         if(chosen==null && lines.Count>0 && lines.All(x=>x.Pick.Disc=="Backlash") && arenas.Length==0 && Belts.IsChecked!=true){
-            ScanState.Text=lines.Any(x=>x.Pick.Caw?.Slot>=7)?"Custom CAWs   /   Unlock the private pack to export with custom textures.":"Backlash   /   Ready without discs   •   Includes saved models and available custom textures";
+            ScanState.Text=lines.Any(x=>x.Pick.Caw?.Slot>=7)?"Custom CAWs   /   Unlock the private pack to export with Project64 textures.":"Backlash   /   Ready without discs   •   Includes saved models and available Project64 textures";
             return;
         }
         Go.IsEnabled=SourceTools.IsEnabled=false;
@@ -171,7 +171,7 @@ public partial class RosterLists:Window
         Directory.CreateDirectory(SavedRoster.Folder);
         SavedRoster.CustomPath();
         Files.Items.Clear();
-        foreach(var label in new[]{"Vanilla replacements","Vanilla replacements with custom additions","WWF Backlash replacements","WWF Backlash replacements with custom additions","Custom CAWs"})Files.Items.Add(label);
+        foreach(var label in new[]{"Vanilla replacements","Vanilla replacements with custom additions","Custom CAWs"})Files.Items.Add(label);
         foreach(var path in Directory.GetFiles(SavedRoster.Folder,"*.json").Order())if(!Path.GetFileName(path).Equals(CompleteFile,StringComparison.OrdinalIgnoreCase))Files.Items.Add(Path.GetFileName(path));
         Files.SelectedIndex=0;if(select!=null)Files.SelectedItem=select;
     }
@@ -206,7 +206,7 @@ public partial class RosterLists:Window
         if(Files.SelectedIndex>=0 && active==null)LoadList(sender,e);
     }
     void LoadList(object sender,RoutedEventArgs e){
-        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Preset2002():Files.SelectedIndex is 2 or 3?SavedRoster.BacklashReplacements(Files.SelectedIndex==3):Files.SelectedIndex==4?SavedRoster.BacklashOnly():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
+        try{ShowList(Files.SelectedIndex==0?SavedRoster.Replacements():Files.SelectedIndex==1?SavedRoster.Preset2002():Files.SelectedIndex==2?SavedRoster.BacklashOnly():SavedRoster.Parse(File.ReadAllText(Path.Combine(SavedRoster.Folder,(string)Files.SelectedItem))));ScanTask=Discover();}
         catch(Exception ex){Files.SelectedIndex=-1;Warn(ex);}
     }
     SavedRoster Selection(){

@@ -12,7 +12,9 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 **[Export saved lists](docs/How-to-use.md#export-saved-lists)** · Choose Vanilla replacements with custom additions for the former 2002 roster. Sting now walks in and Warrior sprints and slides, both empty-handed. Their individual moves and CPU choices are preserved. The HCTP logo placeholder stays off. The OVW choices export as Leviathan and The Prototype.
 
-**[Five roster presets](docs/How-to-use.md#ultimate-no-mercy-presets)** · Choose Vanilla or WWF Backlash replacements, with or without additions, or Custom CAWs. The six personal recipes use your local ROMs. Slots 7–14 require the private texture pack. [Bonus Arenas](docs/How-to-use.md#bonus-arenas) are optional.
+**[Three roster presets](docs/How-to-use.md#ultimate-no-mercy-presets)** · Choose Vanilla replacements, Vanilla replacements with custom additions, or Custom CAWs. The six personal recipes use your local ROMs. Slots 7–14 require the private texture pack. [Bonus Arenas](docs/How-to-use.md#bonus-arenas) are optional.
+
+**Personal build** · This installation includes the [Project64 tab](docs/How-to-use.md#project64-and-wwf-backlash). Keep this build and your private packs for personal use. The standard GitHub ZIP does not include that tab.
 
 **Ultimate No Mercy** · Use the HD engine for mixed PS2 rosters. Choose the initialized game folder, review your selection and export with the game closed. Launch Ultimate No Mercy directly once the export finishes.
 

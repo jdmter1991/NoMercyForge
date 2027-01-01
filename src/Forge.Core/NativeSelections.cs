@@ -15,13 +15,26 @@ internal sealed record NativeSelection(int[][] Types,string Profile,int Style,in
     });
     public static NativeSelection Get(int slot)=>Data.Value[slot-1];
     internal static ListPick Prepare(ListPick row){
-        if(row.Caw is not {Slot:>=7 and <=14} c)return row;
+        if(row.Caw is not {Slot:>=1 and <=14} c)return row;
         var native=Get(c.Slot);
         var stats=c.Abilities.ToArray();
         native.Logic.CopyTo(stats,42);
+        if(c.Slot<=6){
+            // Preserve personal finishers and appearance. Differentiate two
+            // original pairs with identical moves using a strike and grapple.
+            var choices=c.Moves.ToArray();
+            if(c.Slot is 5 or 6){
+                choices[1]=[c.Slot==5?120:250,0,0,0];
+                choices[71]=[c.Slot==5?2140:1950,0,0,0];
+            }
+            var packed=new byte[216];
+            Convert.FromHexString(c.PackedStats).CopyTo(packed,184);
+            var revised=CpuLogic.FromValues(native.Logic).Apply(packed,false);
+            return row with{Caw=c with{Moves=choices,Abilities=stats,PackedStats=Convert.ToHexString(revised.AsSpan(184))}};
+        }
         var appearance=Convert.FromHexString(c.Appearance);
         for(int i=0;i<38;i++)appearance[i]=(byte)native.Types[0][32+i];
-        return row with{Original=null,Caw=c with{Abilities=stats,Appearance=Convert.ToHexString(appearance),
+        return row with{Original=null,Caw=c with{Moves=BacklashRom.Complete.Items.Single(x=>x.Caw!.Slot==c.Slot).Caw!.Moves,Abilities=stats,Appearance=Convert.ToHexString(appearance),
             PackedStats=native.Profile.Substring(640).ToUpperInvariant()}};
     }
 }

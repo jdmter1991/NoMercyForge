@@ -22,18 +22,23 @@ internal static class Program
                       list.Items.Single(i=>i.Name=="Batista").DisplayName=="Leviathan","OVW export identities");
                 var all=SavedRoster.BacklashOnly();
                 Check(!all.RequiresPrivatePack && !list.RequiresPrivatePack,"native designs require no private pack");
-                Check(all.Items.Skip(6).Select(i=>string.Join(",",i.Caw!.Abilities.Skip(42))).Distinct().Count()==8,"individual CAW CPU logic");
+                Check(all.Items.Select(i=>string.Join(",",i.Caw!.Abilities.Skip(42))).Distinct().Count()==14,"individual CAW CPU logic");
+                Check(all.Items.Select(i=>string.Join(",",i.Caw!.Moves.Select(m=>m[0]))).Distinct().Count()==14,"individual CAW moves");
+                Check(all.Items[7].Caw!.Abilities[45]==156 && all.Items[7].Caw!.Moves[156][0]==11670,"Steiner prioritizes Recliner substitute");
+                Check(all.Items[8].Caw!.Abilities[48]==157 && all.Items[8].Caw!.Moves[157][0]==16770,"Sting Deathlock");
                 byte[] NativeLook(int slot)=>Convert.FromHexString(all.Items.Single(x=>x.Caw!.Slot==slot).Caw!.Appearance);
                 Check(NativeLook(7)[12..17].SequenceEqual(new byte[]{145,28,1,0,40}),"Hollywood Hogan face and beard");
                 Check(NativeLook(9)[13..18].SequenceEqual(new byte[]{34,7,13,0,7}),"Sting hair and Phantom paint");
                 Check(NativeLook(9)[5]==7,"Sting black top with white trim");
                 Check(NativeLook(8)[8]==2 && NativeLook(8)[17]==0 && NativeLook(9)[8]==23,"Steiner shades and Sting coat are entrance only");
                 Check(NativeLook(8)[2]==13 && NativeLook(8)[3]==3 && NativeLook(8)[4]==1,"Steiner striped short tights");
+                Check(NativeLook(9)[20]==2 && NativeLook(9)[22]==2,"Sting wears plain pads on both elbows");
                 Check(NativeLook(8)[33]==0,"Steiner has no tattoo layers");
                 Check(NativeLook(8)[12]==97,"Steiner face matches vanilla Male 79");
                 Check(NativeLook(10)[17]==6,"Warrior butterfly paint");
                 using(var stream=typeof(SavedRoster).Assembly.GetManifestResourceStream("Forge.NativeSelections.json")!)
                 using(var data=System.Text.Json.JsonDocument.Parse(stream)){
+                    Check(data.RootElement.EnumerateArray().Select(e=>e.GetProperty("Profile").GetString()![..640]).Distinct().Count()==14,"Preview 6 native move banks");
                     var types=data.RootElement[6].GetProperty("Types");
                     Check(types.EnumerateArray().Select(t=>t[34].GetInt32()).SequenceEqual(new[]{22,63,22,63}),"Hogan tights and jeans order");
                     Check(types.EnumerateArray().Select(t=>t[67].GetInt32()).SequenceEqual(new[]{4,4,6,6}),"Hogan bandana order");

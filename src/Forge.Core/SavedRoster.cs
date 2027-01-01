@@ -210,7 +210,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         foreach(var pick in Items.Where(x=>x.Disc=="Backlash").OrderBy(x=>x.Caw!.Slot)){
             token.ThrowIfCancellationRequested();
             log?.Report($"{++count}/{Items.Length}   Backlash original   /   {pick.Name}");
-            var prepared=pick.Caw!.Slot>=7 && !Unlocked?NativeSelection.Prepare(pick):pick;
+            var prepared=!Unlocked?NativeSelection.Prepare(pick):pick;
             output.AddBacklash(prepared.Original!=null?prepared:prepared with{Original=bp!.Resolve(prepared)});
             log?.Report($"Ready   {pick.DisplayName}   /   Native model, saved appearance, moves and CPU");
         }

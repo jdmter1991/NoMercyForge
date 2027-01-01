@@ -8,13 +8,13 @@ A Windows x64 converter for reviewed PS2 builds of SmackDown! Shut Your Mouth an
 
 **[Entrance audio in 0.6.15](docs/How-to-use.md#entrance-audio-in-0615)** · Re-export Bubba Ray Dudley, Chris Jericho, Debra and Scotty 2 Hotty to apply the playback fix. Forge indexes their TitanTrons and keeps the original stereo themes. You can update just those four wrestlers.
 
-**Upgrading** · Close Forge and the game. Extract the entire NoMercyForge folder. Keep your Lists and TexturePacks folders, including any private .forgepack file. [Follow the installation guide](docs/How-to-use.md#install-the-matched-versions) and re-export the affected wrestlers to apply changes.
+**Upgrading** · Close Forge and the game. Extract the entire NoMercyForge folder. Keep your Lists and TexturePacks folders. [Follow the installation guide](docs/How-to-use.md#install-the-matched-versions) and re-export the affected wrestlers to apply changes.
 
 **[Export saved lists](docs/How-to-use.md#export-saved-lists)** · Choose Vanilla replacements with custom additions for the former 2002 roster. Sting now walks in and Warrior sprints and slides, both empty-handed. Their individual moves and CPU choices are preserved. The HCTP logo placeholder stays off. The OVW choices export as Leviathan and The Prototype.
 
-**[Three roster presets](docs/How-to-use.md#ultimate-no-mercy-presets)** · Choose Vanilla replacements, Vanilla replacements with custom additions, or Custom CAWs. The six personal recipes use your local ROMs. Preview 6 supplies the native parts for slots 7–14. Private replacement textures are optional. [Bonus Arenas](docs/How-to-use.md#bonus-arenas) are optional.
+**[Three roster presets](docs/How-to-use.md#ultimate-no-mercy-presets)** · Choose Vanilla replacements, Vanilla replacements with custom additions, or Custom CAWs. The six personal recipes use your local ROMs. Preview 6 supplies the native parts for slots 7–14. Forge loads optional community artwork from `Lists/CommunityLooks.json` for Ultimate No Mercy. [Bonus Arenas](docs/How-to-use.md#bonus-arenas) are optional.
 
-**Personal build** · This installation includes the [Project64 tab](docs/How-to-use.md#project64-and-wwf-backlash). Keep this build and your private packs for personal use. The standard GitHub ZIP does not include that tab.
+**Personal build** · This installation includes the [Project64 tab](docs/How-to-use.md#project64-and-wwf-backlash). Export 14 native CAWs to an initialized Preview 6 save.
 
 **Ultimate No Mercy** · Use the HD engine for mixed PS2 rosters. Choose the initialized game folder, review your selection and export with the game closed. Launch Ultimate No Mercy directly once the export finishes.
 

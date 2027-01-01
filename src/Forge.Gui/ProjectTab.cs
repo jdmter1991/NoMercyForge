@@ -7,21 +7,41 @@ using Microsoft.Win32;
 
 namespace Forge.Gui;
 public partial class MainWindow {
-    static string ProjectHint=>Path.Combine(SavedRoster.Folder,"project64.local");
-    string? PackPassword(bool create){
-        var input=new PasswordBox{Margin=new Thickness(0,12,0,12),Padding=new Thickness(8)};
-        var ok=new Button{Content=create?"Create pack":"Unlock",IsDefault=true,Padding=new Thickness(12,7,12,7)};
-        var pane=new StackPanel{Margin=new Thickness(20)};
-        pane.Children.Add(new TextBlock{Text=create?"Choose a password (10+ characters)":"Enter the selected pack’s password",Foreground=System.Windows.Media.Brushes.White});
-        pane.Children.Add(input);pane.Children.Add(ok);
-        var dialog=new Window{Title="Project64 texture pack",Owner=this,Width=360,SizeToContent=SizeToContent.Height,
-            Background=System.Windows.Media.Brushes.MidnightBlue,WindowStartupLocation=WindowStartupLocation.CenterOwner,
-            ResizeMode=ResizeMode.NoResize,Content=pane};
-        dialog.Loaded+=(_,_)=>input.Focus();
-        ok.Click+=(_,_)=>dialog.DialogResult=true;
-        try{return dialog.ShowDialog()==true?input.Password:null;}
-        finally{input.Clear();}
+    private readonly List<(ComboBox Body,ComboBox Arms)> projectSizes=new();
+    private static string SizeFile=>Path.Combine(SavedRoster.Folder,"Preview6-sizes.local.json");
+    void LoadProjectSizes(object sender,RoutedEventArgs e){
+        if(projectSizes.Count!=0)return;
+        string[] names=["Niksan","Terzo","Ancho Ico","Ico Muskula","Racho Paveto","Tosho","Hollywood Hogan","Scott Steiner","Sting","Warrior","Brock Lesnar","Randy Orton","Leviathan","The Prototype"];
+        var choices=Project64Export.Defaults();
+        try{
+            if(File.Exists(SizeFile)){
+                var saved=System.Text.Json.JsonSerializer.Deserialize<Project64Export.Proportions[]>(File.ReadAllBytes(SizeFile));
+                if(saved?.Length==choices.Length && saved.All(x=>x is {Body:>=0 and <=5,Arms:>=1 and <=4}))choices=saved;
+            }
+        }catch(Exception ex){ProjectInfo.Text="Using default sizes. "+ex.Message;}
+        for(int i=0;i<choices.Length;i++){
+            var row=new System.Windows.Controls.Primitives.UniformGrid{Columns=3,Margin=new Thickness(0,2,0,2)};
+            row.Children.Add(new TextBlock{Text=$"{i+1:00}   {names[i]}",Foreground=System.Windows.Media.Brushes.White,VerticalAlignment=VerticalAlignment.Center});
+            ComboBox Make(string label,string[] options,int selected){
+                var box=new ComboBox{ItemsSource=options,SelectedIndex=selected,Margin=new Thickness(4,1,4,1),MinWidth=90,ToolTip=names[i]+" • "+label};
+                System.Windows.Automation.AutomationProperties.SetName(box,names[i]+" "+label);
+                row.Children.Add(box);
+                return box;
+            }
+            var body=Make("Body",["Skinny","Medium","Thick","Fat 1","Fat 2","Fat 3"],choices[i].Body);
+            var arms=Make("Arms",["Skinny","Medium","Thick 1","Thick 2"],choices[i].Arms-1);
+            projectSizes.Add((body,arms));SizeRows.Children.Add(row);
+        }
     }
+    void ResetProjectSizes(object sender,RoutedEventArgs e){
+        var choices=Project64Export.Defaults();
+        for(int i=0;i<projectSizes.Count;i++){
+            projectSizes[i].Body.SelectedIndex=choices[i].Body;
+            projectSizes[i].Arms.SelectedIndex=choices[i].Arms-1;
+        }
+    }
+
+    static string ProjectHint=>Path.Combine(SavedRoster.Folder,"project64.local");
     void ProjectSelected(object sender,RoutedEventArgs e){
         if(!IsLoaded || e.OriginalSource!=sender || !ProjectTab.IsSelected || ProjectRoot.Text.Length!=0)return;
         try{
@@ -33,14 +53,14 @@ public partial class MainWindow {
         if(!File.Exists(Path.Combine(root,"Project64.exe")))throw new InvalidDataException("Choose the folder containing Project64.exe.");
         ProjectRoot.Text=root;
         ProjectRom.Text=Project64Export.Rom(root)??"";
-        ProjectPack.Text=Project64Export.PackPath;
         ProjectTarget.Text=Project64Export.Find(root);
-        TexturePath.Text=Project64Export.Textures(root);
-        ProjectInfo.Text=ProjectTarget.Text==""?"Multiple saves found. Browse to the one you want.":
-          !File.Exists(ProjectTarget.Text)?"Start Preview 6 once, wait for the menu, close it and refresh. Private packs with a starter can also create a save.":
-          new FileInfo(ProjectTarget.Text).Length>=99200?
-          "Close Project64 before export. Load the game normally afterwards, without a save state.":
-          "Start Preview 6, wait for the main menu, close Project64 and click Refresh.";
+        UpdateSaveHint();
+    }
+    void UpdateSaveHint(){
+        var target=ProjectTarget.Text;
+        ProjectInfo.Text=target==""?"Multiple saves found. Browse to the one you want.":
+          File.Exists(target) && new FileInfo(target).Length<99200?"Incomplete save. Browse to an initialized Preview 6 save.":
+          string.Empty;
     }
     void PickProject(object sender,RoutedEventArgs e){
         var picker=new OpenFolderDialog{Title="Choose the Project64 installation"};
@@ -65,6 +85,7 @@ public partial class MainWindow {
         if(picker.ShowDialog(this)!=true)return;
         if(tag=="rom" && ProjectRoot.Text.Length==0 && Project64Export.Detect(Path.GetDirectoryName(picker.FileName)) is string dir)ProjectFolder(dir);
         (tag=="rom"?ProjectRom:ProjectTarget).Text=picker.FileName;
+        if(tag!="rom")UpdateSaveHint();
     }
     async void StartProject(object sender,RoutedEventArgs e){
         try{
@@ -78,47 +99,27 @@ public partial class MainWindow {
             if(IsLoaded && root==ProjectRoot.Text)RefreshProject(sender,e);
         }catch(Exception ex){ProjectInfo.Text=ex.Message;}
     }
-    async void CaptureProject(object sender,RoutedEventArgs e){
-        if(MessageBox.Show(this,"Create a portable private pack from slots 1â€“14 and the installed Forge textures? Use the populated Preview 6 save on the original PC.\n\n"+ProjectTarget.Text,"Create Preview 6 pack",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        var root=ProjectRoot.Text;var rom=ProjectRom.Text;var target=ProjectTarget.Text;var pass=PackPassword(true);if(pass==null)return;
-        var starter=new OpenFileDialog{Title="Optional clean Preview 6 starter with no progress (Cancel to omit automatic save creation)",Filter="Preview 6 FlashRAM|*.fla"};
-        string? empty=starter.ShowDialog(this)==true?starter.FileName:null;
-        ProjectTab.IsEnabled=false;ProjectInfo.Text="Capturing Preview 6 slots and texturesâ€¦";
-        try{ProjectInfo.Text=await Task.Run(()=>Project64Export.Capture(root,rom,target,pass,empty));}
-        catch(Exception ex){ProjectInfo.Text=ex.Message;}
-        finally{ProjectTab.IsEnabled=true;}
-    }
     async void ExportNativeProject(object sender,RoutedEventArgs e){
         var root=ProjectRoot.Text;var rom=ProjectRom.Text;var target=ProjectTarget.Text;
-        if(!File.Exists(target)){
-            ProjectInfo.Text="Select a Preview 6 save or click Start Preview 6, wait for the menu, close it and refresh.";
+        if(string.IsNullOrWhiteSpace(target)){
+            ProjectInfo.Text="Select the Preview 6 save to update.";
             return;
         }
-        if(MessageBox.Show(this,"Back up this save and replace CAW slots 1–14 with the native designs? This turns off GLideN64 replacement textures for Preview 6 and keeps the texture files.\n\n"+target,
+        bool create=!File.Exists(target);
+        var action=create?"Initialize Preview 6 in Project64 if needed, then export CAW slots 1–14?":"Back up this save and replace CAW slots 1–14?";
+        LoadProjectSizes(sender,e);
+        var sizes=projectSizes.Select(p=>new Project64Export.Proportions(p.Body.SelectedIndex,p.Arms.SelectedIndex+1)).ToArray();
+        bool keep=EnableProjectTextures.IsChecked!=true;
+        var textureInfo=keep?"Existing GLideN64 texture settings will stay unchanged.":File.Exists(Path.Combine(SavedRoster.Folder,"CommunityLooks.json")) ? "Install community artwork, back up old Forge textures in slots 7–14 and enable GLideN64." : "CommunityLooks.json is missing. Existing textures will remain in place.";
+        if(MessageBox.Show(this,"Back up this save and replace CAW slots 1–14 with the Preview 6 designs? "+textureInfo+"\n\n"+target,
             "Preview 6 native CAWs",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         ProjectTab.IsEnabled=false;
-        try{ProjectInfo.Text=await Task.Run(()=>Project64Export.InstallNative(root,rom,target));}
-        catch(Exception ex){ProjectInfo.Text=ex.Message;}
-        finally{ProjectTab.IsEnabled=true;}
-    }
-    async void ExportProject(object sender,RoutedEventArgs e){
-        var root=ProjectRoot.Text;var rom=ProjectRom.Text;var target=ProjectTarget.Text;
-        if(string.IsNullOrWhiteSpace(target)){
-            ProjectInfo.Text="Select the Project64 installation and browse to a save if more than one exists.";
-            return;
+        ProjectInfo.Text=create?"Preparing the Preview 6 save…":"Exporting CAWs…";
+        try{
+            ProjectInfo.Text=await Task.Run(()=>Project64Export.InstallNative(root,rom,target,keep,sizes));
+            try{Directory.CreateDirectory(SavedRoster.Folder);File.WriteAllBytes(SizeFile,System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(sizes));}catch(Exception io){ProjectInfo.Text+=" Could not save preferences. "+io.Message;}
+            if(create)ProjectTarget.Text=Project64Export.Find(root);
         }
-        var picker=new OpenFileDialog{Title="Select the encrypted Preview 6 CAW and texture pack",
-            Filter="Forge packs|*.forgepack",InitialDirectory=Path.GetDirectoryName(ProjectPack.Text),
-            FileName=Path.GetFileName(ProjectPack.Text)};
-        if(picker.ShowDialog(this)!=true)return;
-        var pack=ProjectPack.Text=picker.FileName;
-        var pass=PackPassword(false);if(pass==null)return;
-        var create=!File.Exists(target);
-        var prompt=create?"Create a new Preview 6 save with 14 CAWs and install their private textures?":
-            "Update slots 1â€“14 in the existing Preview 6 save and install their private textures? Other progress is kept. Changed files are backed up.";
-        if(MessageBox.Show(this,prompt+"\n\n"+target,"Project64 export",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        ProjectTab.IsEnabled=false;ProjectInfo.Text="Checking save records and texture packâ€¦";
-        try{ProjectInfo.Text=await Task.Run(()=>Project64Export.Install(root,rom,target,pass,create,pack));}
         catch(Exception ex){ProjectInfo.Text=ex.Message;}
         finally{ProjectTab.IsEnabled=true;}
     }

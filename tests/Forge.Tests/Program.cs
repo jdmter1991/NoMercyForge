@@ -11,6 +11,76 @@ internal static class Program
     {
         (string Name, Action Run)[] suites =
         [
+            ("Preview 6 save discovery and creation",()=>WithFolder(root=>{
+                int starts=0;
+                var target=Project64Export.Find(root);
+                var actual=Path.Combine(root,"Save",Project64Export.Title+".fla");
+                void Start(string r,string rom){
+                    starts++;
+                    Directory.CreateDirectory(Path.GetDirectoryName(actual)!);
+                    File.WriteAllBytes(actual,[1,2,3]);
+                }
+                Check(Project64Export.EnsureSave(root,"",target,Start)==actual && starts==1,"create and rediscover the actual path");
+                Check(Project64Export.EnsureSave(root,"",target,Start)==actual && starts==1,"reuse a save created after detection");
+                Check(Project64Export.EnsureSave(root,"",actual,Start)==actual && starts==1,"never reinitialize an existing file");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.WriteAllBytes(target,[4]);
+                Check(Project64Export.Find(root)=="" && Project64Export.EnsureSave(root,"",actual,Start)==actual && starts==1,"honor explicit selection among multiple saves");
+            })),
+            ("Preview 6 GLideN64 texture settings",()=>WithFolder(root=>{
+                var plugin=Path.Combine(root,"GLideN64");Directory.CreateDirectory(plugin);
+                File.WriteAllText(Path.Combine(plugin,"GLideN64.ini"),"[General]\nprofile=Local\n[Local]\ngeneralEmulation\\enableCustomSettings=0\ntextureFilter\\txPath=missing_drive/folder\n[User]\ntextureFilter\\txHiresEnable=0\n");
+                File.WriteAllText(Path.Combine(plugin,"GLideN64.custom.ini"),"[WWF%20BACKLASH%20P6]\ntextureFilter\\txHiresEnable=0\n[OTHER]\ntextureFilter\\txHiresEnable=0\n");
+                var writes=Project64Export.GlideSettings(plugin).ToArray();
+                var profile=Encoding.UTF8.GetString(writes[0].data);
+                var game=Encoding.UTF8.GetString(writes[1].data);
+                Check(profile.Contains("enableCustomSettings=1") && !profile.Contains("missing_drive") && profile.Contains("[User]\r\ntextureFilter\\txHiresEnable=0"),"repair active profile only");
+                Check(game.Contains("txHiresEnable=1") && game.Contains("txHiresFullAlphaChannel=1") && game.Contains("[OTHER]\r\ntextureFilter\\txHiresEnable=0") && game.Contains(plugin.Replace('\\','/')+"/hires_texture"),"use Preview 6 artwork and preserve other games");
+                foreach(var (path,data) in writes)File.WriteAllBytes(path,data);
+                Check(Project64Export.GlideSettings(plugin).All(x=>File.ReadAllBytes(x.path).SequenceEqual(x.data)),"stable repeat export");
+            })),
+            ("Preview 6 shared texture guards",()=>{
+                const string common="WWF Backlash P6#DBF4B274#2#1#38BAE045_ciByRGBA.png";
+                Check(PreviewSixArt.Protected(common.ToLowerInvariant()) && PreviewSixArt.Owned(common),"block stock arm");
+                Check(!PreviewSixArt.Protected(common.Replace("38BAE045","00000000")),"independent palettes");
+                Check(!PreviewSixArt.Owned("fan.png") && !PreviewSixArt.Protected("other.png"),"unrelated artwork");
+            }),
+            ("Preview 6 isolated body and arm changes",()=>{
+                var source=Enumerable.Range(1,14).SelectMany(i=>NativeSelection.Get(i).Types).SelectMany(b=>b).Select(i=>(byte)i).ToArray();
+                var sizes=Project64Export.Defaults();
+                Check(Project64Export.WithProportions(source,sizes).SequenceEqual(source),"preserve all originals");
+                sizes[0]=new(2,4);
+                var result=Project64Export.WithProportions(source,sizes);
+                Check(Enumerable.Range(0,source.Length).Where(i=>result[i]!=source[i]).SequenceEqual(Enumerable.Range(0,4).SelectMany(i=>new[]{82*i+32,82*i+71})),"only sizes change");
+                Check(result[43]==0 && result[44]==154,"keep original Niksan face");
+            }),
+            ("Preview 6 community texture mapping",()=>WithFolder(root=>{
+                foreach(int i in new[]{1,2}){var types=NativeSelection.Get(i).Types;Check(types.All(x=>x.SequenceEqual(types[0])),"personal CAW fallback Types");}
+                var output=Path.Combine(root,"Forge CAWs");
+                Check(PreviewSixArt.Build(output,root).Count==0,"missing local pack");
+                var parts=Enumerable.Range(1,24).ToDictionary(n=>n,n=>new byte[2560]);
+                var art=new[]{7,11,12,13,14,15,16,17}.ToDictionary(n=>n,n=>parts);
+                var path=Path.Combine(root,"CommunityLooks.json");
+                File.WriteAllBytes(path,JsonSerializer.SerializeToUtf8Bytes(art));
+                var files=PreviewSixArt.Build(output,root);
+                Check(!files.Keys.Any(k=>k.Contains("208FFD7A#")),"no stock trunks");
+                Check(NativeSelection.Get(13).Types.All(t=>t[72]==3) && NativeSelection.Get(14).Types.All(t=>t[72]==1),"separate Leviathan and Prototype skin selections");
+                var tattoos=files.Keys.Where(k=>k.Contains("636ED5D2#")||k.Contains("12D67C62#")).ToArray();
+                Check(tattoos.Length==2 && tattoos.All(k=>Path.GetFileName(Path.GetDirectoryName(k))=="13" && !PreviewSixArt.Protected(k)),"only Leviathan gets the two non-stock tattoos");
+                Check(NativeSelection.Get(10).Types.All(t=>t[58]==t[60] && t[59]==6 && t[61]==6),"matching Warrior knee pads");
+                Check(NativeSelection.Get(13).Types.All(t=>t[34]==0 && t[35]==0),"black Leviathan trunks");
+                byte[] sample=new byte[64*32*4];
+                Array.Fill<byte>(sample,255,4*(64*5+47),4*17);
+                PreviewSixArt.OrtonTrunks(sample);
+                Check(sample[4*(64*5+47)]==255 && sample[4*(64*5+50)]==0 && sample[4*(64*5+50)+3]==255,"keep trim and alpha on mirrored Orton panel");
+                Check(files.Count==81 && files.Keys.All(k=>k.StartsWith(output) && k.EndsWith("_ciByRGBA.png")),"unique full texture keys");
+                Check(files.Values.All(b=>b.Length>50 && b[0]==137 && b[1]==80),"encoded PNGs");
+                Check(files.Keys.Count(k=>Path.GetFileName(Path.GetDirectoryName(k))=="07")==40,"four Hogan Types");
+                File.WriteAllText(path,"{}");
+                bool rejected=false;
+                try{PreviewSixArt.Build(output,root);}catch(InvalidDataException){rejected=true;}
+                Check(rejected && !Directory.Exists(output),"reject incomplete art before writes");
+            })),
             ("Bundled Backlash recipes",()=>{
                 var list=SavedRoster.Preset2002();
                 list.Validate();
@@ -21,19 +91,25 @@ internal static class Program
                 Check(list.Items.Single(i=>i.Name=="John Cena").DisplayName=="The Prototype" &&
                       list.Items.Single(i=>i.Name=="Batista").DisplayName=="Leviathan","OVW export identities");
                 var all=SavedRoster.BacklashOnly();
-                Check(!all.RequiresPrivatePack && !list.RequiresPrivatePack,"native designs require no private pack");
-                Check(all.Items.Skip(6).Select(i=>string.Join(",",i.Caw!.Abilities.Skip(42))).Distinct().Count()==8,"individual CAW CPU logic");
+                Check(all.Items.Skip(6).All(x=>x.Original==null),"Native CAWs resolve from the selected ROM");
+                Check(typeof(Project64Export).GetMethod("InstallNative")!=null && typeof(Project64Export).GetMethod("Capture")==null,"Only native Project64 export is available");
+                Check(all.Items.Select(i=>string.Join(",",i.Caw!.Abilities.Skip(42))).Distinct().Count()==14,"individual CAW CPU logic");
+                Check(all.Items.Select(i=>string.Join(",",i.Caw!.Moves.Select(m=>m[0]))).Distinct().Count()==14,"individual CAW moves");
+                Check(all.Items[7].Caw!.Abilities[45]==156 && all.Items[7].Caw!.Moves[156][0]==11670,"Steiner prioritizes Recliner substitute");
+                Check(all.Items[8].Caw!.Abilities[48]==157 && all.Items[8].Caw!.Moves[157][0]==16770,"Sting Deathlock");
                 byte[] NativeLook(int slot)=>Convert.FromHexString(all.Items.Single(x=>x.Caw!.Slot==slot).Caw!.Appearance);
                 Check(NativeLook(7)[12..17].SequenceEqual(new byte[]{145,28,1,0,40}),"Hollywood Hogan face and beard");
                 Check(NativeLook(9)[13..18].SequenceEqual(new byte[]{34,7,13,0,7}),"Sting hair and Phantom paint");
                 Check(NativeLook(9)[5]==7,"Sting black top with white trim");
                 Check(NativeLook(8)[8]==2 && NativeLook(8)[17]==0 && NativeLook(9)[8]==23,"Steiner shades and Sting coat are entrance only");
                 Check(NativeLook(8)[2]==13 && NativeLook(8)[3]==3 && NativeLook(8)[4]==1,"Steiner striped short tights");
+                Check(NativeLook(9)[20]==2 && NativeLook(9)[22]==2,"Sting wears plain pads on both elbows");
                 Check(NativeLook(8)[33]==0,"Steiner has no tattoo layers");
                 Check(NativeLook(8)[12]==97,"Steiner face matches vanilla Male 79");
                 Check(NativeLook(10)[17]==6,"Warrior butterfly paint");
                 using(var stream=typeof(SavedRoster).Assembly.GetManifestResourceStream("Forge.NativeSelections.json")!)
                 using(var data=System.Text.Json.JsonDocument.Parse(stream)){
+                    Check(data.RootElement.EnumerateArray().Select(e=>e.GetProperty("Profile").GetString()![..640]).Distinct().Count()==14,"Preview 6 native move banks");
                     var types=data.RootElement[6].GetProperty("Types");
                     Check(types.EnumerateArray().Select(t=>t[34].GetInt32()).SequenceEqual(new[]{22,63,22,63}),"Hogan tights and jeans order");
                     Check(types.EnumerateArray().Select(t=>t[67].GetInt32()).SequenceEqual(new[]{4,4,6,6}),"Hogan bandana order");

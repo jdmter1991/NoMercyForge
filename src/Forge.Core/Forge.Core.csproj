@@ -2,4 +2,5 @@
   <ItemGroup><EmbeddedResource Include="Default2002.json" LogicalName="Forge.Default2002.json"/></ItemGroup>
   <ItemGroup><EmbeddedResource Include="BacklashRecipes.json" LogicalName="Forge.BacklashRecipes.json"/></ItemGroup>
   <ItemGroup><EmbeddedResource Include="NativeSelections.json" LogicalName="Forge.NativeSelections.json"/></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="PreviewSixStock.txt" LogicalName="Forge.PreviewSixStock.txt"/></ItemGroup>
 </Project>

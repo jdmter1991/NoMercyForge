@@ -186,27 +186,31 @@
     </DockPanel>
   </Grid>
     </TabItem>
-    <TabItem Header="Project64" Name="ProjectTab">
+    <TabItem Header="Project64" Name="ProjectTab" Loaded="LoadProjectSizes">
       <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0C121C">
         <StackPanel Margin="36,24" MaxWidth="1000" HorizontalAlignment="Stretch">
           <TextBlock Text="WWF Backlash  /  Custom CAWs" FontSize="26" FontWeight="Bold" Foreground="#F6F8FD"/>
-          <TextBlock Text="Use Preview 6 parts for all 14 CAWs. No texture pack or password needed. Start Preview 6 once to initialize a missing save." TextWrapping="Wrap" Foreground="#A9BED7" Margin="0,6,0,18"/>
+          <TextBlock Text="Export all 14 CAWs to WWF Backlash Preview 6." TextWrapping="Wrap" Foreground="#A9BED7" Margin="0,6,0,18"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="PickProject">Choose folder…</Button><Button DockPanel.Dock="Right" Click="RefreshProject" Margin="6,0">Refresh</Button><TextBox Name="ProjectRoot" IsReadOnly="True" Padding="8"/></DockPanel>
           <TextBlock Text="Preview 6 ROM" Foreground="#77EAD0" Margin="0,12,0,4"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="ProjectBrowse" Tag="rom">Browse…</Button><TextBox Name="ProjectRom" IsReadOnly="True" Padding="8"/></DockPanel>
-          <TextBlock Text="Optional private texture pack" Foreground="#77EAD0" Margin="0,12,0,4"/>
-          <DockPanel><Button DockPanel.Dock="Right" Click="CaptureProject" ToolTip="Only use on a populated Preview 6 installation. Existing packs are never overwritten.">Create pack from this save…</Button><TextBlock Name="ProjectPack" TextWrapping="Wrap" Foreground="White"/></DockPanel>
           <TextBlock Text="Destination  /  Preview 6 FlashRAM" Foreground="#77EAD0" Margin="0,12,0,4"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="ProjectBrowse" Tag="target">Browse…</Button><Button DockPanel.Dock="Right" Click="StartProject" Margin="6,0">Start Preview 6</Button><TextBox Name="ProjectTarget" IsReadOnly="True" Padding="8"/></DockPanel>
-          <TextBlock Text="GLideN64 texture destination" Foreground="#77EAD0" Margin="0,12,0,4"/>
-          <TextBlock Name="TexturePath" Foreground="White" TextWrapping="Wrap"/>
           <Border Background="#18283E" CornerRadius="8" Padding="16" Margin="0,18">
             <StackPanel><TextBlock Foreground="White" Text="01–06    Niksan · Terzo · Ancho Ico · Ico Muskula · Racho Paveto · Tosho"/>
             <TextBlock Foreground="#D2E0F4" Margin="0,6,0,0" Text="07–14    Hollywood Hogan · Scott Steiner · Sting · Warrior · Brock Lesnar · Randy Orton · Leviathan · The Prototype"/></StackPanel>
           </Border>
-          <StackPanel Orientation="Horizontal">
-          <Button Click="ExportNativeProject" Background="#77EAD0" Foreground="#09241F" Padding="20,10" Margin="0,0,10,0">Export 14 native CAWs</Button>
-          <Button Name="ProjectExport" Background="#77EAD0" Foreground="#09241F" Click="ExportProject" Padding="20,10">Use private pack…</Button></StackPanel>
+          <Expander Header="Body and arm sizes   •   All four Types" Foreground="#77EAD0" Margin="0,0,0,16">
+            <StackPanel Margin="12,10,12,8">
+              <TextBlock Text="These settings apply to Project64 only. Forge remembers your choices after export." Foreground="#BBD0E6" TextWrapping="Wrap" Margin="0,0,0,8"/>
+              <UniformGrid Columns="3"><TextBlock Text="Wrestler" Foreground="#77EAD0"/><TextBlock Text="Body" Foreground="#77EAD0"/><TextBlock Text="Arms" Foreground="#77EAD0"/></UniformGrid>
+              <StackPanel Name="SizeRows"/>
+              <Button Click="ResetProjectSizes" HorizontalAlignment="Left" Margin="0,10,0,0">Restore default sizes</Button>
+            </StackPanel>
+          </Expander>
+
+          <CheckBox Name="EnableProjectTextures" IsChecked="True" Foreground="White" Margin="0,0,0,12" Content="Install local CAW artwork and enable GLideN64 textures for Preview 6"/>
+          <Button HorizontalAlignment="Left" Click="ExportNativeProject" Background="#77EAD0" Foreground="#09241F" Padding="20,10" Margin="0,0,10,0">Export 14 CAWs</Button>
           <TextBlock Name="ProjectInfo" Margin="0,16" Foreground="#FFCE76" TextWrapping="Wrap"/>
         </StackPanel>
       </ScrollViewer>

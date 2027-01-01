@@ -87,10 +87,7 @@ public partial class RosterLists:Window
         Files.SelectionChanged+=PresetChanged;
         Loaded+=(_,_)=>{
             if(Environment.GetCommandLineArgs().Contains("--review-lists"))Files.SelectedIndex=2;
-            else if(Environment.GetCommandLineArgs().Contains("--private-list")){
-                Files.SelectedIndex=2;
-                if(LooksButton.Visibility==Visibility.Visible)ToggleLooks(this,new RoutedEventArgs());
-            }else ScanTask=Discover();
+            else ScanTask=Discover();
         };
     }
     static string HistoryFile=>Path.Combine(SavedRoster.Folder,"sources.local");
@@ -109,7 +106,7 @@ public partial class RosterLists:Window
     }
     async Task Discover(string? chosen=null){
         if(chosen==null && lines.Count>0 && lines.All(x=>x.Pick.Disc=="Backlash") && arenas.Length==0 && Belts.IsChecked!=true){
-            ScanState.Text=lines.Any(x=>x.Pick.Caw?.Slot>=7)?"Custom CAWs   /   Preview 6 native parts by default. Unlock a private pack only for replacement textures.":"Backlash   /   Ready without discs   •   Includes saved models and available Project64 textures";
+            ScanState.Text=lines.Any(x=>x.Pick.Caw?.Slot>=7)?(File.Exists(Path.Combine(SavedRoster.Folder,"CommunityLooks.json"))?"Custom CAWs   /   Preview 6 + community artwork detected":"Custom CAWs   /   Preview 6 ROM parts"):"Backlash   /   Ready without discs   •   Includes saved models and available Project64 textures";
             return;
         }
         Go.IsEnabled=SourceTools.IsEnabled=false;
@@ -180,7 +177,6 @@ public partial class RosterLists:Window
     void ShowList(SavedRoster list){
         arenas=list.Arenas??[];
         lines.Clear();lines.AddRange(list.Items.Select(x=>new Line(x,true)));
-        LockLooks();
         BacklashMenu.IsChecked=list.BacklashMusic;
         BacklashMenu.Visibility=Files.SelectedIndex==1 || list.BacklashMusic || list.Items.Any(SavedRoster.BikerMedia)?Visibility.Visible:Visibility.Collapsed;
         HdWorld.IsChecked=list.HdUndisputed;Goodfather.IsChecked=list.GoodfatherFirst==true;BeltDisc.SelectedIndex=list.TitleDisc=="OriginalSYM"?1:0;Belts.IsChecked=list.Titles;Refresh();
@@ -254,17 +250,9 @@ public partial class RosterLists:Window
     async void Confirm(object sender,RoutedEventArgs e){
         try{
             var list=Selection();
-            if(list.RequiresPrivatePack && privateLooks==null){
-                if(LooksButton.Visibility!=Visibility.Visible)throw new InvalidDataException("Custom CAWs requires the private pack and an installed Backlash ROM.");
-                ToggleLooks(sender,e);if(privateLooks==null)return;
-            }
             if((list.BacklashMusic || list.Items.Any(i=>i.Disc=="Backlash" && i.Original==null)) && !File.Exists(BacklashPath.Text.Trim()))throw new InvalidDataException("Choose your Backlash ROM before exporting.");
             foreach(var path in Paths())if(list.Needs(path.Key) && !File.Exists(path.Value))throw new InvalidDataException("Choose the "+path.Key+" disc.");
             if(MessageBox.Show(this,$"Export {list.Items.Length} wrestlers and {list.Arenas?.Length??0} arenas"+(list.Titles?" and SYM titles":"")+"? Matching Forge entries will be replaced.\n\n"+Destination.Text,"Export saved list",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
-            if(privateLooks!=null){
-                list=PrivateLooks.Apply(list,privateLooks,InstalledGame);
-                LockLooks();
-            }
             var paths=Paths();
             paths["Backlash"]=BacklashPath.Text.Trim();
             var hdMaps=list.HdUndisputed?TitleTextures.UndisputedMaps():null;

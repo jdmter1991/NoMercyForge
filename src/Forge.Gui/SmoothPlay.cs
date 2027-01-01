@@ -55,7 +55,6 @@ public partial class MainWindow
         var list=new ComboBox{Margin=new Thickness(0,6,0,2),DisplayMemberPath="Title"};
         var status=Text("",13,Brushes.LightSteelBlue);
         var hq=new CheckBox{Content="Play source-quality entrance media with Forge",IsChecked=true,Margin=new Thickness(0,7,0,4)};
-        var launch=new Button{Content="Launch game",Background=Brushes.Aquamarine,Foreground=Brushes.Black,Padding=new Thickness(22,10,22,10),IsDefault=true};
         var shortcut=new Button{Content="Create shortcut…",Margin=new Thickness(0,0,10,0)};
         void Refresh(){
             rows.Children.Clear();
@@ -73,8 +72,7 @@ public partial class MainWindow
                 hq.IsEnabled=pack.Entries.Any(w=>w.HasTheme || w.HasVideo);
             }
             bool valid=File.Exists(Path.Combine(gameFolder,"Ultimate No Mercy.exe")) && Directory.Exists(Path.Combine(gameFolder,"content"));
-            launch.IsEnabled=valid && list.SelectedItem is SmoothPack;
-            shortcut.IsEnabled=launch.IsEnabled && hq.IsEnabled && hq.IsChecked==true;
+            shortcut.IsEnabled=valid && list.SelectedItem is SmoothPack && hq.IsEnabled && hq.IsChecked==true;
             status.Text=!valid?"Choose an initialized Ultimate No Mercy folder.":list.SelectedItem==null?"Choose an Export folder with Smooth Play rosters.":
                 hq.IsEnabled && hq.IsChecked==true?"Forge loads stereo themes and videos before the game starts. Enable Full Screen TitanTrons and use windowed or borderless mode. The arena screen stays at game resolution.":
                 "Game playback uses mono audio and 64 × 64 video. Full-screen clips can be missing or use the stock video. Enable Forge playback above for the disc version.";
@@ -105,7 +103,7 @@ public partial class MainWindow
         hq.Checked+=(_,_)=>Refresh();hq.Unchecked+=(_,_)=>Refresh();
         bottom.Children.Add(hq);bottom.Children.Add(status);
         var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,17,0,0)};
-        actions.Children.Add(shortcut);actions.Children.Add(launch);bottom.Children.Add(actions);
+        actions.Children.Add(shortcut);bottom.Children.Add(actions);
         shortcut.Click+=(_,_)=>{
             if(list.SelectedItem is not SmoothPack pack)return;
             var save=new SaveFileDialog{Title="Create a Smooth Play shortcut",Filter="Windows shortcut|*.lnk",FileName="Ultimate No Mercy - "+Path.GetFileName(pack.Folder)+".lnk"};
@@ -113,7 +111,6 @@ public partial class MainWindow
             try{Shortcut(save.FileName,CompanionStart(gameFolder,pack));status.Text="Shortcut ready   /   "+save.FileName;}
             catch(Exception ex){MessageBox.Show(dialog,ex.Message,"Create shortcut");}
         };
-        launch.Click+=(_,_)=>{if(launch.IsEnabled)dialog.DialogResult=true;};
         Load();
         if(args.Length==4 && args[0]=="--capture-play"){
             dialog.ShowActivated=false;dialog.ShowInTaskbar=false;dialog.WindowStartupLocation=WindowStartupLocation.Manual;
@@ -121,11 +118,8 @@ public partial class MainWindow
             dialog.Show();dialog.UpdateLayout();Capture(dialog,args[3]);dialog.Close();
             return Task.CompletedTask;
         }
-        if(dialog.ShowDialog()==true && list.SelectedItem is SmoothPack selected){
-            lastRoster=selected.Folder;
-            using var client=hq.IsEnabled && hq.IsChecked==true?Process.Start(CompanionStart(gameFolder,selected)):SmoothRoster.Launch(gameFolder,selected.Wrestlers);
-            vm.Status="Smooth Play   /   "+selected.Title;
-        }else vm.Status="Smooth Play closed.";
+        dialog.ShowDialog();
+        vm.Status="Smooth Play closed.";
         return Task.CompletedTask;
     });
 }

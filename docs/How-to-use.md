@@ -115,14 +115,14 @@ The V2 format needs one indexed collection. Keep other indexed HD packs separate
 
 ### Compatibility
 
-Forge detects the capability string in the selected executable. V2 stores all wrestler data under wrestlers. Legacy V1 uses its original external index. Unmodified 0.88.1 retains the stock path and its 14-outfit and 24-piece startup limits. Use **Launch Game** for the stock compatibility helper. The fork is independent of the upstream project.
+Forge detects the capability string in the selected executable. V2 stores all wrestler data under wrestlers. Legacy V1 uses its original external index. Unmodified 0.88.1 retains the stock path and its 14-outfit and 24-piece startup limits. Use the HD engine for expanded roster and media support. The fork is independent of the upstream project.
 
 Stock 0.88.1 can register 14 HD outfits and 24 entrance pieces at startup. Check the active count after export. Additional selected models stay under `wrestlers/Forge/_extra` and cannot be selected in that session. To prioritize a wrestler, export that wrestler again before launching. The helper cannot raise engine limits.
 
 ## 5. Start a match
 
-1. Open NoMercyForge.exe and click **Launch Game**. Leave the ISO field empty. Forge detects a game installed above its folder or asks for the initialized game directory. It remembers your selection. **Ultimate No Mercy folder** plays installed files. **Forge export folder** stages that export for the session, keeping installed files intact. If a native catalog is already installed, play it directly or use a clean game for a different portable roster.
-2. For stock or temporary portable sessions, Forge minimizes while you play. It loads the exported HD outfits at startup for stock 0.88.1 and handles exported entrance media automatically. Native clients play the exported catalog themselves. Keep the initialized game files and exported assets. Source discs are only needed for new conversions.
+1. For **Ultimate No Mercy folder**, the export is already installed. For **Forge export folder**, copy its contents into the game directory first.
+2. Start **Ultimate No Mercy.exe** directly. The HD engine loads the exported roster and entrance media. You can close Forge and disconnect the source discs.
 3. Enable Smooth Motion and Full Entrances in the game.
 4. Open Exhibition and choose a match.
 5. Select the wrestlers and change Type to inspect the outfits. For a source category, browse the added pages at the end of Superstar Select. For a replacement, choose the original stock slot.
@@ -232,7 +232,7 @@ Use **--matches** instead of **--source-game** for the mixed workflow. With no s
 | A wrestler is missing | Check the active count, the source-game category and the game's custom page filters. |
 | No combo or CPU fields | Use Choose ROM… to select USA Rev 1 and verify the move profile. |
 | Missing entrance clothing | Check the Type's gear annotation. Only mapped entrance pieces appear. The Rock's default SYM attire intentionally has no shades. |
-| Video looks low resolution | Use Launch Game after exporting mapped media. Native video is 64 × 64. The in-arena screen stays native. |
+| Video looks low resolution | Verify that you installed the HD engine and exported the full-quality entrance media. Stock video is 64 × 64. |
 | Export failed | Read the entry ID and message. Check the source profile, available space, destination permissions and supported donor. Retry a small selection in a new folder. |
 
 For a bug report include the Forge version, client build, disc profile, model ID, outfit Type and the exact message. Keep disc images, ROMs and personal game data out of reports.

@@ -30,7 +30,6 @@
   <Grid Margin="18,14">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel Margin="2,1,2,14">
-      <Button DockPanel.Dock="Right" Name="LaunchButton" Background="#FFBD52" Foreground="#09241F" FontSize="15" Padding="18,11" Margin="10,0,0,0" Click="LaunchGame" ToolTip="Play with the installed game or the selected Export folder. No source ISO needed.">Launch Game</Button>
       <Button DockPanel.Dock="Right" Name="BatchButton" Background="#66E3C5" Foreground="#09241F" FontSize="15" Padding="20,11" Click="Batch" ToolTip="Choose stock replacements and new wrestlers, including all outfits">Export wrestlers…</Button>
 
       <Button DockPanel.Dock="Right" Name="ListsButton" Background="#395D80" FontSize="15" Padding="16,11" Margin="0,0,10,0" Click="OpenLists" ToolTip="Load or save roster lists and export across discs">Export saved lists…</Button>

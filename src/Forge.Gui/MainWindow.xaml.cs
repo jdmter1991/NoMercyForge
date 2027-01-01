@@ -107,10 +107,10 @@ public partial class MainWindow:Window
     }
     async Task Work(string label,Func<CancellationToken,Task> run){
         if(busy)return;
-        ListsButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
+        ListsButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=false;busy=true;job=new();Progress.IsIndeterminate=true;Cancel.IsEnabled=true;vm.Status=label;
         try{await run(job.Token);if(vm.Status==label)vm.Status="Ready";}
         catch(Exception ex){Error(ex);}
-        finally{ListsButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=LaunchButton.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
+        finally{ListsButton.IsEnabled=Body.IsEnabled=Paths.IsEnabled=BatchButton.IsEnabled=true;Progress.IsIndeterminate=false;Cancel.IsEnabled=false;busy=false;}
     }
     void Stop(object sender,RoutedEventArgs e){job.Cancel();thumbs.Cancel();}
     async void BrowsePac(object sender,RoutedEventArgs e){
@@ -180,7 +180,7 @@ public partial class MainWindow:Window
         if(previousFolderMode)folderPath=GamePath.Text;else installPath=GamePath.Text;
         previousFolderMode=FolderMode;
         lastRoster=null;
-        CopyHint.Text="Launch Game uses this export directly. You can also copy its contents into Ultimate No Mercy.";
+        CopyHint.Text="Copy the contents of the export folder into your Ultimate No Mercy installation before playing.";
         GamePath.Text=FolderMode?folderPath:installPath;
         GamePath.IsReadOnly=FolderMode;
         BrowseDestination.IsEnabled=!FolderMode;

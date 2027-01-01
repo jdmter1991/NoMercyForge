@@ -48,7 +48,7 @@ Open **Export wrestlers…**, check the desired rows and confirm. **Separate sou
 
 ## Play after export
 
-Open NoMercyForge.exe and click **Launch Game**. Leave the ISO field empty. Forge detects a game installed above its folder or asks for the initialized game directory. It remembers your selection. **Ultimate No Mercy folder** plays installed files. **Forge export folder** stages that export for the session, keeping installed files intact. If a native catalog is already installed, play it directly or use a clean game for a different portable roster.
+For **Ultimate No Mercy folder**, the export is already installed. For **Forge export folder**, copy its contents into the game directory first. Start **Ultimate No Mercy.exe** directly. Forge can stay closed.
 
 ## Game compatibility
 
@@ -73,7 +73,7 @@ The V2 format needs one indexed collection. Keep other indexed HD packs separate
 
 ### Compatibility
 
-Forge detects the capability string in the selected executable. V2 stores all wrestler data under wrestlers. Legacy V1 uses its original external index. Unmodified 0.88.1 retains the stock path and its 14-outfit and 24-piece startup limits. Use **Launch Game** for the stock compatibility helper. The fork is independent of the upstream project.
+Forge detects the capability string in the selected executable. V2 stores all wrestler data under wrestlers. Legacy V1 uses its original external index. Unmodified 0.88.1 retains the stock path and its 14-outfit and 24-piece startup limits. Use the HD engine for expanded roster and media support. The fork is independent of the upstream project.
 
 Stock 0.88.1 can register 14 HD outfits and 24 entrance pieces at startup. Check the active count after export. Additional selected models stay under `wrestlers/Forge/_extra` and cannot be selected in that session. To prioritize a wrestler, export that wrestler again before launching. The helper cannot raise engine limits.
 For stock or temporary portable sessions, Forge minimizes while you play. It loads the exported HD outfits at startup for stock 0.88.1 and handles exported entrance media automatically. Native clients play the exported catalog themselves. Keep the initialized game files and exported assets. Source discs are only needed for new conversions.

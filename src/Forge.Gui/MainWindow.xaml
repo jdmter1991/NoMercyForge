@@ -190,11 +190,11 @@
       <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0C121C">
         <StackPanel Margin="36,24" MaxWidth="1000" HorizontalAlignment="Stretch">
           <TextBlock Text="WWF Backlash  /  Custom CAWs" FontSize="26" FontWeight="Bold" Foreground="#F6F8FD"/>
-          <TextBlock Text="Restore 14 CAWs from your encrypted Preview 6 pack. Forge backs up the save and affected GLideN64 files first." TextWrapping="Wrap" Foreground="#A9BED7" Margin="0,6,0,18"/>
+          <TextBlock Text="Use Preview 6 parts for all 14 CAWs. No texture pack or password needed. Start Preview 6 once to initialize a missing save." TextWrapping="Wrap" Foreground="#A9BED7" Margin="0,6,0,18"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="PickProject">Choose folder…</Button><Button DockPanel.Dock="Right" Click="RefreshProject" Margin="6,0">Refresh</Button><TextBox Name="ProjectRoot" IsReadOnly="True" Padding="8"/></DockPanel>
           <TextBlock Text="Preview 6 ROM" Foreground="#77EAD0" Margin="0,12,0,4"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="ProjectBrowse" Tag="rom">Browse…</Button><TextBox Name="ProjectRom" IsReadOnly="True" Padding="8"/></DockPanel>
-          <TextBlock Text="Portable Preview 6 pack" Foreground="#77EAD0" Margin="0,12,0,4"/>
+          <TextBlock Text="Optional private texture pack" Foreground="#77EAD0" Margin="0,12,0,4"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="CaptureProject" ToolTip="Only use on a populated Preview 6 installation. Existing packs are never overwritten.">Create pack from this save…</Button><TextBlock Name="ProjectPack" TextWrapping="Wrap" Foreground="White"/></DockPanel>
           <TextBlock Text="Destination  /  Preview 6 FlashRAM" Foreground="#77EAD0" Margin="0,12,0,4"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="ProjectBrowse" Tag="target">Browse…</Button><Button DockPanel.Dock="Right" Click="StartProject" Margin="6,0">Start Preview 6</Button><TextBox Name="ProjectTarget" IsReadOnly="True" Padding="8"/></DockPanel>
@@ -205,7 +205,8 @@
             <TextBlock Foreground="#D2E0F4" Margin="0,6,0,0" Text="07–14    Hollywood Hogan · Scott Steiner · Sting · Warrior · Brock Lesnar · Randy Orton · Leviathan · The Prototype"/></StackPanel>
           </Border>
           <StackPanel Orientation="Horizontal">
-          <Button Name="ProjectExport" Background="#77EAD0" Foreground="#09241F" Click="ExportProject" Padding="20,10">Export 14 CAWs and textures</Button></StackPanel>
+          <Button Click="ExportNativeProject" Background="#77EAD0" Foreground="#09241F" Padding="20,10" Margin="0,0,10,0">Export 14 native CAWs</Button>
+          <Button Name="ProjectExport" Background="#77EAD0" Foreground="#09241F" Click="ExportProject" Padding="20,10">Use private pack…</Button></StackPanel>
           <TextBlock Name="ProjectInfo" Margin="0,16" Foreground="#FFCE76" TextWrapping="Wrap"/>
         </StackPanel>
       </ScrollViewer>

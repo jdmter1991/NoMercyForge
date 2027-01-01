@@ -92,6 +92,8 @@ With the HD engine installed, choose **Ultimate No Mercy folder**, open **Export
 
 This correction uses the base Rev 1 roster with no optional packs and the default or Forge-managed page layout. It needs an initialized game folder. Custom page layouts are preserved. If adding a pack that enables Big Show, re-export against that installation before playing so the original slot can serve Big Show again. Keep a backup of your game folder before changing packs. For portable exports, select the matching game first and include the generated select_pages.json when copying the collection.
 
+Replacements inherit the original No Mercy slot's moves and CPU profile by default, including shared Types and the Ministry Undertaker alternate. To change combat settings, opt in under **Moves + CPU**. New additions retain their individual presets.
+
 For shared slots, check the Type number in the export list. Select the desired wrestlers together. Jim Ross and Jerry Lawler share a box with Pat Patterson and Gerald Brisco. Ivory keeps Jacqueline available, and Debra uses Terri's alternate Types. Michael Cole from HCTP uses Earl Hebner's fourth Type. Unmatched members keep their stock looks. If upgrading a 0.6.0 collection, select the shared slot's main wrestler along with the alternate members you want to replace.
 
 ## Native folder export
@@ -297,13 +299,17 @@ For a ring layout such as SmackDown! 0000 or RAW 0004, choose **Export arena fol
 
 ## Personal Backlash lists
 
-Open **Export saved lists → Custom CAWs**. For the six personal wrestlers alone, leave slots 1–6 checked and deselect 7–14. Forge includes the recipes. An existing `Lists/Backlash Custom.json` takes priority for matching slots. Back up this folder before upgrading. Keep the Rev 1 and Backlash ROMs locally.
+Open **Export saved lists → Custom CAWs**. For the six personal wrestlers alone, leave slots 1–6 checked and deselect 7–14. Forge includes the recipes. An existing `Lists/Backlash Custom.json` supplies matching personal slots. Slots 7–14 use the Preview 6 appearance selections by default. Back up this folder before upgrading. Keep the Rev 1 and Backlash ROMs locally.
 
 For the standalone lists you can start with an empty source path. Choose an initialized Ultimate No Mercy folder or export to a folder and copy its **wrestlers** directory into the game. Direct export adds a Backlash page when the default layout has room. A folder copy uses the game's own handling of unlisted folders. Restart the game to load changes. Keep the normal game ROM installed.
 
 Each numbered folder includes a native costume, portrait and move data. Available custom textures are enabled per wrestler in **hires**. Leave the game's texture packs enabled. Forge keeps entrance-only clothing under game control so the walkout gear clears at the bell. CAWs with no entrance gear keep their ring look. Re-export older native lists to apply the change. Lists containing a rendered ring portrait show it in the roster and **Edit CAW**. Forge exports both a 256×256 PNG and a native 64×64 portrait using that same look. Older lists keep their saved base portraits. **Edit CAW** edits names, measurements and move slots. Use **Save as** to keep a separate list. Moves unavailable in the stock game may be substituted or omitted.
 
 Mixed PS2 lists still require the corresponding discs and HD engine. Keep PS2 and original versions of the same numbered CAW in separate destinations.
+
+### Optional community textures
+
+The Ultimate No Mercy exporter reads a local `Lists/CommunityLooks.json` beside the application. This optional set uses Jay S’s No Mercy artwork for Hogan, Lesnar, Orton and Cena, plus local Leviathan artwork. Move the file out of Lists to use ROM-only looks. Sting, Steiner and Warrior use their Preview 6 parts either way. The standalone Project64 native export uses ROM parts only.
 
 ### Private Backlash textures
 
@@ -315,20 +321,22 @@ Copy `Lists/Backlash.forgepack` to the same location in Forge on another PC. Sup
 
 Keep WWF No Mercy USA Rev 1 in the game's `roms` folder. Add your own Backlash Preview 6 or 3 ROM alongside it with Backlash in its filename. The HD engine with Backlash support imports compatible Create a Superstar parts at startup. Backlash is an additional source. The base game and its saves stay in place.
 
-For all 14 slots, choose **Custom CAWs** and unlock the private pack. A Backlash ROM alone cannot supply the private texture replacements. For the six personal slots alongside PS2 wrestlers, use **Vanilla replacements with custom additions**. Verify the detected ROM before export. Preview 6 is preferred when both revisions are available.
+For all 14 slots, choose **Custom CAWs** with Preview 6 selected. The native designs use ROM parts without a texture pack or password. Slot 7 has four Hogan Types in order. Black nWo tights, nWo shirt and jeans, red and yellow tights, then Hulkamania shirt and jeans. Unlock a private pack only to use its replacement models and textures. For the six personal slots alongside PS2 wrestlers, use **Vanilla replacements with custom additions**. Verify the detected ROM before export. Preview 6 is preferred when both revisions are available.
 
 For **Vanilla replacements with custom additions**, optionally enable **Backlash menu music** and export directly to the game. This reads Preview 6 or 3 locally and writes `music/14.wav`. Keep the option off for the normal menu. Re-export the full list with the option off to remove Forge's unchanged override. This does not change entrance themes. Other Backlash revisions are unverified. Custom arenas, championships and story mode are outside this importer.
 
 ## Project64 and WWF Backlash
 
-The personal 0.6.15 build uses **Lists/Backlash-P6.forgepack**. This private file contains 14 Preview 6 costume and move records and their installed Forge textures. Keep it separate from **Backlash.forgepack**, which belongs to Ultimate No Mercy. Neither pack is part of the application download.
+For ROM-only costumes, open the **Project64** tab, choose Preview 6 and start it once if the save is missing. Close the emulator and refresh the save path. **Export 14 native CAWs** backs up the save and disables GLideN64 replacement textures for Preview 6, including unrelated replacements for this game. It leaves the texture files in place.
+
+The optional private route uses **Lists/Backlash-P6.forgepack**. This private file contains 14 Preview 6 costume and move records and their installed Forge textures. Keep it separate from **Backlash.forgepack**, which belongs to Ultimate No Mercy. Neither pack is part of the application download.
 
 ### Restore on another PC
 
 1. Extract the Preview 6 build into a writable folder. Put **Backlash-P6.forgepack** in **Lists** beside NoMercyForge.exe. Keep the pack and its password backed up.
-2. Install Project64 with GLideN64. Open **Tools → Private → Project64** and unlock the encrypted pack, confirm the detected folder or use **Choose folder**, and select the original WWF Backlash Preview 6 USA .z64 ROM.
+2. Install Project64 with GLideN64. Open the **Project64** tab, confirm the detected folder or use **Choose folder**, and select the original WWF Backlash Preview 6 USA .z64 ROM.
 3. Check the detected save location. If the save is absent, a pack with a fresh Preview 6 starter can create it directly in Project64’s standard Save folder. With a custom save location or a pack without a starter, use **Start Preview 6**, reach the main menu, close the emulator and verify the detected file. Browse explicitly if multiple saves exist.
-4. Keep Project64 closed. Choose **Export 14 CAWs and textures** while unlocked. Leaving the tab locks it again. Confirm creation or update. Existing saves never use the starter. Forge updates slots 1–14, preserves other slots and progress, backs up changed files under **Forge backups** and installs GLideN64 textures.
+4. Keep Project64 closed. Choose **Use private pack…** while unlocked. Leaving the tab locks it again. Confirm creation or update. Existing saves never use the starter. Forge updates slots 1–14, preserves other slots and progress, backs up changed files under **Forge backups** and installs GLideN64 textures.
 5. Start from the ROM with high-resolution textures enabled. Loading an older save state can bring back the previous roster. No earlier ROM, save, texture dumps, PS2 ISOs or Ultimate No Mercy installation are required.
 
 ### Capture a new pack after edits

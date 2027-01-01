@@ -4,6 +4,7 @@
 !Directory.Build.props
 !*.md
 !*.csproj
+!src/Forge.Core/NativeSelections.json
 !*.cs
 !*.ps1
 !*.xaml

@@ -12,7 +12,7 @@ public partial class MainWindow {
         var input=new PasswordBox{Margin=new Thickness(0,12,0,12),Padding=new Thickness(8)};
         var ok=new Button{Content=create?"Create pack":"Unlock",IsDefault=true,Padding=new Thickness(12,7,12,7)};
         var pane=new StackPanel{Margin=new Thickness(20)};
-        pane.Children.Add(new TextBlock{Text=create?"Choose a password (10+ characters)":"Enter the selected pack�s password",Foreground=System.Windows.Media.Brushes.White});
+        pane.Children.Add(new TextBlock{Text=create?"Choose a password (10+ characters)":"Enter the selected pack’s password",Foreground=System.Windows.Media.Brushes.White});
         pane.Children.Add(input);pane.Children.Add(ok);
         var dialog=new Window{Title="Project64 texture pack",Owner=this,Width=360,SizeToContent=SizeToContent.Height,
             Background=System.Windows.Media.Brushes.MidnightBlue,WindowStartupLocation=WindowStartupLocation.CenterOwner,
@@ -37,7 +37,7 @@ public partial class MainWindow {
         ProjectTarget.Text=Project64Export.Find(root);
         TexturePath.Text=Project64Export.Textures(root);
         ProjectInfo.Text=ProjectTarget.Text==""?"Multiple saves found. Browse to the one you want.":
-          !File.Exists(ProjectTarget.Text)?"Missing save. Export will create it from the portable starter. Keep Project64 closed.":
+          !File.Exists(ProjectTarget.Text)?"Start Preview 6 once, wait for the menu, close it and refresh. Private packs with a starter can also create a save.":
           new FileInfo(ProjectTarget.Text).Length>=99200?
           "Close Project64 before export. Load the game normally afterwards, without a save state.":
           "Start Preview 6, wait for the main menu, close Project64 and click Refresh.";
@@ -79,12 +79,25 @@ public partial class MainWindow {
         }catch(Exception ex){ProjectInfo.Text=ex.Message;}
     }
     async void CaptureProject(object sender,RoutedEventArgs e){
-        if(MessageBox.Show(this,"Create a portable private pack from slots 1–14 and the installed Forge textures? Use the populated Preview 6 save on the original PC.\n\n"+ProjectTarget.Text,"Create Preview 6 pack",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(MessageBox.Show(this,"Create a portable private pack from slots 1â€“14 and the installed Forge textures? Use the populated Preview 6 save on the original PC.\n\n"+ProjectTarget.Text,"Create Preview 6 pack",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var root=ProjectRoot.Text;var rom=ProjectRom.Text;var target=ProjectTarget.Text;var pass=PackPassword(true);if(pass==null)return;
         var starter=new OpenFileDialog{Title="Optional clean Preview 6 starter with no progress (Cancel to omit automatic save creation)",Filter="Preview 6 FlashRAM|*.fla"};
         string? empty=starter.ShowDialog(this)==true?starter.FileName:null;
-        ProjectTab.IsEnabled=false;ProjectInfo.Text="Capturing Preview 6 slots and textures…";
+        ProjectTab.IsEnabled=false;ProjectInfo.Text="Capturing Preview 6 slots and texturesâ€¦";
         try{ProjectInfo.Text=await Task.Run(()=>Project64Export.Capture(root,rom,target,pass,empty));}
+        catch(Exception ex){ProjectInfo.Text=ex.Message;}
+        finally{ProjectTab.IsEnabled=true;}
+    }
+    async void ExportNativeProject(object sender,RoutedEventArgs e){
+        var root=ProjectRoot.Text;var rom=ProjectRom.Text;var target=ProjectTarget.Text;
+        if(!File.Exists(target)){
+            ProjectInfo.Text="Select a Preview 6 save or click Start Preview 6, wait for the menu, close it and refresh.";
+            return;
+        }
+        if(MessageBox.Show(this,"Back up this save and replace CAW slots 1–14 with the native designs? This turns off GLideN64 replacement textures for Preview 6 and keeps the texture files.\n\n"+target,
+            "Preview 6 native CAWs",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        ProjectTab.IsEnabled=false;
+        try{ProjectInfo.Text=await Task.Run(()=>Project64Export.InstallNative(root,rom,target));}
         catch(Exception ex){ProjectInfo.Text=ex.Message;}
         finally{ProjectTab.IsEnabled=true;}
     }
@@ -102,9 +115,9 @@ public partial class MainWindow {
         var pass=PackPassword(false);if(pass==null)return;
         var create=!File.Exists(target);
         var prompt=create?"Create a new Preview 6 save with 14 CAWs and install their private textures?":
-            "Update slots 1–14 in the existing Preview 6 save and install their private textures? Other progress is kept. Changed files are backed up.";
+            "Update slots 1â€“14 in the existing Preview 6 save and install their private textures? Other progress is kept. Changed files are backed up.";
         if(MessageBox.Show(this,prompt+"\n\n"+target,"Project64 export",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        ProjectTab.IsEnabled=false;ProjectInfo.Text="Checking save records and texture pack…";
+        ProjectTab.IsEnabled=false;ProjectInfo.Text="Checking save records and texture packâ€¦";
         try{ProjectInfo.Text=await Task.Run(()=>Project64Export.Install(root,rom,target,pass,create,pack));}
         catch(Exception ex){ProjectInfo.Text=ex.Message;}
         finally{ProjectTab.IsEnabled=true;}

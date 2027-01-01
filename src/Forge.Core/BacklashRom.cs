@@ -62,7 +62,7 @@ public sealed partial class BacklashRom {
     bool ValidTable()=>table>=0 && table+4*(Count+1)<=data.Length && D(data,table)==1 && D(data,table+4)>1 && D(data,table+4)<0x10000;
     byte[] Part(int id){
         if(cache.TryGetValue(id,out var found))return found;
-        Require(id>=1 && id<=Count && Source.Value.Hashes.ContainsKey(id),"Unknown Backlash part "+id);
+        Require(id>=1 && id<=Count && (version==Preview6 || Source.Value.Hashes.ContainsKey(id)),"Unknown Backlash part "+id);
         int off=table+4*(id-1),start=D(data,off),end=D(data,off+4)&~1;
         Require(start>=0 && end>start && end<=data.Length-origin && end-start<=131072,"Bad Backlash part range "+id);
         var raw=data.AsSpan(origin+(start&~1),end-(start&~1));
@@ -71,24 +71,94 @@ public sealed partial class BacklashRom {
             Require(raw.Length>=4 && D(data,origin+(start&~1)) is >0 and <=65536,"Invalid packed Backlash part.");
             part=HoganChain.Expand(raw,D(data,origin+(start&~1)));
         }else part=raw.ToArray();
-        Require((version==Preview6 && id is >=8595 and <=8606) || string.Equals(Convert.ToHexString(SHA256.HashData(part)),Source.Value.Hashes[id],StringComparison.OrdinalIgnoreCase),
+        Require(version==Preview6 || string.Equals(Convert.ToHexString(SHA256.HashData(part)),Source.Value.Hashes[id],StringComparison.OrdinalIgnoreCase),
             $"Backlash part {id} differs from Preview 3. Use a matching ROM.");
         return cache[id]=part;
     }
     StockRecords? stock;
     public BacklashModel Resolve(ListPick row){
         var c=row.Caw!;
-        var r=Source.Value.Recipes[c.Slot];
+        var result=ResolveType(c, c.Slot);
+        if(c.Slot==7){
+            // Extra recipe keys describe costumes, never extra roster slots.
+            byte[] Look(int i)=>NativeSelection.Get(7).Types[i].Skip(32).Take(38).Select(x=>checked((byte)x)).ToArray();
+            result=result with{Alternate=ResolveType(c,15),AlternateLook=Look(1),
+                MoreTypes=[(ResolveType(c,16),Look(2)),(ResolveType(c,17),Look(3))]};
+            result.Validate();
+        }
+        return result;
+    }
+    BacklashModel ResolveType(CustomFighter c,int recipeKey){
+        var r=Source.Value.Recipes[recipeKey];
         byte[] model=new byte[624];
         foreach(var layer in r.Body.Concat(r.Layers))
             for(int j=1;j<layer.Length;j++)BinaryPrimitives.WriteUInt16BigEndian(model.AsSpan(layer[0]+2*(j-1)),checked((ushort)layer[j]));
         foreach(var pair in r.Flags)model[pair[0]]=checked((byte)pair[1]);
+        Dictionary<string,byte[]>? movement=null;
+        if(c.Slot>=7){
+            Require(version==Preview6,"Choose Preview 6 for the native wrestler designs.");
+            var choice=NativeSelection.Get(c.Slot);
+            movement=ReadMovement(choice.Style);
+        }
         var parts=r.PartIds.Select(Part).ToArray();
         stock??=StockRecords.Discover(Path.Combine(game,"roms"))??throw new InvalidDataException("Choose the initialized game with its USA Rev 1 ROM for CAW base moves.");
         var moves=stock.Get("the_rock")!;
-        var icon=Portrait(c,r,model);
+        // Work on copies so the decoded ROM parts remain reusable by other CAWs.
+        if(recipeKey==8){
+            int index=r.Fields.Single(f=>f[0]==592)[1];
+            Require(r.PartIds[index]==8063 && parts[index].Length==1032,"Unexpected Steiner beard layout.");
+            var beard=parts[index]=parts[index].ToArray();
+            int blond=r.Fields.Single(f=>f[0]==594)[1];
+            Require(r.PartIds[blond]==8064 && parts[blond].Length>=32,"Unexpected Steiner beard palette.");
+            var tint=parts[blond]=parts[blond].ToArray();
+            // Muted blond stubble around the darker chin. Preserve transparency.
+            ReadOnlySpan<ushort> stubble=[0xce2b,0xb561,0xa4dd,0x9397];
+            for(int i=0;i<stubble.Length;i++)
+                BinaryPrimitives.WriteUInt16BigEndian(tint.AsSpan(i*2),stubble[i]);
+            // CI4, 32 pixels wide. Start below the lip, widen over the
+            // chin, then taper at the seam. Keep the blond sides intact.
+            ReadOnlySpan<byte> center = [6, 8, 9, 9, 10, 10, 9, 10, 10, 10, 9, 7];
+            ReadOnlySpan<byte> edge =   [0, 0, 5, 6, 7, 8, 9, 9, 8, 7, 5, 0];
+            for(int row=0;row<center.Length;row++){
+                int pos=8+16*(51+row)+7;
+                int inner=center[row], outer=edge[row];
+                beard[pos]=(byte)((outer==0 ? beard[pos]&0xf0 : outer<<4)|inner);
+                beard[pos+1]=(byte)((inner<<4)|(outer==0 ? beard[pos+1]&0x0f : outer));
+            }
+        }
+        // Preview 6 black is selector 7. Rev 1 uses the identical palette
+        // at selector 5 and treats selector 7 as red for the side hair.
+        if(c.Slot>=7 && model[598]==7)model[598]=5;
+        if(recipeKey==9){
+            foreach(int index in r.Fields.Where(f=>f[0] is >=408 and <=424).Select(f=>f[1]).Distinct()){
+                Require(r.PartIds[index] is 7849 or 7851,"Unexpected glove part.");
+                var glove=parts[index]=parts[index].ToArray();
+                for(int i=0;i<16;i++){
+                    int col=U(glove,2*i);
+                    if((col&1)==0)continue;
+                    int v=(col>>11)/2;
+                    BinaryPrimitives.WriteUInt16BigEndian(glove.AsSpan(i*2),(ushort)((v<<11)|(v<<6)|((v+1)<<1)|1));
+                }
+                glove.AsSpan(32).Clear();
+            }
+            // Preview 6 long tights have a brown untinted base. Resolve the
+            // black swatch for every panel, preserving alpha and shading.
+            foreach(int index in r.Fields.Where(f=>f[0] is 224 or 228 or 256 or 260 or 276 or 280).Select(f=>f[1]).Distinct()){
+                Require(r.PartIds[index] is 6272 or 6274 or 6276,"Unexpected Sting tights.");
+                var palette=parts[index]=parts[index].ToArray();
+                for(int i=0;i<8;i++){
+                    int v=7-i;
+                    BinaryPrimitives.WriteUInt16BigEndian(palette.AsSpan(i*2),(ushort)((v<<11)|(v<<6)|((v+1)<<1)|1));
+                }
+                // Disable recolouring for this private copy of the palette.
+                for(int i=32;i<palette.Length;i++)palette[i]=0;
+            }
+        }
+        var gear=Gear(recipeKey);
+        if(gear!=null)(r,parts)=ApplyGear(recipeKey,r,model,parts,gear);
+        var icon=Portrait(c,r,model,parts);
         var result=new BacklashModel(model,r.Fields,parts,Unm.Portrait(icon),Convert.ToHexString(moves,0,184),
-            LiveBytes:r.Live.Length==0?null:r.Live,PortraitRgba:icon.Rgba);
+            LiveBytes:r.Live.Length==0?null:r.Live,PortraitRgba:icon.Rgba){Movement=movement};
         result.Validate();return result;
     }
 }

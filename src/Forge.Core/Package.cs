@@ -87,7 +87,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         int video=record[318];
         return video<120 && video!=64?video:null;
     }
-    public static Package Create(Catalog c,Entry e,string? donor=null,string? replace=null,bool alternatives=true,float? pelvis=null,bool theme=true,bool video=true,CancellationToken cancel=default,string? belt=null,bool useSymSize=false,bool folderLooks=false)
+    public static Package Create(Catalog c,Entry e,string? donor=null,string? replace=null,bool alternatives=true,float? pelvis=null,bool theme=true,bool video=true,CancellationToken cancel=default,string? belt=null,bool useSymSize=false,bool folderLooks=false,PlayStyle? inheritedStyle=null)
     {
         Require(c.Reviewed && e.Kind=="Wrestler" && e.Length>0,"Only verified disc wrestlers can target UNM");
         bool hogan=IsHogan(e);
@@ -110,7 +110,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         string person=Candidate(e);
         bool shared=folderLooks && replace!=null && SharedSlots.Host(person)==replace;
         Require(replace==null || replace==person || shared,"Upgrade target differs from the reviewed source identity");
-        var fight=FightPlan.Review(c,e,donor,replace!=null);
+        var fight=FightPlan.Review(c,e,donor,replace!=null,inheritedStyle);
         Require(!hogan || !fight.Options.SourceMoves || fight.Options.BootLegDrop!=true || fight.ChainActive,
             "Big Boot → Leg Drop requires your verified No Mercy USA Rev 1 ROM.");
         Require(fight.Options.Custom==null || fight.Packed!=null,
@@ -126,7 +126,7 @@ public sealed record Package(string Identity, string Donor, string? Replace, Dic
         if(folderLooks && entries.Length>1 && entries.SingleOrDefault(x=>x.MinistryLook) is Entry dark){
             // A native family can switch audio as well as video. Keep the two profiles
             // together on the select screen, each with its own media and portrait.
-            ministry=Create(c,dark,donor,null,false,pelvis,theme,video,cancel,belt,useSymSize,false);
+            ministry=Create(c,dark,donor,null,false,pelvis,theme,video,cancel,belt,useSymSize,false,replace!=null?fight.Options:null);
             entries=entries.Where(x=>!x.MinistryLook).ToArray();
             e=entries[0];
         }

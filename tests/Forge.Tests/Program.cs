@@ -21,7 +21,27 @@ internal static class Program
                 Check(list.Items.Single(i=>i.Name=="John Cena").DisplayName=="The Prototype" &&
                       list.Items.Single(i=>i.Name=="Batista").DisplayName=="Leviathan","OVW export identities");
                 var all=SavedRoster.BacklashOnly();
-                Check(all.RequiresPrivatePack && !list.RequiresPrivatePack,"private pack gating");
+                Check(!all.RequiresPrivatePack && !list.RequiresPrivatePack,"native designs require no private pack");
+                Check(all.Items.Skip(6).Select(i=>string.Join(",",i.Caw!.Abilities.Skip(42))).Distinct().Count()==8,"individual CAW CPU logic");
+                byte[] NativeLook(int slot)=>Convert.FromHexString(all.Items.Single(x=>x.Caw!.Slot==slot).Caw!.Appearance);
+                Check(NativeLook(7)[12..17].SequenceEqual(new byte[]{145,28,1,0,40}),"Hollywood Hogan face and beard");
+                Check(NativeLook(9)[13..18].SequenceEqual(new byte[]{34,7,13,0,7}),"Sting hair and Phantom paint");
+                Check(NativeLook(9)[5]==7,"Sting black top with white trim");
+                Check(NativeLook(8)[8]==2 && NativeLook(8)[17]==0 && NativeLook(9)[8]==23,"Steiner shades and Sting coat are entrance only");
+                Check(NativeLook(8)[2]==13 && NativeLook(8)[3]==3 && NativeLook(8)[4]==1,"Steiner striped short tights");
+                Check(NativeLook(8)[33]==0,"Steiner has no tattoo layers");
+                Check(NativeLook(8)[12]==97,"Steiner face matches vanilla Male 79");
+                Check(NativeLook(10)[17]==6,"Warrior butterfly paint");
+                using(var stream=typeof(SavedRoster).Assembly.GetManifestResourceStream("Forge.NativeSelections.json")!)
+                using(var data=System.Text.Json.JsonDocument.Parse(stream)){
+                    var types=data.RootElement[6].GetProperty("Types");
+                    Check(types.EnumerateArray().Select(t=>t[34].GetInt32()).SequenceEqual(new[]{22,63,22,63}),"Hogan tights and jeans order");
+                    Check(types.EnumerateArray().Select(t=>t[67].GetInt32()).SequenceEqual(new[]{4,4,6,6}),"Hogan bandana order");
+                    for(int i=6;i<14;i++){
+                        var look=data.RootElement[i].GetProperty("Types")[0].EnumerateArray().Skip(32).Take(38).Select(x=>x.GetByte());
+                        Check(NativeLook(i+1).SequenceEqual(look),"native selection parity");
+                    }
+                }
                 all.Validate();
                 Check(all.Items.Select(i=>i.Caw!.Slot).SequenceEqual(Enumerable.Range(1,14)) && !all.Titles && !all.BacklashMusic,"Backlash Only slots");
                 var roster=BacklashRom.Bundled;
@@ -130,7 +150,7 @@ internal static class Program
                 "Individual entrance motions for "+name);
             Check(slots[70][0].GetInt32()==front && slots[81][0].GetInt32()==back &&
                 slots[finish][0].GetInt32()==move && slots[finish][3].GetInt32()==1 &&
-                slots[228][0].ValueKind==JsonValueKind.Number && new ExportEdits().Style(member,true).SourceLogic,
+                slots[228][0].ValueKind==JsonValueKind.Number && new ExportEdits().Style(member,false).SourceLogic && !new ExportEdits().Style(member,true).SourceLogic,
                 "Individual signature and taunt slots for "+name);
         }
         var plans=new HashSet<string>();
@@ -139,7 +159,10 @@ internal static class Program
             var member=new Entry(id,"","",id,0,1,name,"Wrestler",""){Hctp=id=="5000"};
             var edits=new ExportEdits();
             var defaults=edits.Style(member,true);
-            Check(defaults.SourceMoves && defaults.SourceLogic,"Individual defaults for "+name);
+            Check(!defaults.SourceMoves && !defaults.SourceLogic,"Stock replacement defaults for "+name);
+            Check(edits.Style(member,false).SourceMoves && edits.Style(member,false).SourceLogic,"Additions retain individual defaults for "+name);
+            edits.UseSourceOnMatches=true;
+            Check(edits.Style(member,true).SourceMoves && edits.Style(member,true).SourceLogic,"Optional individual style for "+name);
             var plan=NewMoves.Suggest(member);
             Check(plan.Overrides>=7 && plans.Add(plan.Moves!),"Distinct slots for "+name);
             edits.SetStyle(member,true,new(false,false,null));

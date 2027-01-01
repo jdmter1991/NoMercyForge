@@ -178,10 +178,22 @@ public static class Project64Export {
     }
     public static string? Rom(string root)=>Directory.EnumerateFiles(root,"*.z64").FirstOrDefault(IsSix);
     public static string Install(string root,string rom,string target,string password,bool create=false,string? packPath=null){
+        return InstallSelected(root,rom,target,password,create,packPath,false);
+    }
+    public static string InstallNative(string root,string rom,string target)=>
+        InstallSelected(root,rom,target,"",false,null,true);
+
+    static Portable Selections(){
+        var rows=Enumerable.Range(1,Count).Select(NativeSelection.Get).ToArray();
+        return new Portable(Format,rows.SelectMany(x=>x.Types).SelectMany(x=>x).Select(x=>checked((byte)x)).ToArray(),
+            rows.SelectMany(x=>Convert.FromHexString(x.Profile)).ToArray(),new(),null);
+    }
+
+    static string InstallSelected(string root,string rom,string target,string password,bool create,string? packPath,bool native){
         CheckInstall(root,rom,target);
         packPath??=PackPath;
-        Require(File.Exists(packPath),"Select an encrypted Preview 6 pack.");
-        var pack=Decode(File.ReadAllBytes(packPath),password);
+        Require(native || File.Exists(packPath),"Select an encrypted Preview 6 pack.");
+        var pack=native?Selections():Decode(File.ReadAllBytes(packPath),password);
         if(create)CheckNewTarget(root,target);
         else Require(File.Exists(target),"Save missing. Refresh before creating a new one.");
         var before=create ? pack.Starter??throw new InvalidDataException("This pack has no starter. Start Preview 6 once, reach the menu and close Project64.") : File.ReadAllBytes(target);
@@ -189,7 +201,7 @@ public static class Project64Export {
 
         string textures=Textures(root);
         var plugin=Path.Combine(root,"Plugin","GFX","GLideN64");
-        Require(File.Exists(Path.Combine(plugin,"GLideN64.dll")),"GLideN64 is required.");
+        Require(native || File.Exists(Path.Combine(plugin,"GLideN64.dll")),"GLideN64 is required.");
         var ini=Path.Combine(plugin,"GLideN64.custom.ini");
         var lines=File.Exists(ini)?File.ReadAllLines(ini).ToList():new List<string>();
         var section="["+Uri.EscapeDataString(Title.ToUpperInvariant())+"]";
@@ -203,9 +215,12 @@ public static class Project64Export {
                 if(lines[k].TrimStart().StartsWith(prefix,StringComparison.OrdinalIgnoreCase)){lines[k]=prefix+value;return;}
             lines.Insert(k,prefix+value);
         }
-        Set("txHiresEnable","1");Set("txHiresFullAlphaChannel","1");
+        Set("txHiresEnable",native?"0":"1");
+        if(!native){
+        Set("txHiresFullAlphaChannel","1");
         Set("txPath",Path.Combine(plugin,"hires_texture").Replace('\\','/'));
         Set("txCachePath",Path.Combine(plugin,"cache").Replace('\\','/'));
+        }
         var backup=Path.Combine(root,"Forge backups",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6]);
         Directory.CreateDirectory(backup);
         var writes=new List<(string path,byte[]? data)>();
@@ -214,8 +229,8 @@ public static class Project64Export {
         int count=writes.Count;
         Require(writes.Select(p=>p.path).Distinct(StringComparer.OrdinalIgnoreCase).Count()==count,"Conflicting texture names.");
         var cache=Path.Combine(plugin,"cache");
-        if(Directory.Exists(cache))foreach(var path in Directory.GetFiles(cache,Title+"_HIRESTEXTURES.*"))writes.Add((path,null));
-        writes.Add((ini,Encoding.UTF8.GetBytes(string.Join("\r\n",lines)+"\r\n")));
+        if(!native && Directory.Exists(cache))foreach(var path in Directory.GetFiles(cache,Title+"_HIRESTEXTURES.*"))writes.Add((path,null));
+        if(!native || File.Exists(Path.Combine(plugin,"GLideN64.dll")))writes.Add((ini,Encoding.UTF8.GetBytes(string.Join("\r\n",lines)+"\r\n")));
         writes.Add((target,save));
         var done=new Stack<(string file,string? previous)>();
         try{
@@ -254,6 +269,7 @@ public static class Project64Export {
             }
             throw;
         }
+        if(native)return $"14 Preview 6 CAWs installed using ROM parts only. Backup folder: {backup}";
         return (create?"Created a new save. ":"Kept the existing save. ")+$"14 Preview 6 CAWs and {count} textures installed. Backup folder: {backup}";
     }
 }

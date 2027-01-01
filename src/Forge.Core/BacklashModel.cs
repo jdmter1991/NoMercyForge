@@ -9,6 +9,10 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
     BacklashModel? Alternate=null,Dictionary<string,byte[]>? Hires=null,byte[]? AlternateLook=null,
     int[]? LiveBytes=null,Dictionary<int,byte[]>? EntranceParts=null,byte[]? PortraitRgba=null)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Dictionary<string,byte[]>? Movement {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal (BacklashModel Model,byte[] Look)[] MoreTypes {get;init;}=[];
     // Final ring portrait, rendered with the personal list's own texture set.
     public Surface? RingPortrait()=>PortraitRgba is {Length:256*256*4} rgba
         ?new Surface("Backlash ring portrait",256,256,rgba):null;
@@ -19,6 +23,11 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
             "Incomplete Backlash model, portrait or moves.");
         Require(Parts is {Length:<=160} && Parts.All(p=>p is {Length:>0 and <=65536}) &&
             Fields is {Length:<=160},"Invalid Backlash parts.");
+        Require(MoreTypes.Length==0 || MoreTypes.Length==2 && Alternate!=null,"Invalid extra costumes.");
+        foreach(var type in MoreTypes){
+            Require(type.Look.Length==38 && type.Model.Alternate==null && type.Model.MoreTypes.Length==0,"Invalid extra costume.");
+            type.Model.Validate();
+        }
         if(Alternate!=null){
             Require(AlternateLook is {Length:38} && Alternate.Alternate==null && Alternate.Hires==null,"Invalid alternate costume.");
             Alternate.Validate();
@@ -41,7 +50,7 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
     // Byte 8 in the saved 38-field look is the stock +0x09 entrance selector.
     // The engine rebuilds the indicated parts when it clears that selector
     // at the bell. Never pin those bytes to a frozen entrance descriptor.
-    int[] SwitchBytes(int[] selector){
+    int[] SwitchBytes(int[] selector,int slot){
         int entrance=selector[8];
         var keep=new SortedSet<int>(LiveBytes??[]){0x254};
         void Range(int start,int count)=>keep.UnionWith(Enumerable.Range(start,count));
@@ -63,6 +72,12 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
                 Require(LiveBytes is {Length:>0},"This entrance outfit needs a resolved costume switch.");
                 break;
         }
+        // The long coat also installs a separate sunglasses overlay. For
+        // Sting, pin the bare face layer from the ring descriptor instead.
+        if(entrance==23 && slot==9)keep.ExceptWith(Enumerable.Range(0x18c,4));
+        // Steiner keeps only the silver glasses attached to the same coat.
+        // Leave the coat mesh and cloth fields pinned to his ring model.
+        if(entrance==23 && slot==8)return [0x18c,0x18d,0x18e,0x18f,0x254,0x257];
         return keep.ToArray();
     }
     // Music ID 0 alone falls back to RAW in stock Arcade. A folder theme
@@ -89,17 +104,22 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
         Require(c.Appearance is {Length:76} && c.Appearance.All(char.IsAsciiHexDigit),"Missing variant selector.");
         var look=Convert.FromHexString(c.Appearance).Select(b=>(int)b).ToArray();
         var other=AlternateLook?.Select(b=>(int)b).ToArray()??look;
+        var selectors=new[]{look,other}.Concat(MoreTypes.Select(t=>t.Look.Select(b=>(int)b).ToArray())).ToList();
+        if(selectors.Count==2)selectors.AddRange([look,look]);
         {
             // The stock look is used only to switch entrance pieces. Extended
             // Backlash head indices are unsafe in the stock parts tables.
-            foreach(var selector in new[]{look,other}){
+            foreach(var selector in selectors){
+                // Type 2 is the closest standalone entrance accessory in Preview 6.
+                // Rev 1 keeps the silver frame on the long-coat selector instead.
+                if(c.Slot==8 && selector[8]==2)selector[8]=23;
                 foreach(int i in new[]{12,13,14,15,16,17,33,35,36,37})selector[i]=0;
                 // Use a safe, explicitly entrance-free base for a static model.
                 // Its actual hair, face and clothing come from the descriptor.
                 if(selector[8]==0 && Alternate==null && LiveBytes==null)Array.Clear(selector);
                 selector[12]=1;selector[14]=2;
             }
-            profile["looks"]=JsonSerializer.SerializeToNode(new[]{look,other,look,look});
+            profile["looks"]=JsonSerializer.SerializeToNode(selectors);
         }
         void Put(string name,byte[] data)=>SmoothExport.Write(dir,name,data);
         if(EntranceParts!=null){
@@ -108,6 +128,7 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
         }
         profile["music"]=0;
         if(!nativeNone)Put("theme.wav",SilentEntrance());
+        if(Movement!=null)foreach(var pair in Movement)Put("moves/"+pair.Key,pair.Value);
         Put("wrestler.json",JsonSerializer.SerializeToUtf8Bytes(profile));
         Put("moves.json",JsonSerializer.SerializeToUtf8Bytes(new{slots=c.Moves,abilities=c.Abilities}));
         // The game uses a unique photo to associate a loaded body with its folder.
@@ -118,7 +139,7 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
         if(Hires!=null)foreach(var pair in Hires)Put("hires/"+pair.Key,pair.Value);
         var files=new List<string>();
         object Costume(BacklashModel data,string descriptor,int[] selector){
-            var keep=data.SwitchBytes(selector);
+            var keep=data.SwitchBytes(selector,c.Slot);
             Put("model/"+descriptor,data.Model);
             var fields=data.Fields.Where(f=>!keep.Contains(f[0]) && !keep.Contains(f[0]+1)).Select(f=>new[]{f[0],files.Count+f[1]}).ToArray();
             foreach(var part in data.Parts){
@@ -128,6 +149,8 @@ public sealed record BacklashModel(byte[] Model,int[][] Fields,byte[][] Parts,by
         }
         var first=Costume(this,"c0.bin",look);
         var second=Alternate==null?first:Costume(Alternate,"c1.bin",other);
-        Put("model/model.json",JsonSerializer.SerializeToUtf8Bytes(new{files,costumes=new[]{first,second,first,first}}));
+        var costumes=new[]{first,second,first,first};
+        for(int i=0;i<MoreTypes.Length;i++)costumes[i+2]=Costume(MoreTypes[i].Model,$"c{i+2}.bin",selectors[i+2]);
+        Put("model/model.json",JsonSerializer.SerializeToUtf8Bytes(new{files,costumes}));
     }
 }

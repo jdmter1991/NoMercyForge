@@ -33,7 +33,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         var path=CustomPath();
         var local=File.Exists(path)?Parse(File.ReadAllText(path)).Items:[];
         var picks=BacklashRom.Complete.Items.Select(p=>local.FirstOrDefault(x=>
-            x.Disc=="Backlash" && x.Caw?.Slot==p.Caw!.Slot)??p).ToArray();
+            x.Disc=="Backlash" && x.Caw?.Slot==p.Caw!.Slot)??p).Select(NativeSelection.Prepare).ToArray();
         return new SavedRoster(1,false,picks);
     }
     public const string BonusFile="2002 + Bonus Arenas.json";
@@ -57,7 +57,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         var extra=personal.Where(p=>p.Caw is {Slot:>=1 and <=6} && used.Add(p.Caw.Slot)).OrderBy(p=>p.Caw!.Slot);
         return this with{Items=[..Items,..extra]};
     }
-    public bool RequiresPrivatePack=>Items.Any(x=>x.Disc=="Backlash" && x.Caw?.Slot is >=7 and <=14);
+    public bool RequiresPrivatePack=>Items.Any(x=>x.Disc=="Backlash" && x.Caw?.Slot is >=7 and <=14 && x.Original?.Hires?.Count>0);
     internal bool Unlocked {get;init;}
 
     public static SavedRoster Replacements(){
@@ -170,7 +170,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         using var output=game?CopyExport.ForGame(dest):new CopyExport(dest);
         output.GoodfatherFirst=GoodfatherFirst;
         BacklashRom? bp=null;
-        if(BacklashMusic || Items.Any(i=>i.Disc=="Backlash" && i.Original==null)){
+        if(BacklashMusic || Items.Any(i=>i.Disc=="Backlash" && (i.Original==null || !Unlocked && i.Caw?.Slot>=7))){
             bp=new BacklashRom(paths.GetValueOrDefault("Backlash"),game?dest:target);
             log?.Report("Backlash ROM   /   Reading local parts");
         }
@@ -210,7 +210,8 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         foreach(var pick in Items.Where(x=>x.Disc=="Backlash").OrderBy(x=>x.Caw!.Slot)){
             token.ThrowIfCancellationRequested();
             log?.Report($"{++count}/{Items.Length}   Backlash original   /   {pick.Name}");
-            output.AddBacklash(pick.Original!=null?pick:pick with{Original=bp!.Resolve(pick)});
+            var prepared=pick.Caw!.Slot>=7 && !Unlocked?NativeSelection.Prepare(pick):pick;
+            output.AddBacklash(prepared.Original!=null?prepared:prepared with{Original=bp!.Resolve(prepared)});
             log?.Report($"Ready   {pick.DisplayName}   /   Native model, saved appearance, moves and CPU");
         }
         foreach(var (name,c) in discs){

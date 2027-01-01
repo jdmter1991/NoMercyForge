@@ -8,33 +8,21 @@ using Microsoft.Win32;
 namespace Forge.Gui;
 public partial class MainWindow {
     static string ProjectHint=>Path.Combine(SavedRoster.Folder,"project64.local");
-    void RelockProject(object sender,RoutedEventArgs e)=>WorkspaceTabs.SelectedIndex=0;
-    void UnlockProject(object sender,RoutedEventArgs e){
+    string? PackPassword(bool create){
         var input=new PasswordBox{Margin=new Thickness(0,12,0,12),Padding=new Thickness(8)};
-        var ok=new Button{Content="Unlock",IsDefault=true,Padding=new Thickness(12,7,12,7)};
+        var ok=new Button{Content=create?"Create pack":"Unlock",IsDefault=true,Padding=new Thickness(12,7,12,7)};
         var pane=new StackPanel{Margin=new Thickness(20)};
-        pane.Children.Add(new TextBlock{Text="Enter the private pack password",Foreground=System.Windows.Media.Brushes.White});
+        pane.Children.Add(new TextBlock{Text=create?"Choose a password (10+ characters)":"Enter the selected pack�s password",Foreground=System.Windows.Media.Brushes.White});
         pane.Children.Add(input);pane.Children.Add(ok);
-        var dialog=new Window{Title="Private tools",Owner=this,Width=360,SizeToContent=SizeToContent.Height,
+        var dialog=new Window{Title="Project64 texture pack",Owner=this,Width=360,SizeToContent=SizeToContent.Height,
             Background=System.Windows.Media.Brushes.MidnightBlue,WindowStartupLocation=WindowStartupLocation.CenterOwner,
             ResizeMode=ResizeMode.NoResize,Content=pane};
         dialog.Loaded+=(_,_)=>input.Focus();
-        ok.Click+=(_,_)=>{
-            try{
-                Project64Export.CheckPassword(input.Password);
-                ProjectPassword.Password=input.Password;
-                dialog.DialogResult=true;
-            }catch(Exception ex){MessageBox.Show(dialog,ex.Message,"Private tools");input.Focus();}
-            finally{input.Clear();}
-        };
-        if(dialog.ShowDialog()!=true){input.Clear();return;}
-        ProjectTab.Visibility=Visibility.Visible;
-        WorkspaceTabs.SelectedItem=ProjectTab;
+        ok.Click+=(_,_)=>dialog.DialogResult=true;
+        try{return dialog.ShowDialog()==true?input.Password:null;}
+        finally{input.Clear();}
     }
     void ProjectSelected(object sender,RoutedEventArgs e){
-        if(IsLoaded && e.OriginalSource==sender && !ProjectTab.IsSelected){
-            ProjectPassword.Clear();ProjectTab.Visibility=Visibility.Collapsed;return;
-        }
         if(!IsLoaded || e.OriginalSource!=sender || !ProjectTab.IsSelected || ProjectRoot.Text.Length!=0)return;
         try{
             var root=Project64Export.Detect(File.Exists(ProjectHint)?File.ReadAllText(ProjectHint).Trim():null);
@@ -92,7 +80,7 @@ public partial class MainWindow {
     }
     async void CaptureProject(object sender,RoutedEventArgs e){
         if(MessageBox.Show(this,"Create a portable private pack from slots 1–14 and the installed Forge textures? Use the populated Preview 6 save on the original PC.\n\n"+ProjectTarget.Text,"Create Preview 6 pack",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        var root=ProjectRoot.Text;var rom=ProjectRom.Text;var target=ProjectTarget.Text;var pass=ProjectPassword.Password;
+        var root=ProjectRoot.Text;var rom=ProjectRom.Text;var target=ProjectTarget.Text;var pass=PackPassword(true);if(pass==null)return;
         var starter=new OpenFileDialog{Title="Optional clean Preview 6 starter with no progress (Cancel to omit automatic save creation)",Filter="Preview 6 FlashRAM|*.fla"};
         string? empty=starter.ShowDialog(this)==true?starter.FileName:null;
         ProjectTab.IsEnabled=false;ProjectInfo.Text="Capturing Preview 6 slots and textures…";
@@ -106,13 +94,18 @@ public partial class MainWindow {
             ProjectInfo.Text="Select the Project64 installation and browse to a save if more than one exists.";
             return;
         }
+        var picker=new OpenFileDialog{Title="Select the encrypted Preview 6 CAW and texture pack",
+            Filter="Forge packs|*.forgepack",InitialDirectory=Path.GetDirectoryName(ProjectPack.Text),
+            FileName=Path.GetFileName(ProjectPack.Text)};
+        if(picker.ShowDialog(this)!=true)return;
+        var pack=ProjectPack.Text=picker.FileName;
+        var pass=PackPassword(false);if(pass==null)return;
         var create=!File.Exists(target);
         var prompt=create?"Create a new Preview 6 save with 14 CAWs and install their private textures?":
             "Update slots 1–14 in the existing Preview 6 save and install their private textures? Other progress is kept. Changed files are backed up.";
         if(MessageBox.Show(this,prompt+"\n\n"+target,"Project64 export",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        var pass=ProjectPassword.Password;
         ProjectTab.IsEnabled=false;ProjectInfo.Text="Checking save records and texture pack…";
-        try{ProjectInfo.Text=await Task.Run(()=>Project64Export.Install(root,rom,target,pass,create));}
+        try{ProjectInfo.Text=await Task.Run(()=>Project64Export.Install(root,rom,target,pass,create,pack));}
         catch(Exception ex){ProjectInfo.Text=ex.Message;}
         finally{ProjectTab.IsEnabled=true;}
     }

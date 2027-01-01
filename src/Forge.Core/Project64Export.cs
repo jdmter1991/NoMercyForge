@@ -92,12 +92,6 @@ public static class Project64Export {
             "Invalid Preview 6 texture in private pack.");
         return Path.Combine(parts[0],parts[1]);
     }
-    public static void CheckPassword(string password){
-        if(File.Exists(PackPath)){Decode(File.ReadAllBytes(PackPath),password);return;}
-        if(!File.Exists(PrivateLooks.FilePath))throw new InvalidDataException("Install your encrypted pack in Lists first.");
-        var plain=PrivateLooks.Open(File.ReadAllBytes(PrivateLooks.FilePath),password);
-        CryptographicOperations.ZeroMemory(plain);
-    }
     static Portable Decode(byte[] file,string password){
         var plain=PrivateLooks.Open(file,password);
         try{
@@ -183,10 +177,11 @@ public static class Project64Export {
         return Convert.ToHexString(SHA1.HashData(s))=="C38CEE63440F5A114BDAB4E3760B79F7E770E145";
     }
     public static string? Rom(string root)=>Directory.EnumerateFiles(root,"*.z64").FirstOrDefault(IsSix);
-    public static string Install(string root,string rom,string target,string password,bool create=false){
+    public static string Install(string root,string rom,string target,string password,bool create=false,string? packPath=null){
         CheckInstall(root,rom,target);
-        Require(File.Exists(PackPath),"Copy Backlash-P6.forgepack into Forge's Lists folder first.");
-        var pack=Decode(File.ReadAllBytes(PackPath),password);
+        packPath??=PackPath;
+        Require(File.Exists(packPath),"Select an encrypted Preview 6 pack.");
+        var pack=Decode(File.ReadAllBytes(packPath),password);
         if(create)CheckNewTarget(root,target);
         else Require(File.Exists(target),"Save missing. Refresh before creating a new one.");
         var before=create ? pack.Starter??throw new InvalidDataException("This pack has no starter. Start Preview 6 once, reach the menu and close Project64.") : File.ReadAllBytes(target);

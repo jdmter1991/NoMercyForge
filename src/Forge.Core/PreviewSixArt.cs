@@ -70,8 +70,10 @@ internal static class PreviewSixArt {
         ("2814F00C#2#1#504FF8D6",12,3),
         ("502872E5#2#1#C0C124D1",12,16),
         ("B82CCDEB#2#1#9A5A1C90",12,20),
-        // Leviathan uses native black trunks. His back and abdomen share textures with
-        // The Prototype, so never replace those panels globally.
+        // Preview 6 palette selector (Type byte 72) must stay distinct
+        // for these tattoo panels. The Prototype uses 1 and Leviathan 3.
+        ("636ED5D2#2#1#B49E3D69",13,23),
+        ("12D67C62#2#1#B49E3D69",13,2),
         ("13770F52#2#1#DC532129",13,12),
         ("809A34E6#2#1#798E6EC3",13,11),
         ("690C7FE6#2#1#6954D5D5",13,8),

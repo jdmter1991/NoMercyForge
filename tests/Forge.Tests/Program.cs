@@ -11,6 +11,22 @@ internal static class Program
     {
         (string Name, Action Run)[] suites =
         [
+            ("Preview 6 save discovery and creation",()=>WithFolder(root=>{
+                int starts=0;
+                var target=Project64Export.Find(root);
+                var actual=Path.Combine(root,"Save",Project64Export.Title+".fla");
+                void Start(string r,string rom){
+                    starts++;
+                    Directory.CreateDirectory(Path.GetDirectoryName(actual)!);
+                    File.WriteAllBytes(actual,[1,2,3]);
+                }
+                Check(Project64Export.EnsureSave(root,"",target,Start)==actual && starts==1,"create and rediscover the actual path");
+                Check(Project64Export.EnsureSave(root,"",target,Start)==actual && starts==1,"reuse a save created after detection");
+                Check(Project64Export.EnsureSave(root,"",actual,Start)==actual && starts==1,"never reinitialize an existing file");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.WriteAllBytes(target,[4]);
+                Check(Project64Export.Find(root)=="" && Project64Export.EnsureSave(root,"",actual,Start)==actual && starts==1,"honor explicit selection among multiple saves");
+            })),
             ("Preview 6 GLideN64 texture settings",()=>WithFolder(root=>{
                 var plugin=Path.Combine(root,"GLideN64");Directory.CreateDirectory(plugin);
                 File.WriteAllText(Path.Combine(plugin,"GLideN64.ini"),"[General]\nprofile=Local\n[Local]\ngeneralEmulation\\enableCustomSettings=0\ntextureFilter\\txPath=missing_drive/folder\n[User]\ntextureFilter\\txHiresEnable=0\n");

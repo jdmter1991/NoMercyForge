@@ -190,7 +190,7 @@
       <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0C121C">
         <StackPanel Margin="36,24" MaxWidth="1000" HorizontalAlignment="Stretch">
           <TextBlock Text="WWF Backlash  /  Custom CAWs" FontSize="26" FontWeight="Bold" Foreground="#F6F8FD"/>
-          <TextBlock Text="Use Preview 6 parts for all 14 CAWs. Start Preview 6 once to initialize a missing save." TextWrapping="Wrap" Foreground="#A9BED7" Margin="0,6,0,18"/>
+          <TextBlock Text="Export all 14 CAWs to WWF Backlash Preview 6." TextWrapping="Wrap" Foreground="#A9BED7" Margin="0,6,0,18"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="PickProject">Choose folder…</Button><Button DockPanel.Dock="Right" Click="RefreshProject" Margin="6,0">Refresh</Button><TextBox Name="ProjectRoot" IsReadOnly="True" Padding="8"/></DockPanel>
           <TextBlock Text="Preview 6 ROM" Foreground="#77EAD0" Margin="0,12,0,4"/>
           <DockPanel><Button DockPanel.Dock="Right" Click="ProjectBrowse" Tag="rom">Browse…</Button><TextBox Name="ProjectRom" IsReadOnly="True" Padding="8"/></DockPanel>

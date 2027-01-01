@@ -20,11 +20,13 @@ public partial class MainWindow {
         ProjectRoot.Text=root;
         ProjectRom.Text=Project64Export.Rom(root)??"";
         ProjectTarget.Text=Project64Export.Find(root);
-        ProjectInfo.Text=ProjectTarget.Text==""?"Multiple saves found. Browse to the one you want.":
-          !File.Exists(ProjectTarget.Text)?"Start Preview 6 once, wait for the menu, close it and refresh.":
-          new FileInfo(ProjectTarget.Text).Length>=99200?
-          "Close Project64 before export. Load the game normally afterwards, without a save state.":
-          "Start Preview 6, wait for the main menu, close Project64 and click Refresh.";
+        UpdateSaveHint();
+    }
+    void UpdateSaveHint(){
+        var target=ProjectTarget.Text;
+        ProjectInfo.Text=target==""?"Multiple saves found. Browse to the one you want.":
+          File.Exists(target) && new FileInfo(target).Length<99200?"Incomplete save. Browse to an initialized Preview 6 save.":
+          string.Empty;
     }
     void PickProject(object sender,RoutedEventArgs e){
         var picker=new OpenFolderDialog{Title="Choose the Project64 installation"};
@@ -49,6 +51,7 @@ public partial class MainWindow {
         if(picker.ShowDialog(this)!=true)return;
         if(tag=="rom" && ProjectRoot.Text.Length==0 && Project64Export.Detect(Path.GetDirectoryName(picker.FileName)) is string dir)ProjectFolder(dir);
         (tag=="rom"?ProjectRom:ProjectTarget).Text=picker.FileName;
+        if(tag!="rom")UpdateSaveHint();
     }
     async void StartProject(object sender,RoutedEventArgs e){
         try{
@@ -64,16 +67,22 @@ public partial class MainWindow {
     }
     async void ExportNativeProject(object sender,RoutedEventArgs e){
         var root=ProjectRoot.Text;var rom=ProjectRom.Text;var target=ProjectTarget.Text;
-        if(!File.Exists(target)){
-            ProjectInfo.Text="Select a Preview 6 save or click Start Preview 6, wait for the menu, close it and refresh.";
+        if(string.IsNullOrWhiteSpace(target)){
+            ProjectInfo.Text="Select the Preview 6 save to update.";
             return;
         }
+        bool create=!File.Exists(target);
+        var action=create?"Initialize Preview 6 in Project64 if needed, then export CAW slots 1–14?":"Back up this save and replace CAW slots 1–14?";
         bool keep=EnableProjectTextures.IsChecked!=true;
         var textureInfo=keep?"Existing GLideN64 texture settings will stay unchanged.":"Forge will enable installed GLideN64 custom textures for Preview 6 and back up changed settings.";
         if(MessageBox.Show(this,"Back up this save and replace CAW slots 1â€“14 with the native designs? "+textureInfo+"\n\n"+target,
             "Preview 6 native CAWs",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         ProjectTab.IsEnabled=false;
-        try{ProjectInfo.Text=await Task.Run(()=>Project64Export.InstallNative(root,rom,target,keep));}
+        ProjectInfo.Text=create?"Preparing the Preview 6 save…":"Exporting CAWs…";
+        try{
+            ProjectInfo.Text=await Task.Run(()=>Project64Export.InstallNative(root,rom,target,keep));
+            if(create)ProjectTarget.Text=Project64Export.Find(root);
+        }
         catch(Exception ex){ProjectInfo.Text=ex.Message;}
         finally{ProjectTab.IsEnabled=true;}
     }

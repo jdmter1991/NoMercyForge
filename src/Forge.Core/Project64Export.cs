@@ -78,7 +78,7 @@ public static class Project64Export {
         Require(File.Exists(Path.Combine(root,"Project64.exe")) && IsSix(rom),"Select Project64 and your verified Preview 6 ROM.");
         Require(Process.GetProcessesByName("Project64").Length==0,"Close Project64 first so it cannot overwrite the export.");
         Require(!string.IsNullOrWhiteSpace(target) && Path.GetFileName(target).Equals(Title+".fla",StringComparison.OrdinalIgnoreCase),
-            "Start Preview 6, wait for the main menu, close Project64 and refresh to find the save.");
+            "Select a Preview 6 save destination.");
         Require(Path.GetFullPath(target).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(root,"Save")))+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase),
             "Select a save in this installation's Save folder.");
     }
@@ -161,9 +161,56 @@ public static class Project64Export {
         yield return (custom,Encode(lines));
     }
 
+    internal static string EnsureSave(string root,string rom,string target,Action<string,string>? initialize=null){
+        if(File.Exists(target))return target;
+        var found=Find(root);
+        Require(found.Length!=0,"Multiple Preview 6 saves found. Select one to update.");
+        if(File.Exists(found))return found;
+        Require(Path.GetFullPath(target).Equals(Path.GetFullPath(found),StringComparison.OrdinalIgnoreCase),
+            "Save location changed. Refresh the Project64 tab.");
+        // The ROM initializes its own roster, progress and FlashRAM page table.
+        // Never ship a starter save or use another player's progress.
+        (initialize??InitializeSave)(root,rom);
+        found=Find(root);
+        Require(found.Length!=0 && File.Exists(found),"Project64 did not create a unique Preview 6 save. Check the save directory and refresh.");
+        return found;
+    }
+
+    static void InitializeSave(string root,string rom){
+        using var client=Process.Start(new ProcessStartInfo(Path.Combine(root,"Project64.exe")){
+            WorkingDirectory=root,ArgumentList={rom}
+        })??throw new IOException("Could not start Project64.");
+        var timer=Stopwatch.StartNew();
+        while(!client.WaitForExit(500)){
+            var path=Find(root);
+            if(File.Exists(path)){
+                bool ready=false;
+                try{
+                    // Project64 keeps the FlashRAM writer open until shutdown.
+                    // This is a read-only probe. Reopen normally after it exits.
+                    using var stream=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);
+                    if(stream.Length is >=775*128 and <=131072){
+                        var sample=new byte[stream.Length];
+                        stream.ReadExactly(sample);
+                        PreviewSix(sample);
+                        ready=true;
+                    }
+                }catch(Exception e) when(e is IOException or InvalidDataException){ /* Emulation is still writing pages. */ }
+                if(ready){
+                    client.Refresh();
+                    if(client.CloseMainWindow() && client.WaitForExit(15000))return;
+                    throw new IOException("Preview 6 initialized. Close Project64 and export again.");
+                }
+            }
+            if(timer.Elapsed.TotalSeconds>=90)
+                throw new IOException("Project64 is still initializing. Check its window, then close it and export again.");
+        }
+    }
+
     public static string InstallNative(string root,string rom,string target,bool keepTextures=false){
         CheckInstall(root,rom,target);
-        Require(File.Exists(target),"Start Preview 6 once, reach the menu and close Project64.");
+        target=EnsureSave(root,rom,target);
+        CheckInstall(root,rom,target);
         var before=File.ReadAllBytes(target);
         var save=Apply(before,Selections());
         var plugin=Path.Combine(root,"Plugin","GFX","GLideN64");
@@ -171,7 +218,6 @@ public static class Project64Export {
         var hires=Path.Combine(plugin,"hires_texture",Title);
         string status=keepTextures?"GLideN64 settings unchanged.":"GLideN64 not found. Texture settings unchanged.";
         var backup=Path.Combine(root,"Forge backups",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6]);
-        Directory.CreateDirectory(backup);
         var writes=new List<(string path,byte[] data)>();
         if(enable){
             writes.AddRange(GlideSettings(plugin));
@@ -212,6 +258,6 @@ public static class Project64Export {
             }
             throw;
         }
-        return $"14 Preview 6 CAWs installed. {status} Backup folder: {backup}";
+        return $"14 Preview 6 CAWs installed. {status}"+(Directory.Exists(backup)?$" Backup folder: {backup}":"");
     }
 }

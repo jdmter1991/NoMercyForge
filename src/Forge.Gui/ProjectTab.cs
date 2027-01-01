@@ -68,8 +68,8 @@ public partial class MainWindow {
             ProjectInfo.Text="Select a Preview 6 save or click Start Preview 6, wait for the menu, close it and refresh.";
             return;
         }
-        bool keep=KeepProjectTextures.IsChecked==true;
-        var textureInfo=keep?"Existing GLideN64 texture settings will stay unchanged.":"GLideN64 replacements will be turned off for Preview 6. Texture files will be kept.";
+        bool keep=EnableProjectTextures.IsChecked!=true;
+        var textureInfo=keep?"Existing GLideN64 texture settings will stay unchanged.":"Forge will enable installed GLideN64 custom textures for Preview 6 and back up changed settings.";
         if(MessageBox.Show(this,"Back up this save and replace CAW slots 1–14 with the native designs? "+textureInfo+"\n\n"+target,
             "Preview 6 native CAWs",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         ProjectTab.IsEnabled=false;

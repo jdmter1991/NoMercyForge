@@ -11,6 +11,18 @@ internal static class Program
     {
         (string Name, Action Run)[] suites =
         [
+            ("Preview 6 GLideN64 texture settings",()=>WithFolder(root=>{
+                var plugin=Path.Combine(root,"GLideN64");Directory.CreateDirectory(plugin);
+                File.WriteAllText(Path.Combine(plugin,"GLideN64.ini"),"[General]\nprofile=Local\n[Local]\ngeneralEmulation\\enableCustomSettings=0\ntextureFilter\\txPath=missing_drive/folder\n[User]\ntextureFilter\\txHiresEnable=0\n");
+                File.WriteAllText(Path.Combine(plugin,"GLideN64.custom.ini"),"[WWF%20BACKLASH%20P6]\ntextureFilter\\txHiresEnable=0\n[OTHER]\ntextureFilter\\txHiresEnable=0\n");
+                var writes=Project64Export.GlideSettings(plugin).ToArray();
+                var profile=Encoding.UTF8.GetString(writes[0].data);
+                var game=Encoding.UTF8.GetString(writes[1].data);
+                Check(profile.Contains("enableCustomSettings=1") && !profile.Contains("missing_drive") && profile.Contains("[User]\r\ntextureFilter\\txHiresEnable=0"),"repair active profile only");
+                Check(game.Contains("txHiresEnable=1") && game.Contains("txHiresFullAlphaChannel=1") && game.Contains("[OTHER]\r\ntextureFilter\\txHiresEnable=0") && game.Contains(plugin.Replace('\\','/')+"/hires_texture"),"use Preview 6 artwork and preserve other games");
+                foreach(var (path,data) in writes)File.WriteAllBytes(path,data);
+                Check(Project64Export.GlideSettings(plugin).All(x=>File.ReadAllBytes(x.path).SequenceEqual(x.data)),"stable repeat export");
+            })),
             ("Bundled Backlash recipes",()=>{
                 var list=SavedRoster.Preset2002();
                 list.Validate();

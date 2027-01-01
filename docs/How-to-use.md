@@ -321,7 +321,9 @@ For **Vanilla replacements with custom additions**, optionally enable **Backlash
 
 ## Project64 and WWF Backlash
 
-For ROM-only costumes, open the **Project64** tab, choose Preview 6 and start it once if the save is missing. Close the emulator and refresh the save path. **Export 14 CAWs** backs up the save and writes the native designs. By default Forge disables GLideN64 replacements for Preview 6 to prevent older textures masking those designs. Select **Keep current GLideN64 texture settings** to leave existing emulator artwork enabled. Neither option installs or removes texture files.
+For ROM-only costumes, open the **Project64** tab, choose Preview 6 and start it once if the save is missing. Close the emulator and refresh the save path. **Export 14 CAWs** backs up the save and writes the native designs. Leave **Enable installed GLideN64 custom textures for Preview 6** checked. Forge enables per-game settings in the active GLideN64 profile, repairs missing folder paths and enables high-resolution textures and full alpha for Preview 6. It backs up changed files in **Forge backups**. Clear the checkbox to keep the current settings unchanged.
+
+GLideN64 reads matching PNGs under `Plugin/GFX/GLideN64/hires_texture/WWF Backlash P6/` in the selected Project64 folder. Restart the emulator and boot normally. Texture names must match the Preview 6 dumps for the selected parts. This option leaves the PNGs in place. The Ultimate No Mercy community artwork JSON is a separate format.
 
 ### Ultimate No Mercy presets
 

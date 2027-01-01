@@ -112,30 +112,71 @@ public static class Project64Export {
     }
 
 
+    internal static IEnumerable<(string path,byte[] data)> GlideSettings(string plugin){
+        plugin=Path.GetFullPath(plugin);
+        static List<string> ReadIni(string path)=>File.Exists(path)?File.ReadAllLines(path).ToList():new();
+        static byte[] Encode(List<string> lines)=>Encoding.UTF8.GetBytes(string.Join("\r\n",lines)+"\r\n");
+        static string? Field(string line,string key){
+            int i=line.IndexOf('=');
+            return i>0 && line[..i].Trim().Equals(key,StringComparison.OrdinalIgnoreCase)?line[(i+1)..].Trim():null;
+        }
+        static int Section(List<string> lines,string name){
+            string header="["+name+"]";
+            int index=lines.FindIndex(l=>l.Trim().Equals(header,StringComparison.OrdinalIgnoreCase));
+            if(index>=0)return index;
+            lines.Add(header);return lines.Count-1;
+        }
+        static void Set(List<string> lines,int section,string key,string value,bool onlyBroken=false){
+            int i=section+1;
+            bool found=false;
+            for(;i<lines.Count && !lines[i].TrimStart().StartsWith("[");i++){
+                if(Field(lines[i],key) is not {} old)continue;
+                found=true;
+                if(!onlyBroken || !Directory.Exists(old.Trim('"')))lines[i]=key+"="+value;
+            }
+            if(!found)lines.Insert(i,key+"="+value);
+        }
+        var main=Path.Combine(plugin,"GLideN64.ini");
+        var profile=ReadIni(main);
+        int general=Section(profile,"General");
+        string active=profile.Skip(general+1).TakeWhile(l=>!l.TrimStart().StartsWith("["))
+            .Select(l=>Field(l,"profile")).LastOrDefault(v=>!string.IsNullOrWhiteSpace(v))?.Trim('"')??"User";
+        Require(active.Length>0 && active.IndexOfAny(['[',']','\r','\n'])<0,"Invalid GLideN64 profile.");
+        Set(profile,general,"profile",active);
+        int user=Section(profile,active);
+        Set(profile,user,@"generalEmulation\enableCustomSettings","1");
+        var custom=Path.Combine(plugin,"GLideN64.custom.ini");
+        var lines=ReadIni(custom);
+        int game=Section(lines,Uri.EscapeDataString(Title.ToUpperInvariant()));
+        foreach(var (key,folder) in new[]{("txPath","hires_texture"),("txCachePath","cache"),("txDumpPath","texture_dump")}){
+            string path=Path.Combine(plugin,folder).Replace('\\','/');
+            Set(profile,user,@"textureFilter\"+key,path,true);
+            Set(lines,game,@"textureFilter\"+key,path);
+        }
+        Set(lines,game,@"textureFilter\txHiresEnable","1");
+        Set(lines,game,@"textureFilter\txHiresFullAlphaChannel","1");
+        Set(lines,game,@"textureFilter\txSaveCache","0");
+        Set(lines,game,@"textureFilter\txHiresTextureFileStorage","0");
+        yield return (main,Encode(profile));
+        yield return (custom,Encode(lines));
+    }
+
     public static string InstallNative(string root,string rom,string target,bool keepTextures=false){
         CheckInstall(root,rom,target);
         Require(File.Exists(target),"Start Preview 6 once, reach the menu and close Project64.");
         var before=File.ReadAllBytes(target);
         var save=Apply(before,Selections());
         var plugin=Path.Combine(root,"Plugin","GFX","GLideN64");
-        var ini=Path.Combine(plugin,"GLideN64.custom.ini");
-        var lines=File.Exists(ini)?File.ReadAllLines(ini).ToList():new List<string>();
-        var section="["+Uri.EscapeDataString(Title.ToUpperInvariant())+"]";
-        int start=lines.FindIndex(l=>l.Trim().Equals(section,StringComparison.OrdinalIgnoreCase));
-        if(start<0){lines.Add("");start=lines.Count;lines.Add(section);}
-        else lines[start]=section;
-        void Set(string key,string value){
-            string prefix=@"textureFilter\"+key+"=";
-            int k=start+1;
-            for(;k<lines.Count && !lines[k].TrimStart().StartsWith("[");k++)
-                if(lines[k].TrimStart().StartsWith(prefix,StringComparison.OrdinalIgnoreCase)){lines[k]=prefix+value;return;}
-            lines.Insert(k,prefix+value);
-        }
-        Set("txHiresEnable","0");
+        bool enable=!keepTextures && File.Exists(Path.Combine(plugin,"GLideN64.dll"));
+        var hires=Path.Combine(plugin,"hires_texture",Title);
+        string status=keepTextures?"GLideN64 settings unchanged.":"GLideN64 not found. Texture settings unchanged.";
         var backup=Path.Combine(root,"Forge backups",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6]);
         Directory.CreateDirectory(backup);
         var writes=new List<(string path,byte[] data)>();
-        if(!keepTextures && File.Exists(Path.Combine(plugin,"GLideN64.dll")))writes.Add((ini,Encoding.UTF8.GetBytes(string.Join("\r\n",lines)+"\r\n")));
+        if(enable){
+            writes.AddRange(GlideSettings(plugin));
+            status=$"GLideN64 custom textures enabled for Preview 6. Texture folder: {hires}";
+        }
         writes.Add((target,save));
         var done=new Stack<(string file,string? previous)>();
         try{
@@ -153,6 +194,7 @@ public static class Project64Export {
                     Require(File.ReadAllBytes(target).SequenceEqual(before),"Save changed while exporting.");
                     if(before.SequenceEqual(save))continue;
                 }
+                if(file!=target && File.Exists(file) && File.ReadAllBytes(file).SequenceEqual(data))continue;
                 string? old=null;
                 if(File.Exists(file)){
                     old=Path.Combine(backup,relative);
@@ -170,6 +212,6 @@ public static class Project64Export {
             }
             throw;
         }
-        return $"14 Preview 6 CAWs installed using ROM parts only. Backup folder: {backup}";
+        return $"14 Preview 6 CAWs installed. {status} Backup folder: {backup}";
     }
 }

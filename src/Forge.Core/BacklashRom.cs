@@ -111,10 +111,13 @@ public sealed partial class BacklashRom {
             int blond=r.Fields.Single(f=>f[0]==594)[1];
             Require(r.PartIds[blond]==8064 && parts[blond].Length>=32,"Unexpected Steiner beard palette.");
             var tint=parts[blond]=parts[blond].ToArray();
-            // Muted blond stubble around the darker chin. Preserve transparency.
-            ReadOnlySpan<ushort> stubble=[0xce2b,0xb561,0xa4dd,0x9397];
-            for(int i=0;i<stubble.Length;i++)
-                BinaryPrimitives.WriteUInt16BigEndian(tint.AsSpan(i*2),stubble[i]);
+            // The hair uses swatch 2 for most strands, but the beard
+            // puts its broadest areas at 3. Match those dominant tones.
+            var hair=Part(r.HairPalette);
+            Require(hair.Length>=10,"Unexpected Steiner hair palette.");
+            ReadOnlySpan<int> swatches=[1, 3, 2, 2];
+            for(int i=0;i<swatches.Length;i++)
+                hair.AsSpan(2*swatches[i],2).CopyTo(tint.AsSpan(i*2));
             // CI4, 32 pixels wide. Start below the lip, widen over the
             // chin, then taper at the seam. Keep the blond sides intact.
             ReadOnlySpan<byte> center = [6, 8, 9, 9, 10, 10, 9, 10, 10, 10, 9, 7];

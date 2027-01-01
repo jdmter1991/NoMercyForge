@@ -17,3 +17,5 @@ out/
 private/
 publish/
 *.user
+
+!src/Forge.Core/PreviewSixStock.txt

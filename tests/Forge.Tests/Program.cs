@@ -39,6 +39,45 @@ internal static class Program
                 foreach(var (path,data) in writes)File.WriteAllBytes(path,data);
                 Check(Project64Export.GlideSettings(plugin).All(x=>File.ReadAllBytes(x.path).SequenceEqual(x.data)),"stable repeat export");
             })),
+            ("Preview 6 shared texture guards",()=>{
+                const string common="WWF Backlash P6#DBF4B274#2#1#38BAE045_ciByRGBA.png";
+                Check(PreviewSixArt.Protected(common.ToLowerInvariant()) && PreviewSixArt.Owned(common),"block stock arm");
+                Check(!PreviewSixArt.Protected(common.Replace("38BAE045","00000000")),"independent palettes");
+                Check(!PreviewSixArt.Owned("fan.png") && !PreviewSixArt.Protected("other.png"),"unrelated artwork");
+            }),
+            ("Preview 6 isolated body and arm changes",()=>{
+                var source=Enumerable.Range(1,14).SelectMany(i=>NativeSelection.Get(i).Types).SelectMany(b=>b).Select(i=>(byte)i).ToArray();
+                var sizes=Project64Export.Defaults();
+                Check(Project64Export.WithProportions(source,sizes).SequenceEqual(source),"preserve all originals");
+                sizes[0]=new(2,4);
+                var result=Project64Export.WithProportions(source,sizes);
+                Check(Enumerable.Range(0,source.Length).Where(i=>result[i]!=source[i]).SequenceEqual(Enumerable.Range(0,4).SelectMany(i=>new[]{82*i+32,82*i+71})),"only sizes change");
+                Check(result[43]==0 && result[44]==154,"keep original Niksan face");
+            }),
+            ("Preview 6 community texture mapping",()=>WithFolder(root=>{
+                foreach(int i in new[]{1,2}){var types=NativeSelection.Get(i).Types;Check(types.All(x=>x.SequenceEqual(types[0])),"personal CAW fallback Types");}
+                var output=Path.Combine(root,"Forge CAWs");
+                Check(PreviewSixArt.Build(output,root).Count==0,"missing local pack");
+                var parts=Enumerable.Range(1,24).ToDictionary(n=>n,n=>new byte[2560]);
+                var art=new[]{7,11,12,13,14,15,16,17}.ToDictionary(n=>n,n=>parts);
+                var path=Path.Combine(root,"CommunityLooks.json");
+                File.WriteAllBytes(path,JsonSerializer.SerializeToUtf8Bytes(art));
+                var files=PreviewSixArt.Build(output,root);
+                Check(!files.Keys.Any(k=>k.Contains("636ED5D2#")||k.Contains("12D67C62#")||k.Contains("208FFD7A#")),"no shared back, abdomen or stock trunks");
+                Check(NativeSelection.Get(10).Types.All(t=>t[58]==t[60] && t[59]==6 && t[61]==6),"matching Warrior knee pads");
+                Check(NativeSelection.Get(13).Types.All(t=>t[34]==0 && t[35]==0),"black Leviathan trunks");
+                byte[] sample=new byte[64*32*4];
+                Array.Fill<byte>(sample,255,4*(64*5+47),4*17);
+                PreviewSixArt.OrtonTrunks(sample);
+                Check(sample[4*(64*5+47)]==255 && sample[4*(64*5+50)]==0 && sample[4*(64*5+50)+3]==255,"keep trim and alpha on mirrored Orton panel");
+                Check(files.Count==79 && files.Keys.All(k=>k.StartsWith(output) && k.EndsWith("_ciByRGBA.png")),"unique full texture keys");
+                Check(files.Values.All(b=>b.Length>50 && b[0]==137 && b[1]==80),"encoded PNGs");
+                Check(files.Keys.Count(k=>Path.GetFileName(Path.GetDirectoryName(k))=="07")==40,"four Hogan Types");
+                File.WriteAllText(path,"{}");
+                bool rejected=false;
+                try{PreviewSixArt.Build(output,root);}catch(InvalidDataException){rejected=true;}
+                Check(rejected && !Directory.Exists(output),"reject incomplete art before writes");
+            })),
             ("Bundled Backlash recipes",()=>{
                 var list=SavedRoster.Preset2002();
                 list.Validate();

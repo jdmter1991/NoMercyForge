@@ -207,21 +207,63 @@ public static class Project64Export {
         }
     }
 
-    public static string InstallNative(string root,string rom,string target,bool keepTextures=false){
+    public sealed record Proportions(int Body,int Arms);
+    public static Proportions[] Defaults()=>Enumerable.Range(1,Count).Select(i=>{
+        var type=NativeSelection.Get(i).Types[0];
+        return new Proportions(type[32],type[71]);
+    }).ToArray();
+    internal static byte[] WithProportions(byte[] outfits,Proportions[] choices){
+        Require(outfits.Length==Count*LookSize && choices.Length==Count &&
+            choices.All(c=>c is {Body:>=0 and <=5,Arms:>=1 and <=4}),"Invalid Preview 6 body or arm selection.");
+        var copy=outfits.ToArray();
+        // Confirmed by saving Body and Arms separately from skin and head.
+        for(int i=0;i<Count;i++)for(int type=0;type<4;type++){
+            int at=i*LookSize+82*type;
+            copy[at+32]=(byte)choices[i].Body;
+            copy[at+71]=(byte)choices[i].Arms;
+        }
+        return copy;
+    }
+
+    public static string InstallNative(string root,string rom,string target,bool keepTextures=false,Proportions[]? sizes=null){
         CheckInstall(root,rom,target);
         target=EnsureSave(root,rom,target);
         CheckInstall(root,rom,target);
         var before=File.ReadAllBytes(target);
-        var save=Apply(before,Selections());
+        var pack=Selections();
+        var save=Apply(before,sizes==null?pack:pack with{Outfits=WithProportions(pack.Outfits,sizes)});
         var plugin=Path.Combine(root,"Plugin","GFX","GLideN64");
         bool enable=!keepTextures && File.Exists(Path.Combine(plugin,"GLideN64.dll"));
         var hires=Path.Combine(plugin,"hires_texture",Title);
         string status=keepTextures?"GLideN64 settings unchanged.":"GLideN64 not found. Texture settings unchanged.";
         var backup=Path.Combine(root,"Forge backups",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6]);
-        var writes=new List<(string path,byte[] data)>();
+        var writes=new List<(string path,byte[] data)>();var retire=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if(enable){
             writes.AddRange(GlideSettings(plugin));
-            status=$"GLideN64 custom textures enabled for Preview 6. Texture folder: {hires}";
+            var folder=Path.Combine(hires,"Forge CAWs");
+            var art=PreviewSixArt.Build(folder,rom:rom);
+            bool hasArt=art.Count>0;
+            int blocked=0;
+            foreach(string path in art.Keys.Where(PreviewSixArt.Protected).ToArray()){
+                art.Remove(path);
+                blocked++;
+            }
+            // Existing personal CAW files stay unless they affect stock.
+            foreach(int slot in Enumerable.Range(1,14)){
+                var dir=Path.Combine(folder,slot.ToString("00"));
+                if(!Directory.Exists(dir))continue;
+                foreach(var png in Directory.EnumerateFiles(dir,"*.png")){
+                    if(!PreviewSixArt.Owned(png))continue;
+                    if(PreviewSixArt.Protected(png) || (hasArt && slot>=7 && !art.ContainsKey(png)))retire.Add(png);
+                }
+            }
+            foreach(var file in retire)writes.Add((file,Array.Empty<byte>()));
+            writes.AddRange(art.Select(p=>(p.Key,p.Value)));
+            status=hasArt ? $"{art.Count} Preview 6 PNGs installed. {blocked} shared panels left native.":
+                "GLideN64 enabled. CommunityLooks.json missing, no custom PNGs installed.";
+            if(retire.Count>0)status+=$" {retire.Count} legacy or shared files backed up.";
+            if(hasArt && !File.Exists(Path.Combine(SavedRoster.Folder,"P6NativePanels.json")))
+                status+=" P6NativePanels.json missing. Using stock Steiner and Sting details.";
         }
         writes.Add((target,save));
         var done=new Stack<(string file,string? previous)>();
@@ -246,6 +288,7 @@ public static class Project64Export {
                     old=Path.Combine(backup,relative);
                     Directory.CreateDirectory(Path.GetDirectoryName(old)!);File.Copy(file,old);
                 }
+                if(retire.Contains(file)){Require(old!=null,"Missing texture backup.");File.Delete(file);done.Push((file,old));continue;}
                 var temp=file+"."+Guid.NewGuid().ToString("N");
                 try{
                     File.WriteAllBytes(temp,data);File.Move(temp,file,true);done.Push((file,old));

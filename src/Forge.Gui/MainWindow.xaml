@@ -186,7 +186,7 @@
     </DockPanel>
   </Grid>
     </TabItem>
-    <TabItem Header="Project64" Name="ProjectTab">
+    <TabItem Header="Project64" Name="ProjectTab" Loaded="LoadProjectSizes">
       <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0C121C">
         <StackPanel Margin="36,24" MaxWidth="1000" HorizontalAlignment="Stretch">
           <TextBlock Text="WWF Backlash  /  Custom CAWs" FontSize="26" FontWeight="Bold" Foreground="#F6F8FD"/>
@@ -200,7 +200,16 @@
             <StackPanel><TextBlock Foreground="White" Text="01–06    Niksan · Terzo · Ancho Ico · Ico Muskula · Racho Paveto · Tosho"/>
             <TextBlock Foreground="#D2E0F4" Margin="0,6,0,0" Text="07–14    Hollywood Hogan · Scott Steiner · Sting · Warrior · Brock Lesnar · Randy Orton · Leviathan · The Prototype"/></StackPanel>
           </Border>
-          <CheckBox Name="EnableProjectTextures" IsChecked="True" Foreground="White" Margin="0,0,0,12" Content="Enable installed GLideN64 custom textures for Preview 6"/>
+          <Expander Header="Body and arm sizes   •   All four Types" Foreground="#77EAD0" Margin="0,0,0,16">
+            <StackPanel Margin="12,10,12,8">
+              <TextBlock Text="These settings apply to Project64 only. Forge remembers your choices after export." Foreground="#BBD0E6" TextWrapping="Wrap" Margin="0,0,0,8"/>
+              <UniformGrid Columns="3"><TextBlock Text="Wrestler" Foreground="#77EAD0"/><TextBlock Text="Body" Foreground="#77EAD0"/><TextBlock Text="Arms" Foreground="#77EAD0"/></UniformGrid>
+              <StackPanel Name="SizeRows"/>
+              <Button Click="ResetProjectSizes" HorizontalAlignment="Left" Margin="0,10,0,0">Restore default sizes</Button>
+            </StackPanel>
+          </Expander>
+
+          <CheckBox Name="EnableProjectTextures" IsChecked="True" Foreground="White" Margin="0,0,0,12" Content="Install local CAW artwork and enable GLideN64 textures for Preview 6"/>
           <Button HorizontalAlignment="Left" Click="ExportNativeProject" Background="#77EAD0" Foreground="#09241F" Padding="20,10" Margin="0,0,10,0">Export 14 CAWs</Button>
           <TextBlock Name="ProjectInfo" Margin="0,16" Foreground="#FFCE76" TextWrapping="Wrap"/>
         </StackPanel>

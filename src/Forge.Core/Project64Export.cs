@@ -37,12 +37,6 @@ public static class Project64Export {
             !Directory.EnumerateDirectories(folder).Any())return Path.Combine(folder,Title+".fla");
         return expected;
     }
-    static void CheckNewTarget(string root,string target){
-        var found=Find(root);
-        Require(found.Length>0 && Path.GetFullPath(found).Equals(Path.GetFullPath(target),StringComparison.OrdinalIgnoreCase)
-            && !File.Exists(found) && !Directory.Exists(found),"Save location changed or ambiguous. Refresh and verify the Preview 6 save.");
-    }
-    public static string Textures(string root)=>Path.Combine(root,"Plugin","GFX","GLideN64","hires_texture",Title,"Forge CAWs");
     static int U(byte[] b,int at)=>BinaryPrimitives.ReadUInt16BigEndian(b.AsSpan(at));
     static uint D(byte[] b,int at)=>BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(at));
     static uint Check(byte[] b,int at){
@@ -73,35 +67,12 @@ public static class Project64Export {
         Require(pages.All(p=>p>=0),"Missing FlashRAM records. Close Project64 and use a fully initialized save.");
         return (b,pages,image);
     }
-    public static string PackPath=>Path.Combine(SavedRoster.Folder,"Backlash-P6.forgepack");
     const int Looks=0x8f88,Moves=0x13dd8,LookSize=328,MoveSize=352,Count=14;
     static (byte[] bytes,int[] pages,byte[] image) PreviewSix(byte[] input){
         var save=Read(input);
         Require(save.image.AsSpan(0x1488,16).SequenceEqual(new byte[]{84,116,25,36,125,143,215,0,0,0,0,0,0,0,0,0}),
             "Expected a Preview 6 save. The base roster could not be verified.");
         return save;
-    }
-    sealed record Portable(string Format,byte[] Outfits,byte[] Profiles,Dictionary<string,byte[]> Textures,byte[]? Starter);
-    const string Format="Forge/Backlash-P6/1";
-    static string TextureKey(string relative,byte[] png){
-        var parts=relative.Split('/');
-        Require(parts.Length==2 && int.TryParse(parts[0],out int slot) && slot is >=1 and <=Count &&
-            parts[0]==slot.ToString("00") && System.Text.RegularExpressions.Regex.IsMatch(parts[1],
-            @"\A(?:WWF Backlash P6#[A-Za-z0-9_#]+|[0-9A-Fa-f]{32})\.png\z") &&
-            png.Length<=8*1024*1024 && png.AsSpan().StartsWith(new byte[]{137,80,78,71,13,10,26,10}),
-            "Invalid Preview 6 texture in private pack.");
-        return Path.Combine(parts[0],parts[1]);
-    }
-    static Portable Decode(byte[] file,string password){
-        var plain=PrivateLooks.Open(file,password);
-        try{
-            var p=System.Text.Json.JsonSerializer.Deserialize<Portable>(plain)??throw new InvalidDataException("Empty pack.");
-            Require(p.Format==Format && p.Outfits?.Length==LookSize*Count && p.Profiles?.Length==MoveSize*Count &&
-                p.Textures is {Count:>0 and <=4096},"Select a Preview 6 portable pack.");
-            var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach(var pair in p.Textures)Require(paths.Add(TextureKey(pair.Key,pair.Value)),"Duplicate texture.");
-            return p;
-        }finally{CryptographicOperations.ZeroMemory(plain);}
     }
     static void CheckInstall(string root,string rom,string target){
         Require(File.Exists(Path.Combine(root,"Project64.exe")) && IsSix(rom),"Select Project64 and your verified Preview 6 ROM.");
@@ -111,53 +82,9 @@ public static class Project64Export {
         Require(Path.GetFullPath(target).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(root,"Save")))+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase),
             "Select a save in this installation's Save folder.");
     }
-    // Snapshot only the 14 Preview 6 slots. No FlashRAM headers, progress, other slots or paths.
-    public static string Capture(string root,string rom,string target,string password,string? emptySave=null){
-        CheckInstall(root,rom,target);
-        Require(!File.Exists(PackPath),"A Preview 6 pack already exists. Move it somewhere safe before capturing another.");
-        var image=PreviewSix(File.ReadAllBytes(target)).image;
-        var outfits=image.AsSpan(Looks,LookSize*Count).ToArray();
-        for(int i=0;i<Count;i++)
-            Require(!outfits.AsSpan(i*LookSize,7).SequenceEqual(new byte[]{191,223,239,7,0,0,0}),$"Slot {i+1} is empty. Capture from the populated Preview 6 installation.");
-        var pngs=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
-        var folder=Textures(root);
-        Require(Directory.Exists(folder) && new DirectoryInfo(folder).LinkTarget==null,"Missing Preview 6 Forge CAW textures.");
-        for(int i=1;i<=Count;i++){
-            string sub=i.ToString("00"),dir=Path.Combine(folder,sub);
-            if(!Directory.Exists(dir))continue;
-            Require(new DirectoryInfo(dir).LinkTarget==null,"Linked texture folder.");
-            foreach(var file in Directory.EnumerateFiles(dir,"*.png")){
-                var info=new FileInfo(file);
-                Require(info.LinkTarget==null && info.Length<=8*1024*1024,"Unexpected texture file.");
-                string key=sub+"/"+info.Name;
-                var data=File.ReadAllBytes(file);
-                TextureKey(key,data);
-                pngs.Add(key,data);
-            }
-        }
-        byte[]? starter=null;
-        if(!string.IsNullOrWhiteSpace(emptySave)){
-            starter=File.ReadAllBytes(emptySave);
-            var fresh=PreviewSix(starter).image;
-            for(int i=0;i<Count;i++)
-                Require(fresh.AsSpan(Looks+i*LookSize,7).SequenceEqual(new byte[]{191,223,239,7,0,0,0}),
-                    "Choose a fresh Preview 6 starter save with empty CAW slots.");
-        }
-        var snapshot=new Portable(Format,outfits,image.AsSpan(Moves,MoveSize*Count).ToArray(),pngs,starter);
-        var plain=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(snapshot);
-        Directory.CreateDirectory(SavedRoster.Folder);
-        var tmp=PackPath+"."+Guid.NewGuid().ToString("N");
-        try{
-            File.WriteAllBytes(tmp,PrivateLooks.Seal(plain,password));
-            var check=Decode(File.ReadAllBytes(tmp),password);
-            Require(check.Outfits.SequenceEqual(outfits) && check.Profiles.SequenceEqual(snapshot.Profiles) &&
-                (check.Starter??[]).SequenceEqual(starter??[]) && check.Textures.Count==pngs.Count && pngs.All(x=>check.Textures[x.Key].SequenceEqual(x.Value)),"Pack verification failed.");
-            File.Move(tmp,PackPath);
-        }finally{CryptographicOperations.ZeroMemory(plain);File.Delete(tmp);}
-        return $"Saved 14 Preview 6 CAWs and {pngs.Count} textures to {PackPath}";
-    }
-    static byte[] Apply(byte[] target,Portable pack){
+    static byte[] Apply(byte[] target,NativeRecords pack){
         var (bytes,pages,dst)=PreviewSix(target);
+        Require(pack.Outfits.Length==Count*LookSize && pack.Profiles.Length==Count*MoveSize,"Incomplete native records.");
         pack.Outfits.CopyTo(dst,Looks);
         pack.Profiles.CopyTo(dst,Moves);
 
@@ -177,31 +104,20 @@ public static class Project64Export {
         return Convert.ToHexString(SHA1.HashData(s))=="C38CEE63440F5A114BDAB4E3760B79F7E770E145";
     }
     public static string? Rom(string root)=>Directory.EnumerateFiles(root,"*.z64").FirstOrDefault(IsSix);
-    public static string Install(string root,string rom,string target,string password,bool create=false,string? packPath=null){
-        return InstallSelected(root,rom,target,password,create,packPath,false);
-    }
-    public static string InstallNative(string root,string rom,string target)=>
-        InstallSelected(root,rom,target,"",false,null,true);
-
-    static Portable Selections(){
+    sealed record NativeRecords(byte[] Outfits,byte[] Profiles);
+    static NativeRecords Selections(){
         var rows=Enumerable.Range(1,Count).Select(NativeSelection.Get).ToArray();
-        return new Portable(Format,rows.SelectMany(x=>x.Types).SelectMany(x=>x).Select(x=>checked((byte)x)).ToArray(),
-            rows.SelectMany(x=>Convert.FromHexString(x.Profile)).ToArray(),new(),null);
+        return new NativeRecords(rows.SelectMany(x=>x.Types).SelectMany(x=>x).Select(x=>checked((byte)x)).ToArray(),
+            rows.SelectMany(x=>Convert.FromHexString(x.Profile)).ToArray());
     }
 
-    static string InstallSelected(string root,string rom,string target,string password,bool create,string? packPath,bool native){
-        CheckInstall(root,rom,target);
-        packPath??=PackPath;
-        Require(native || File.Exists(packPath),"Select an encrypted Preview 6 pack.");
-        var pack=native?Selections():Decode(File.ReadAllBytes(packPath),password);
-        if(create)CheckNewTarget(root,target);
-        else Require(File.Exists(target),"Save missing. Refresh before creating a new one.");
-        var before=create ? pack.Starter??throw new InvalidDataException("This pack has no starter. Start Preview 6 once, reach the menu and close Project64.") : File.ReadAllBytes(target);
-        var save=Apply(before,pack);
 
-        string textures=Textures(root);
+    public static string InstallNative(string root,string rom,string target,bool keepTextures=false){
+        CheckInstall(root,rom,target);
+        Require(File.Exists(target),"Start Preview 6 once, reach the menu and close Project64.");
+        var before=File.ReadAllBytes(target);
+        var save=Apply(before,Selections());
         var plugin=Path.Combine(root,"Plugin","GFX","GLideN64");
-        Require(native || File.Exists(Path.Combine(plugin,"GLideN64.dll")),"GLideN64 is required.");
         var ini=Path.Combine(plugin,"GLideN64.custom.ini");
         var lines=File.Exists(ini)?File.ReadAllLines(ini).ToList():new List<string>();
         var section="["+Uri.EscapeDataString(Title.ToUpperInvariant())+"]";
@@ -215,22 +131,11 @@ public static class Project64Export {
                 if(lines[k].TrimStart().StartsWith(prefix,StringComparison.OrdinalIgnoreCase)){lines[k]=prefix+value;return;}
             lines.Insert(k,prefix+value);
         }
-        Set("txHiresEnable",native?"0":"1");
-        if(!native){
-        Set("txHiresFullAlphaChannel","1");
-        Set("txPath",Path.Combine(plugin,"hires_texture").Replace('\\','/'));
-        Set("txCachePath",Path.Combine(plugin,"cache").Replace('\\','/'));
-        }
+        Set("txHiresEnable","0");
         var backup=Path.Combine(root,"Forge backups",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6]);
         Directory.CreateDirectory(backup);
-        var writes=new List<(string path,byte[]? data)>();
-        foreach(var pair in pack.Textures)
-            writes.Add((Path.Combine(textures,TextureKey(pair.Key,pair.Value)),pair.Value));
-        int count=writes.Count;
-        Require(writes.Select(p=>p.path).Distinct(StringComparer.OrdinalIgnoreCase).Count()==count,"Conflicting texture names.");
-        var cache=Path.Combine(plugin,"cache");
-        if(!native && Directory.Exists(cache))foreach(var path in Directory.GetFiles(cache,Title+"_HIRESTEXTURES.*"))writes.Add((path,null));
-        if(!native || File.Exists(Path.Combine(plugin,"GLideN64.dll")))writes.Add((ini,Encoding.UTF8.GetBytes(string.Join("\r\n",lines)+"\r\n")));
+        var writes=new List<(string path,byte[] data)>();
+        if(!keepTextures && File.Exists(Path.Combine(plugin,"GLideN64.dll")))writes.Add((ini,Encoding.UTF8.GetBytes(string.Join("\r\n",lines)+"\r\n")));
         writes.Add((target,save));
         var done=new Stack<(string file,string? previous)>();
         try{
@@ -245,21 +150,17 @@ public static class Project64Export {
                 Require(new FileInfo(file).LinkTarget==null,"Linked export files are not supported.");
                 if(file==target){
                     Require(Process.GetProcessesByName("Project64").Length==0,"Close Project64 before exporting.");
-                    if(create)CheckNewTarget(root,target);
-                    else{
-                        Require(File.ReadAllBytes(target).SequenceEqual(before),"Save changed while exporting.");
-                        if(before.SequenceEqual(save))continue;
-                    }
+                    Require(File.ReadAllBytes(target).SequenceEqual(before),"Save changed while exporting.");
+                    if(before.SequenceEqual(save))continue;
                 }
                 string? old=null;
                 if(File.Exists(file)){
                     old=Path.Combine(backup,relative);
                     Directory.CreateDirectory(Path.GetDirectoryName(old)!);File.Copy(file,old);
                 }
-                if(data==null){File.Delete(file);done.Push((file,old));continue;}
                 var temp=file+"."+Guid.NewGuid().ToString("N");
                 try{
-                    File.WriteAllBytes(temp,data);File.Move(temp,file,!(file==target && create));done.Push((file,old));
+                    File.WriteAllBytes(temp,data);File.Move(temp,file,true);done.Push((file,old));
                     Require(File.ReadAllBytes(file).SequenceEqual(data),"Could not verify "+relative);
                 }finally{File.Delete(temp);}
             }
@@ -269,7 +170,6 @@ public static class Project64Export {
             }
             throw;
         }
-        if(native)return $"14 Preview 6 CAWs installed using ROM parts only. Backup folder: {backup}";
-        return (create?"Created a new save. ":"Kept the existing save. ")+$"14 Preview 6 CAWs and {count} textures installed. Backup folder: {backup}";
+        return $"14 Preview 6 CAWs installed using ROM parts only. Backup folder: {backup}";
     }
 }

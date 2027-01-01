@@ -16,7 +16,6 @@
    <DockPanel Margin="0,0,0,5"><TextBlock VerticalAlignment="Center" Width="164">3   Original HCTP</TextBlock><Button DockPanel.Dock="Right" Click="Browse" Tag="HCTP">Browse…</Button><TextBox Name="Hctp"/></DockPanel>
    <DockPanel Margin="0,0,0,12"><TextBlock VerticalAlignment="Center" Width="164">4   Original SYM (PAL)</TextBlock><Button DockPanel.Dock="Right" Click="Browse" Tag="OriginalSYM">Browse…</Button><TextBox Name="OriginalSym"/></DockPanel>
    <DockPanel Margin="0,0,0,6"><TextBlock VerticalAlignment="Center" Width="164">Backlash ROM</TextBlock><Button DockPanel.Dock="Right" Click="PickBacklash">Browse…</Button><TextBox Name="BacklashPath" ToolTip="WWF Backlash Preview 6 or 3 ROM. Needed for bundled personal CAWs or menu music."/></DockPanel>
-   <Button Name="LooksButton" Visibility="Collapsed" HorizontalAlignment="Left" Margin="164,0,0,6" Click="ToggleLooks"/>
    <CheckBox Name="BacklashMenu" Foreground="White" Margin="164,0,0,7" ToolTip="Requires Preview 6 or 3. Uncheck and export 2002 again to restore the normal menu.">Replace No Mercy main menu music with Backlash</CheckBox>
    <DockPanel Margin="0,0,0,8"><Button DockPanel.Dock="Right" Click="Clear">Clear</Button><Button DockPanel.Dock="Right" Click="SelectAllRows">Select all</Button><Button DockPanel.Dock="Right" Click="ReviewBonus">Bonus arenas</Button><Button DockPanel.Dock="Right" Click="ScanDiscs" Name="ScanButton">Find more wrestlers</Button><TextBlock VerticalAlignment="Center" FontWeight="Bold" Name="CountLabel"/></DockPanel>
    </StackPanel>

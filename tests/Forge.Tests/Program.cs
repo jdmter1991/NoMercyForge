@@ -21,7 +21,8 @@ internal static class Program
                 Check(list.Items.Single(i=>i.Name=="John Cena").DisplayName=="The Prototype" &&
                       list.Items.Single(i=>i.Name=="Batista").DisplayName=="Leviathan","OVW export identities");
                 var all=SavedRoster.BacklashOnly();
-                Check(!all.RequiresPrivatePack && !list.RequiresPrivatePack,"native designs require no private pack");
+                Check(all.Items.Skip(6).All(x=>x.Original==null),"Native CAWs resolve from the selected ROM");
+                Check(typeof(Project64Export).GetMethod("InstallNative")!=null && typeof(Project64Export).GetMethod("Capture")==null,"Only native Project64 export is available");
                 Check(all.Items.Select(i=>string.Join(",",i.Caw!.Abilities.Skip(42))).Distinct().Count()==14,"individual CAW CPU logic");
                 Check(all.Items.Select(i=>string.Join(",",i.Caw!.Moves.Select(m=>m[0]))).Distinct().Count()==14,"individual CAW moves");
                 Check(all.Items[7].Caw!.Abilities[45]==156 && all.Items[7].Caw!.Moves[156][0]==11670,"Steiner prioritizes Recliner substitute");

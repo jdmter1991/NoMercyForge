@@ -57,8 +57,6 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         var extra=personal.Where(p=>p.Caw is {Slot:>=1 and <=6} && used.Add(p.Caw.Slot)).OrderBy(p=>p.Caw!.Slot);
         return this with{Items=[..Items,..extra]};
     }
-    public bool RequiresPrivatePack=>Items.Any(x=>x.Disc=="Backlash" && x.Caw?.Slot is >=7 and <=14 && x.Original?.Hires?.Count>0);
-    internal bool Unlocked {get;init;}
 
     public static SavedRoster Replacements(){
         var list=Default();
@@ -76,7 +74,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
     }
     public static SavedRoster Parse(string text){
         var list=JsonSerializer.Deserialize<SavedRoster>(text)??throw new InvalidDataException("Empty list.");
-        list.Validate();return PrivateLooks.PublicList(list);
+        list.Validate();return list with{Items=list.Items.Select(x=>x.Disc=="Backlash" && x.Caw?.Slot>=7 ? x with{Original=null}:x).ToArray()};
     }
     public void Validate(){
         Require(Version==1 && Items is {Length:<=400} && (Items.Length>0 || Titles || Arenas?.Length>0),"Choose a wrestler, titles or a bonus arena.");
@@ -160,7 +158,6 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
     }
     public string Export(Dictionary<string,string> paths,string dest,bool game,string? target,CancellationToken token,IProgress<string>? log=null,string? hdFolder=null,IReadOnlyDictionary<string,Surface>? hdMaps=null){
         Validate();
-        Require(!RequiresPrivatePack || Unlocked && Items.Where(x=>x.Disc=="Backlash" && x.Caw?.Slot>=7).All(x=>x.Original?.Hires?.Count>0),"Unlock the private Custom CAWs pack before exporting.");
         bool originalsOnly=Items.All(i=>i.Disc=="Backlash") && !Titles && Arenas is not {Length:>0};
         if(game && !originalsOnly){
             Require(CopyExport.Protocol(dest)==2,"Choose the HD folders v2 engine.");
@@ -170,7 +167,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         using var output=game?CopyExport.ForGame(dest):new CopyExport(dest);
         output.GoodfatherFirst=GoodfatherFirst;
         BacklashRom? bp=null;
-        if(BacklashMusic || Items.Any(i=>i.Disc=="Backlash" && (i.Original==null || !Unlocked && i.Caw?.Slot>=7))){
+        if(BacklashMusic || Items.Any(i=>i.Disc=="Backlash" && (i.Original==null || i.Caw?.Slot>=7))){
             bp=new BacklashRom(paths.GetValueOrDefault("Backlash"),game?dest:target);
             log?.Report("Backlash ROM   /   Reading local parts");
         }
@@ -210,7 +207,7 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         foreach(var pick in Items.Where(x=>x.Disc=="Backlash").OrderBy(x=>x.Caw!.Slot)){
             token.ThrowIfCancellationRequested();
             log?.Report($"{++count}/{Items.Length}   Backlash original   /   {pick.Name}");
-            var prepared=!Unlocked?NativeSelection.Prepare(pick):pick;
+            var prepared=NativeSelection.Prepare(pick);
             output.AddBacklash(prepared.Original!=null?prepared:prepared with{Original=bp!.Resolve(prepared)});
             log?.Report($"Ready   {pick.DisplayName}   /   Native model, saved appearance, moves and CPU");
         }

@@ -66,7 +66,7 @@ public partial class MainWindow:Window
         Closing+=(_,ev)=>{if(busy){job.Cancel();ev.Cancel=true;vm.Status="Finishing the current operation safely…";}else thumbs.Cancel();};
         Loaded+=async (_,_)=>{
             if(args.Length<1){RestoreGame();return;}
-            if(args.Length==2 && (args[0]=="--private-list" || args[0]=="--review-lists") && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe"))){
+            if(args.Length==2 && args[0]=="--review-lists" && File.Exists(Path.Combine(args[1],"Ultimate No Mercy.exe"))){
                 OutputMode.SelectedIndex=0;
                 GamePath.Text=args[1];
                 var lists=new RosterLists(null,args[1],false){Owner=this};

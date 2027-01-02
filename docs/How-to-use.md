@@ -154,6 +154,14 @@ Copy the contents of Export, including dot-prefixed files, into the game folder.
 
 The arena preview shows idle screens. When an entrance feed is available, the HD engine can use the exported movie surfaces. File checks found paired movie and idle surfaces in 92 of 103 ring layouts across four disc images. The remaining 11 retain the original set, including Ultimate Edition WCW Monday Nitro, AEW Dynamite, ECW One Night Stand and four combined arena layouts on each HCTP disc. In-game video playback and alignment still need testing.
 
+## HD wrestler lighting
+
+**Improve No Mercy lighting** is on by default at **65%** for HD wrestler exports. Forge balances bright skin and clothing and adds soft shading around folds and joints. The same settings apply to ring and entrance models.
+
+**Skin sheen** adds a subtle highlight to brighter skin tones. Turn it off for a matte finish while keeping the shading. Reduce the slider to soften both effects, or turn off **Improve No Mercy lighting** to keep the original colors. The highlights are baked into the export and do not move with the camera.
+
+Saved lists remember both settings. Older lists use the defaults when a setting is missing. Re-export a wrestler to apply changes to an existing installation. These settings do not affect native Backlash CAWs, arenas or belts.
+
 ## Export saved lists
 
 The built-in list has no arenas. To open the review dialog directly with a source and destination, run the following command from the Forge folder. It only opens the dialog. Export begins after you select **Export selected** and confirm.

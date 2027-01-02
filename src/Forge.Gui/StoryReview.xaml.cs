@@ -12,6 +12,8 @@ public partial class MainWindow
         if(!current.Reviewed)throw new InvalidOperationException("Load a reviewed SYM or HCTP disc first.");
         if(ChooseOutput() is not string parent)return;
         using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
+        output.SkinSheen=GlossSkin.IsChecked==true;
+        output.Lighting=RingLight.IsChecked==true?(int)Strength.Value:0;
         var discs=new List<Catalog>{current};
         var folder=Path.GetDirectoryName(current.Source)!;
         var files=Directory.EnumerateFiles(folder,"*.iso").Where(f=>

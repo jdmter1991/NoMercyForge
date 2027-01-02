@@ -21,6 +21,12 @@
    </StackPanel>
   </StackPanel>
   <StackPanel Name="Actions" DockPanel.Dock="Bottom">
+   <WrapPanel Margin="0,5">
+ <CheckBox Name="RingLight" Foreground="White" VerticalAlignment="Center" IsChecked="True" ToolTip="Shade PS2 wrestler models and balance skin and gear brightness. Disable for original colors.">Improve No Mercy lighting</CheckBox>
+ <Slider Name="Strength" Width="108" IsEnabled="{Binding IsChecked,ElementName=RingLight}" Margin="6,0" Minimum="0" Maximum="100" Value="65" TickFrequency="5" IsSnapToTickEnabled="True"/>
+ <TextBlock Foreground="White" VerticalAlignment="Center" Text="{Binding Value,ElementName=Strength,StringFormat={}{0:0}%}"/>
+ <CheckBox Name="GlossSkin" Margin="12,0,0,0" Foreground="White" VerticalAlignment="Center" IsChecked="True" IsEnabled="{Binding IsChecked,ElementName=RingLight}" ToolTip="Bake soft highlights into skin tones. Lighting strength controls the effect.">Skin sheen</CheckBox>
+</WrapPanel>
    <CheckBox Name="Goodfather" Margin="0,10,0,0" Foreground="White">Show The Goodfather first in the vanilla Godfather slot</CheckBox>
    <StackPanel Orientation="Horizontal" Margin="0,6"><CheckBox Name="Belts" VerticalAlignment="Center" Foreground="White">Export championship belts from</CheckBox><ComboBox Name="BeltDisc" Margin="10,0" Padding="6,3" SelectedIndex="0"><ComboBoxItem>SYM 2024 FIXES</ComboBoxItem><ComboBoxItem>Original SYM (PAL)</ComboBoxItem></ComboBox></StackPanel>
    <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><CheckBox Name="HdWorld" IsEnabled="{Binding IsChecked,ElementName=Belts}" VerticalAlignment="Center" Foreground="White">HD Undisputed Championship   •   SYM HD pack   •   WWF Championship only</CheckBox></StackPanel>

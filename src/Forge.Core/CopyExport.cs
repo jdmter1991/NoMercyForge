@@ -174,6 +174,8 @@ public sealed class CopyExport : IDisposable
     }
     static readonly string Active=Path.Combine("wrestlers","Forge");
     const string Marker=".forge-v1";
+    public bool SkinSheen {get=>smooth.SkinSheen;set=>smooth.SkinSheen=value;}
+    public int Lighting {get=>smooth.Lighting;set=>smooth.Lighting=value;}
     public bool? GoodfatherFirst{get;set;}
     public int ActiveCount{get;private set;}
     public int LibraryCount{get;private set;}

@@ -222,7 +222,7 @@ internal static partial class SmoothModel
         table.S(0);table.S(0);table.S(0);table.U((uint)digit<<24);
     }
 
-    public static Dictionary<string,byte[]> Encode(byte[] source,int slot,IReadOnlyDictionary<int,uint>? attachments=null)
+    public static Dictionary<string,byte[]> Encode(byte[] source,int slot,IReadOnlyDictionary<int,uint>? attachments=null,int lighting=65,bool skinSheen=true)
     {
         if(slot is <0 or >13) throw new ArgumentOutOfRangeException(nameof(slot));
         var input=Decode(source);
@@ -239,6 +239,8 @@ internal static partial class SmoothModel
         // moves each point with its own 1-3 bones, including rigid limb points.
         const int surfaceBone=1;
         var keys=SkinKeys(scene);
+        if(lighting is <0 or >100)throw new ArgumentOutOfRangeException(nameof(lighting));
+        var shades=lighting==0?null:RingLighting.Shades(scene,keys,lighting);
         var skin=new Dictionary<Vector3,(Vector3 Point,Influence[] Weights)>();
         foreach(var v in scene.Vertices){
             var key=keys[v.Position];
@@ -290,7 +292,7 @@ internal static partial class SmoothModel
                             x.X+=GripClearance(k,-relative.Y,length[k]);
                         }
                         vb.S(x.X*16);vb.S(x.Y*16);vb.S(x.Z*16);vb.S(0);
-                        vb.S(v.UV.X*32768);vb.S(v.UV.Y*32768);vb.U(uint.MaxValue);
+                        vb.S(v.UV.X*32768);vb.S(v.UV.Y*32768);vb.U(shades?[key]??uint.MaxValue);
                     }
                     ix.I(index);
                 }
@@ -299,7 +301,9 @@ internal static partial class SmoothModel
                 // with the display list scale, then restore normal scaling.
                 dl.Cmd(0xD9FFF9FF,1);dl.Cmd(0xD7000002,0x10000800);
                 dl.Cmd(0xFD10003F,(uint)mat.Key*4096);dl.Cmd(0xF5102000,0x07000000);dl.Cmd(0xF3000000,0x077ff100);
-                dl.Cmd(0xF5102000,0);dl.Cmd(0xF2000000,0x000fc07c);dl.Cmd(0xFCFFFFFF,0xFFFCF279);
+                dl.Cmd(0xF5102000,0);dl.Cmd(0xF2000000,0x000fc07c);// Both cycles modulate RGB by vertex shade. Keep the texture alpha mux.
+                if(lighting==0)dl.Cmd(0xFCFFFFFF,0xFFFCF279);
+                else dl.Cmd(0xFC127E24,0xFFFFF3F9);
                 dl.Cmd(0x64000034,(uint)desc.At);dl.Cmd(0xD7000002,0xffffffff);
                 desc.I(start);desc.I(seen.Count);desc.I(first);desc.I((ix.At-first)/12);
             }
@@ -318,7 +322,7 @@ internal static partial class SmoothModel
         writer.Write("NMT1"u8);writer.Write(6);
         for(int i=0;i<6;i++){
             Surface t=i<input.Textures.Count?input.Textures[i]:new Surface("blank",1,1,[255,255,255,255]);
-            writer.Write(t.Width);writer.Write(t.Height);writer.Write(t.Rgba.Length);writer.Write(t.Rgba);
+            writer.Write(t.Width);writer.Write(t.Height);writer.Write(t.Rgba.Length);writer.Write(RingLighting.Grade(t.Rgba,lighting,t.Width,skinSheen));
         }
         var body=new byte[0x270];
         BinaryPrimitives.WriteUInt32BigEndian(body.AsSpan(0x264),0xE0000000u|((uint)slot<<24));

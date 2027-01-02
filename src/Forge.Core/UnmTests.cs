@@ -261,6 +261,26 @@ public static class UnmTests
             moves.GetProperty("cup").GetProperty("anims")[1].GetString()=="rest.bin","paired reaction timing");
     }
 
+    static void CheckLighting(){
+        byte[] samples=[198,140,110,190,255,255,255,255,5,4,3,255,200,130,100,0];
+        var lit=RingLighting.Grade(samples,65);
+        var patch=Enumerable.Repeat(new byte[]{175,115,85,255},25).SelectMany(p=>p).ToArray();
+        new byte[]{205,145,115,255,255,0,0,255,205,145,115,128}.CopyTo(patch,48);
+        var matte=RingLighting.Grade(patch,65,5,false);
+        var gloss=RingLighting.Grade(patch,65,5);
+        Check(gloss[49]>matte[49] && gloss[49]<=matte[49]+11 && gloss.Take(48).SequenceEqual(matte.Take(48)) &&
+            gloss.Skip(51).SequenceEqual(matte.Skip(51)),"skin peaks only, preserve flat tones, gear and alpha");
+        Check(SavedRoster.Default().SkinSheen && !SavedRoster.Parse((SavedRoster.Default() with{SkinSheen=false}).Json()).SkinSheen,"sheen default and opt-out");
+        Check(lit[0]<198 && lit[1]<140 && lit[2]<110 && lit.AsSpan(3).SequenceEqual(samples.AsSpan(3)),"adjust skin, preserve alpha and endpoints");
+        Check(samples[0]==198 && RingLighting.Grade(samples,0).SequenceEqual(samples),"off and source intact");
+        Vertex V(Vector3 p)=>new(p,Vector3.UnitY,Vector2.Zero,Vector4.One,[]);
+        var verts=new[]{V(Vector3.Zero),V(Vector3.Zero),V(new(1,1,0)),V(new(0,1,1)),V(new(-1,1,0))};
+        Scene test=new("fold",[],[],verts,[new(0,2,3,0,0),new(1,3,4,1,0)]);
+        var keys=verts.Select(v=>v.Position).Distinct().ToDictionary(x=>x);
+        var shades=RingLighting.Shades(test,keys,65);
+        Check(shades.Count==4 && shades[Vector3.Zero]<shades[verts[2].Position] && shades.Values.All(v=>(v&255)==255),"common fold shade across split vertices");
+    }
+
     public static void Run()
     {
         CheckStockMotion();
@@ -287,7 +307,14 @@ public static class UnmTests
             BinaryPrimitives.ReadInt32BigEndian(meta.AsSpan(4))==54 &&
             BinaryPrimitives.ReadInt32BigEndian(meta.AsSpan(164))==96 && meta[209]==1,"native theme framing and loop");
         Reject(()=>NativeMedia.Theme(new byte[64],native,default));
+        var raw=SmoothModel.Encode(data,3,lighting:0);
         var hd=SmoothModel.Encode(data,3);
+        Check(SavedRoster.Default().Lighting==65 && SavedRoster.Parse((SavedRoster.Default() with{Lighting=0}).Json()).Lighting==0,"saved list lighting defaults and explicit off");
+        Check(hd["hd.json"].SequenceEqual(raw["hd.json"]) && hd["hd.bin"].Length==raw["hd.bin"].Length,"lighting preserves rig and buffer sizes");
+        Check(raw["hd.bin"].AsSpan().IndexOf(Convert.FromHexString("FCFFFFFFFFFCF279"))>=0 &&
+              hd["hd.bin"].AsSpan().IndexOf(Convert.FromHexString("FC127E24FFFFF3F9"))>=0,"lighting combiner opt-out");
+
+        CheckLighting();
         using var info=JsonDocument.Parse(hd["hd.json"]);
         var hdRoot=info.RootElement;
         Check(hdRoot.GetProperty("joints").GetArrayLength()==15 &&

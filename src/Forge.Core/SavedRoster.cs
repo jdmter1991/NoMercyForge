@@ -10,7 +10,7 @@ public sealed record ListPick(string Disc,string Key,string Name,string Mode,str
         _=>Name
     };
 }
-public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false,ArenaPick[]? Arenas=null,bool BacklashMusic=false)
+public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? GoodfatherFirst=null,string TitleDisc="SYM",bool HdUndisputed=false,ArenaPick[]? Arenas=null,bool BacklashMusic=false,int Lighting=65,bool SkinSheen=true)
 {
     public const string CustomFile="Backlash Custom.json";
     public static string CustomPath(){
@@ -166,6 +166,9 @@ public sealed record SavedRoster(int Version,bool Titles,ListPick[] Items,bool? 
         }
         using var output=game?CopyExport.ForGame(dest):new CopyExport(dest);
         output.GoodfatherFirst=GoodfatherFirst;
+        Require(Lighting is >=0 and <=100,"Lighting must be between 0 and 100.");
+        output.Lighting=Lighting;
+        output.SkinSheen=SkinSheen;
         BacklashRom? bp=null;
         if(BacklashMusic || Items.Any(i=>i.Disc=="Backlash" && (i.Original==null || i.Caw?.Slot>=7))){
             bp=new BacklashRom(paths.GetValueOrDefault("Backlash"),game?dest:target);

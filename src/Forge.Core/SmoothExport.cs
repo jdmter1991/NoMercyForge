@@ -14,6 +14,8 @@ public sealed record SmoothEntry(string Id,string Name,int FirstSlot,string[] Ou
 internal sealed class SmoothExport
 {
     internal const string Root="Smooth Play";
+    internal bool SkinSheen {get;set;}=true;
+    internal int Lighting {get;set;}=65;
     readonly string stage;
     readonly List<string> hidden=[];
     SmoothWardrobe wardrobe=new();
@@ -96,11 +98,11 @@ internal sealed class SmoothExport
             // A complete second skin uses the same HD blend, camera and interpolation
             // as the face. Keep the legacy layers only for older clients.
             if(walk[i] is byte[] complete && looks[i].Length>0){
-                var combined=SmoothModel.Encode(complete,slot);
+                var combined=SmoothModel.Encode(complete,slot,lighting:Lighting,skinSheen:SkinSheen);
                 foreach(string k in new[]{"hd.bin","hd.json","pictures.pak"})Write(Path.Combine(dir,"Entrance"),k,combined[k]);
             }
             var layers=wardrobe.Register(Roster,hidden,looks[i]);
-            var hd=SmoothModel.Encode(p.Files[models[i]],slot,layers);
+            var hd=SmoothModel.Encode(p.Files[models[i]],slot,layers,Lighting,SkinSheen);
             foreach(string k in new[]{"hd.bin","hd.json","pictures.pak"})Write(dir,k,hd[k]);
             if(i==0)Write(root,"model/part.bin",hd["model/part.bin"]);
             else{

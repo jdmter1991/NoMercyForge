@@ -111,6 +111,8 @@ public partial class MainWindow
         if(FolderMode || entry.Kind=="Wrestler" || entry.Kind=="Stage" && (entry.Hctp || entry.Id!="0000")){
             if(ChooseOutput() is not string parent)return;
             using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
+            output.SkinSheen=GlossSkin.IsChecked==true;
+            output.Lighting=RingLight.IsChecked==true?(int)Strength.Value:0;
             string label=catalog.Edits.Name(entry) is {Length:>0} name?name:entry.Name;
             string detail=entry.Kind=="Wrestler"?"Updates wrestlers/Forge with the selected model and mapped gear.":FolderMode?"The game folder will stay untouched.":"Adds an experimental arena under arenas. Check alignment in game.";
             if(MessageBox.Show(this,$"Export {label} to {output.Destination}?\n\n{detail}","Review export",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
@@ -152,6 +154,8 @@ public partial class MainWindow
         var c=catalog!;
         if(ChooseOutput() is not string parent)return;
         using var output=FolderMode?new CopyExport(parent):CopyExport.ForGame(parent);
+        output.SkinSheen=GlossSkin.IsChecked==true;
+        output.Lighting=RingLight.IsChecked==true?(int)Strength.Value:0;
         if(!FolderMode)await Task.Run(()=>c.TryGameRom(parent),token);
         var list=await Task.Run(()=>Install.StockMatches(c),token);
         token.ThrowIfCancellationRequested();

@@ -162,6 +162,12 @@
                 <ComboBoxItem>Height  /  No Mercy</ComboBoxItem><ComboBoxItem>Height  /  Source proportions</ComboBoxItem>
               </ComboBox>
               <TextBlock Name="SizeNote" FontSize="12" Foreground="#AFC2D9" Margin="0,0,0,3" TextWrapping="Wrap"/>
+              <WrapPanel Margin="0,5">
+ <CheckBox Name="RingLight" Foreground="White" VerticalAlignment="Center" IsChecked="True" ToolTip="Shade PS2 wrestler models and balance skin and gear brightness. Disable for original colors.">Improve No Mercy lighting</CheckBox>
+ <Slider Name="Strength" Width="108" IsEnabled="{Binding IsChecked,ElementName=RingLight}" Margin="6,0" Minimum="0" Maximum="100" Value="65" TickFrequency="5" IsSnapToTickEnabled="True"/>
+ <TextBlock Foreground="White" VerticalAlignment="Center" Text="{Binding Value,ElementName=Strength,StringFormat={}{0:0}%}"/>
+ <CheckBox Name="GlossSkin" Margin="12,0,0,0" Foreground="White" VerticalAlignment="Center" IsChecked="True" IsEnabled="{Binding IsChecked,ElementName=RingLight}" ToolTip="Bake soft highlights into skin tones. Lighting strength controls the effect.">Skin sheen</CheckBox>
+</WrapPanel>
               <WrapPanel><CheckBox Name="ThemeBox" IsChecked="True">Theme</CheckBox><CheckBox Name="VideoBox" IsChecked="True">TitanTron</CheckBox>
                 <Button Name="MoveButton" Click="Moves" Padding="9,4" FontSize="12" ToolTip="Choose moves and computer behavior for every outfit">Moves + CPU</Button>
               </WrapPanel>

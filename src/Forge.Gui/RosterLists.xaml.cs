@@ -179,6 +179,7 @@ public partial class RosterLists:Window
         lines.Clear();lines.AddRange(list.Items.Select(x=>new Line(x,true)));
         BacklashMenu.IsChecked=list.BacklashMusic;
         BacklashMenu.Visibility=Files.SelectedIndex==1 || list.BacklashMusic || list.Items.Any(SavedRoster.BikerMedia)?Visibility.Visible:Visibility.Collapsed;
+        GlossSkin.IsChecked=list.SkinSheen;RingLight.IsChecked=list.Lighting>0;Strength.Value=list.Lighting>0?list.Lighting:65;
         HdWorld.IsChecked=list.HdUndisputed;Goodfather.IsChecked=list.GoodfatherFirst==true;BeltDisc.SelectedIndex=list.TitleDisc=="OriginalSYM"?1:0;Belts.IsChecked=list.Titles;Refresh();
     }
     void Toggle(object sender,RoutedEventArgs e)=>UpdateCount();
@@ -206,7 +207,7 @@ public partial class RosterLists:Window
         catch(Exception ex){Files.SelectedIndex=-1;Warn(ex);}
     }
     SavedRoster Selection(){
-        var result=new SavedRoster(1,Belts.IsChecked==true,lines.Where(x=>x.Selected).Select(x=>x.Pick).ToArray(),Goodfather.IsChecked==true,BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM",Belts.IsChecked==true && HdWorld.IsChecked==true,arenas,BacklashMenu.IsChecked==true);
+        var result=new SavedRoster(1,Belts.IsChecked==true,lines.Where(x=>x.Selected).Select(x=>x.Pick).ToArray(),Goodfather.IsChecked==true,BeltDisc.SelectedIndex==1?"OriginalSYM":"SYM",Belts.IsChecked==true && HdWorld.IsChecked==true,arenas,BacklashMenu.IsChecked==true,RingLight.IsChecked==true?(int)Strength.Value:0,GlossSkin.IsChecked==true);
         result.Validate();return result;
     }
     void Save(object sender,RoutedEventArgs e){
